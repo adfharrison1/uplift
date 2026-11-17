@@ -8,7 +8,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 2. Dispatch while frozen
 
-- [ ] 2.1 Change `SimulationCoordinator.dispatchEffects` to always invoke the reducer, respect `advanceTick` while frozen, and return rejected commands. Add coordinator tests for paused slice dispatch, tick non-advancement, and telemetry on applied batches; update application README/AGENTS. **Verify:** `npx vitest run tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `fix(application): dispatch effects while paused`
+- [x] 2.1 Change `SimulationCoordinator.dispatchEffects` to always invoke the reducer, respect `advanceTick` while frozen, and return rejected commands. Add coordinator tests for paused slice dispatch, tick non-advancement, and telemetry on applied batches; update application README/AGENTS. **Verify:** `npx vitest run tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `fix(application): dispatch effects while paused`
 
 ## 3. Session lab mode and status
 

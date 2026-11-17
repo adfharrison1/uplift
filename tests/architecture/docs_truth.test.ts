@@ -6,6 +6,8 @@ import { parse, stringify } from 'yaml';
 import { describe, expect, it } from 'vitest';
 
 const root = resolve(import.meta.dirname, '../..');
+/** Warm the ledger validator while this file loads so full-suite CPU contention stays under the per-test cap. */
+const projectStatusModule = import(join(root, 'scripts/project-status.mjs'));
 const require = createRequire(import.meta.url);
 const semver = require('semver') as { satisfies(version: string, range: string): boolean };
 interface Problem {
@@ -634,6 +636,9 @@ interface StatusModule {
   digest(bytes: string): string;
   canonical(value: unknown): string;
 }
+async function loadProjectStatus(): Promise<StatusModule> {
+  return (await projectStatusModule) as StatusModule;
+}
 function projectIssues(
   status: StatusModule,
   project: Project,
@@ -1061,16 +1066,15 @@ describe('live documentation truth', () => {
     expect(existsSync(join(root, '.cursor/skills'))).toBe(false);
   });
   it('runs the shared graph, ledger and reconciliation validators in process', async () => {
-    const path = join(root, 'scripts/project-status.mjs');
-    const status = (await import(path)) as StatusModule;
+    const status = await loadProjectStatus();
     const project = status.readProject(root);
     const receipts = status.readReceipts(root, project.inventory);
     const journalPath = 'openspec/archive-transaction.yaml';
     const journal: unknown = existsSync(join(root, journalPath)) ? parse(read(journalPath)) : null;
     expect(projectIssues(status, project, receipts, journal)).toEqual([]);
-  });
+  }, 15_000);
   it('rejects invalid synthetic graph, owners and prepared receipt without live records', async () => {
-    const status = (await import(join(root, 'scripts/project-status.mjs'))) as StatusModule;
+    const status = await loadProjectStatus();
     const syntheticRow = {
       id: 'synthetic-alpha',
       title: 'Alpha',
