@@ -536,6 +536,7 @@ export class SimulationCoordinator {
       return {
         state: this.state,
         appliedEffects: [],
+        rejectedEffects: [],
       };
     }
 
@@ -580,6 +581,7 @@ export class SimulationCoordinator {
     return {
       state: this.state,
       appliedEffects: result.appliedEffects,
+      rejectedEffects: result.rejectedEffects,
     };
   }
 

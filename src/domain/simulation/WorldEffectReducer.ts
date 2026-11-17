@@ -33,13 +33,41 @@ const DISCOVERY_RANK: Readonly<Record<DiscoveryLayer, number>> = {
   theorized: 4,
 };
 
+export const WORLD_EFFECT_REJECTION_REASON_CODES = [
+  'unknown_entity',
+  'unknown_prop',
+  'invalid_effect',
+  'orbital_phase_invalid',
+  'orbital_delta_insufficient',
+] as const;
+
+export type WorldEffectRejectionReasonCode = (typeof WORLD_EFFECT_REJECTION_REASON_CODES)[number];
+
+export interface RejectedWorldEffect {
+  readonly effect: unknown;
+  readonly reasonCode: WorldEffectRejectionReasonCode;
+}
+
 export interface WorldEffectReducerResult {
   readonly state: WorldState;
   readonly appliedEffects: ReadonlyArray<WorldEffect>;
+  readonly rejectedEffects: ReadonlyArray<RejectedWorldEffect>;
 }
+
+type ApplySingleWorldEffectOutcome =
+  | { readonly kind: 'applied'; readonly state: WorldState }
+  | { readonly kind: 'rejected'; readonly reasonCode: WorldEffectRejectionReasonCode };
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
+}
+
+function appliedState(state: WorldState): ApplySingleWorldEffectOutcome {
+  return { kind: 'applied', state };
+}
+
+function rejectEffect(reasonCode: WorldEffectRejectionReasonCode): ApplySingleWorldEffectOutcome {
+  return { kind: 'rejected', reasonCode };
 }
 
 function maxDiscoveryLayer(
@@ -52,40 +80,24 @@ function maxDiscoveryLayer(
   return DISCOVERY_RANK[candidate] > DISCOVERY_RANK[current] ? candidate : current;
 }
 
-function requireEntity(
-  entities: Readonly<Record<string, EntitySimulationState>>,
-  entityId: string,
-): EntitySimulationState {
-  const entity = entities[entityId];
-  if (entity === undefined) {
-    throw new Error(`Unknown entityId '${entityId}' in WorldEffect`);
-  }
-  return entity;
-}
-
-function requireProp(
-  props: Readonly<Record<string, PropSimulationState>>,
-  propId: string,
-): PropSimulationState {
-  const prop = props[propId];
-  if (prop === undefined) {
-    throw new Error(`Unknown propId '${propId}' in WorldEffect`);
-  }
-  return prop;
-}
-
-function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldState {
+function applySingleWorldEffect(
+  state: WorldState,
+  effect: WorldEffect,
+): ApplySingleWorldEffectOutcome {
   switch (effect.type) {
     case 'set_paused': {
-      return {
+      return appliedState({
         ...state,
         paused: effect.paused,
-      };
+      });
     }
 
     case 'set_separation_weight': {
-      const entity = requireEntity(state.entities, effect.entityId);
-      return {
+      const entity = state.entities[effect.entityId];
+      if (entity === undefined) {
+        return rejectEffect('unknown_entity');
+      }
+      return appliedState({
         ...state,
         entities: {
           ...state.entities,
@@ -94,11 +106,14 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
             separationWeight: effect.weight,
           },
         },
-      };
+      });
     }
 
     case 'move_entity_to_waypoint': {
-      const entity = requireEntity(state.entities, effect.entityId);
+      const entity = state.entities[effect.entityId];
+      if (entity === undefined) {
+        return rejectEffect('unknown_entity');
+      }
       const updatedEntity: EntitySimulationState = {
         ...entity,
         activePath: effect.path.map((wp) => ({
@@ -108,17 +123,20 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
         })),
         cognitivePhase: entity.cognitivePhase === 'deliberating' ? 'deliberating' : 'moving',
       };
-      return {
+      return appliedState({
         ...state,
         entities: {
           ...state.entities,
           [entity.entityId]: updatedEntity,
         },
-      };
+      });
     }
 
     case 'set_cognitive_phase': {
-      const entity = requireEntity(state.entities, effect.entityId);
+      const entity = state.entities[effect.entityId];
+      if (entity === undefined) {
+        return rejectEffect('unknown_entity');
+      }
       const isTimedPhase =
         effect.phase === 'deliberating' ||
         effect.phase === 'performing_dwell' ||
@@ -139,17 +157,20 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
           ? { requiresExternalTrigger: effect.requiresExternalTrigger }
           : {}),
       };
-      return {
+      return appliedState({
         ...state,
         entities: {
           ...state.entities,
           [entity.entityId]: updatedEntity,
         },
-      };
+      });
     }
 
     case 'enqueue_npc_stimulus': {
-      const entity = requireEntity(state.entities, effect.targetEntityId);
+      const entity = state.entities[effect.targetEntityId];
+      if (entity === undefined) {
+        return rejectEffect('unknown_entity');
+      }
       const cappedHop = Math.min(effect.cascadeHopCount, MAX_BACKOFF_EXPONENT);
       const delaySeconds =
         state.pacingConfig.baseDigestionDelaySeconds *
@@ -191,17 +212,20 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
         pendingStimuli: boundedStimuli,
       };
 
-      return {
+      return appliedState({
         ...state,
         entities: {
           ...state.entities,
           [entity.entityId]: updatedEntity,
         },
-      };
+      });
     }
 
     case 'release_external_trigger': {
-      const entity = requireEntity(state.entities, effect.entityId);
+      const entity = state.entities[effect.entityId];
+      if (entity === undefined) {
+        return rejectEffect('unknown_entity');
+      }
       const releasedStimuli = entity.pendingStimuli.map((s) => ({
         ...s,
         externalRelease: true,
@@ -216,17 +240,20 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
         pendingStimuli: releasedStimuli,
       };
 
-      return {
+      return appliedState({
         ...state,
         entities: {
           ...state.entities,
           [entity.entityId]: updatedEntity,
         },
-      };
+      });
     }
 
     case 'update_prop_state': {
-      const prop = requireProp(state.props, effect.propId);
+      const prop = state.props[effect.propId];
+      if (prop === undefined) {
+        return rejectEffect('unknown_prop');
+      }
       const mergedState: Record<string, unknown> = { ...prop.state };
       for (const [key, val] of Object.entries(effect.patch)) {
         if (!FORBIDDEN_PATCH_KEYS.has(key)) {
@@ -238,29 +265,29 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
         state: structuredClone(mergedState),
         ...(effect.portalState !== undefined ? { portalState: effect.portalState } : {}),
       };
-      return {
+      return appliedState({
         ...state,
         props: {
           ...state.props,
           [prop.propId]: updatedProp,
         },
-      };
+      });
     }
 
     case 'adjust_pressure_stock': {
       const currentVal = state.pressureStocks[effect.stock];
-      return {
+      return appliedState({
         ...state,
         pressureStocks: {
           ...state.pressureStocks,
           [effect.stock]: clamp01(currentVal + effect.delta),
         },
-      };
+      });
     }
 
     case 'insert_illicit_instrument': {
       if (effect.instrument === 'unbacked_mass_commodity') {
-        return {
+        return appliedState({
           ...state,
           pressureStocks: {
             ...state.pressureStocks,
@@ -269,11 +296,11 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
             ),
           },
           discoveryLayer: maxDiscoveryLayer(state.discoveryLayer, 'assayed'),
-        };
+        });
       }
 
       if (effect.instrument === 'forged_fiat_instrument') {
-        return {
+        return appliedState({
           ...state,
           pressureStocks: {
             ...state.pressureStocks,
@@ -282,7 +309,7 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
             ),
           },
           discoveryLayer: maxDiscoveryLayer(state.discoveryLayer, 'attributed'),
-        };
+        });
       }
 
       // 'anachronistic_marvel'
@@ -300,7 +327,7 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
             ]
           : state.recordedLegacyScars;
 
-      return {
+      return appliedState({
         ...state,
         pressureStocks: {
           ...state.pressureStocks,
@@ -310,20 +337,23 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
         },
         discoveryLayer: maxDiscoveryLayer(state.discoveryLayer, 'noticed'),
         recordedLegacyScars: nextScars,
-      };
+      });
     }
 
     case 'set_discovery_layer': {
-      return {
+      return appliedState({
         ...state,
         discoveryLayer: effect.layer,
-      };
+      });
     }
 
     case 'collapse_inertia_pillar': {
-      const entity = requireEntity(state.entities, effect.entityId);
+      const entity = state.entities[effect.entityId];
+      if (entity === undefined) {
+        return rejectEffect('unknown_entity');
+      }
       const nextPillars = entity.inertiaPillars.filter((p) => p.id !== effect.pillarId);
-      return {
+      return appliedState({
         ...state,
         entities: {
           ...state.entities,
@@ -332,19 +362,19 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
             inertiaPillars: nextPillars,
           },
         },
-      };
+      });
     }
 
     case 'trigger_emergency': {
-      return {
+      return appliedState({
         ...state,
         activeEmergencyId: effect.emergencyId,
-      };
+      });
     }
 
     case 'compound_emergency_vices': {
       if (state.activeEmergencyId === null) {
-        return state;
+        return appliedState(state);
       }
       const sortedIds = Object.keys(state.entities).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
       const nextEntities: Record<string, EntitySimulationState> = {};
@@ -362,17 +392,17 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
           },
         };
       }
-      return {
+      return appliedState({
         ...state,
         entities: nextEntities,
-      };
+      });
     }
 
     case 'resolve_emergency': {
-      return {
+      return appliedState({
         ...state,
         activeEmergencyId: null,
-      };
+      });
     }
 
     case 'advance_orbital_pass': {
@@ -381,7 +411,7 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
         state.orbitalPass.maxDelta,
         state.orbitalPass.availableDelta + effect.deltaRegen,
       );
-      return {
+      return appliedState({
         ...state,
         orbitalPass: {
           ...state.orbitalPass,
@@ -390,23 +420,19 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
           availableDelta: nextDelta,
           activeBurn: effect.phase === 'zenith' ? state.orbitalPass.activeBurn : false,
         },
-      };
+      });
     }
 
     case 'spend_orbital_delta': {
       if (effect.mode === 'burn' && state.orbitalPass.phase !== 'zenith') {
-        throw new Error(
-          `Orbital Burn requires 'zenith' pass phase (current phase: '${state.orbitalPass.phase}')`,
-        );
+        return rejectEffect('orbital_phase_invalid');
       }
       if (effect.cost > state.orbitalPass.availableDelta) {
-        throw new Error(
-          `Insufficient orbital Delta: required ${String(effect.cost)}, available ${String(state.orbitalPass.availableDelta)}`,
-        );
+        return rejectEffect('orbital_delta_insufficient');
       }
       const nextPhase = effect.mode === 'slingshot' ? 'zenith' : state.orbitalPass.phase;
       const phaseChanged = nextPhase !== state.orbitalPass.phase;
-      return {
+      return appliedState({
         ...state,
         orbitalPass: {
           ...state.orbitalPass,
@@ -415,7 +441,7 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
           availableDelta: state.orbitalPass.availableDelta - effect.cost,
           activeBurn: effect.mode === 'burn' ? true : state.orbitalPass.activeBurn,
         },
-      };
+      });
     }
 
     case 'emit_audio_cue': {
@@ -429,21 +455,21 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
           worldTick: state.worldTick,
         },
       ];
-      return {
+      return appliedState({
         ...state,
         emittedAudioCues:
           nextCues.length > MAX_EMITTED_AUDIO_CUES
             ? nextCues.slice(nextCues.length - MAX_EMITTED_AUDIO_CUES)
             : nextCues,
-      };
+      });
     }
 
     case 'record_legacy_scar': {
       const alreadyExists = state.recordedLegacyScars.some((s) => s.scarId === effect.scarId);
       if (alreadyExists) {
-        return state;
+        return appliedState(state);
       }
-      return {
+      return appliedState({
         ...state,
         recordedLegacyScars: [
           ...state.recordedLegacyScars,
@@ -454,15 +480,19 @@ function applySingleWorldEffect(state: WorldState, effect: WorldEffect): WorldSt
             worldTick: state.worldTick,
           },
         ],
-      };
+      });
     }
 
     case 'set_state_slice': {
-      const sliceKey = defineStateSlice<unknown>(effect.sliceId, effect.value);
-      return {
-        ...state,
-        stateSlices: state.stateSlices.withSlice(sliceKey, effect.value),
-      };
+      try {
+        const sliceKey = defineStateSlice<unknown>(effect.sliceId, effect.value);
+        return appliedState({
+          ...state,
+          stateSlices: state.stateSlices.withSlice(sliceKey, effect.value),
+        });
+      } catch {
+        return rejectEffect('invalid_effect');
+      }
     }
   }
 }
@@ -475,20 +505,37 @@ export function applyWorldEffects(
   effects: ReadonlyArray<WorldEffect>,
 ): WorldEffectReducerResult {
   if (effects.length === 0) {
-    return { state, appliedEffects: [] };
+    return { state, appliedEffects: [], rejectedEffects: [] };
   }
 
   let current = state;
   const applied: WorldEffect[] = [];
+  const rejected: RejectedWorldEffect[] = [];
 
   for (const rawEffect of effects) {
-    const parsedEffect = WorldEffectSchema.parse(rawEffect);
-    current = applySingleWorldEffect(current, parsedEffect);
-    applied.push(parsedEffect);
+    const parsedEffect = WorldEffectSchema.safeParse(rawEffect);
+    if (!parsedEffect.success) {
+      rejected.push({
+        effect: rawEffect,
+        reasonCode: 'invalid_effect',
+      });
+      continue;
+    }
+    const outcome = applySingleWorldEffect(current, parsedEffect.data);
+    if (outcome.kind === 'rejected') {
+      rejected.push({
+        effect: parsedEffect.data,
+        reasonCode: outcome.reasonCode,
+      });
+      continue;
+    }
+    current = outcome.state;
+    applied.push(parsedEffect.data);
   }
 
   return {
     state: current,
     appliedEffects: applied,
+    rejectedEffects: rejected,
   };
 }

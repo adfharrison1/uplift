@@ -4,7 +4,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 1. Reducer outcomes
 
-- [ ] 1.1 Extend `WorldEffectReducerResult` with rejected outcomes and stable reason codes; refactor `applyWorldEffects` to continue after rejections. Map unknown entity/prop and schema failures to reason codes without aborting the batch. Add domain unit tests for mixed apply/reject batches and input immutability; update domain README/AGENTS. **Verify:** `npx vitest run tests/unit/domain/WorldEffectReducer.test.ts`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(domain): return per-effect reducer outcomes`
+- [x] 1.1 Extend `WorldEffectReducerResult` with rejected outcomes and stable reason codes; refactor `applyWorldEffects` to continue after rejections. Map unknown entity/prop and schema failures to reason codes without aborting the batch. Add domain unit tests for mixed apply/reject batches and input immutability; update domain README/AGENTS. **Verify:** `npx vitest run tests/unit/domain/WorldEffectReducer.test.ts`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(domain): return per-effect reducer outcomes`
 
 ## 2. Dispatch while frozen
 

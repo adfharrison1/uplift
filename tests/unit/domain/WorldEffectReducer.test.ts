@@ -27,22 +27,23 @@ describe('applyWorldEffects', () => {
 
     expect(result.stateSlices.get(key)).toEqual({ count: 2 });
     expect(result.stateSlices.toVersionMap()).toEqual({ 'plugin.known': 2 });
-    expect(() =>
-      applyWorldEffects(result, [
-        { type: 'set_state_slice', sliceId: 'plugin.known', value: { count: -1 } },
-      ]),
-    ).toThrow(/plugin\.known/);
+    const invalidSlice = applyWorldEffects(result, [
+      { type: 'set_state_slice', sliceId: 'plugin.known', value: { count: -1 } },
+    ]);
+    expect(invalidSlice.rejectedEffects).toHaveLength(1);
+    expect(invalidSlice.rejectedEffects[0]?.reasonCode).toBe('invalid_effect');
     expect(result.stateSlices.get(key)).toEqual({ count: 2 });
   });
   it('rejects non-JSON set_state_slice values before publishing a new world', () => {
     const state = makeWorldState();
     for (const value of [new Map([['id', 1]]), Number.NaN, { nested: undefined }]) {
-      expect(() =>
-        applyWorldEffects(state, [
-          { type: 'adjust_pressure_stock', stock: 'subsistence_pressure', delta: 0.2 },
-          { type: 'set_state_slice', sliceId: 'plugin.invalid', value },
-        ]),
-      ).toThrow(/plugin\.invalid/);
+      const batch = applyWorldEffects(state, [
+        { type: 'adjust_pressure_stock', stock: 'subsistence_pressure', delta: 0.2 },
+        { type: 'set_state_slice', sliceId: 'plugin.invalid', value },
+      ]);
+      expect(batch.appliedEffects).toHaveLength(1);
+      expect(batch.rejectedEffects).toHaveLength(1);
+      expect(batch.state.pressureStocks.subsistence_pressure).toBeCloseTo(0.2);
       expect(state.pressureStocks.subsistence_pressure).toBe(0);
       expect(state.stateSlices.toSnapshot()).toEqual({});
     }
@@ -143,12 +144,78 @@ describe('applyWorldEffects', () => {
     ]);
     expect(stateOccluded.orbitalPass.phase).toBe('occluded');
     expect(stateOccluded.orbitalPass.availableDelta).toBe(55);
-    expect(() =>
-      applyWorldEffects(stateOccluded, [{ type: 'spend_orbital_delta', mode: 'burn', cost: 10 }]),
-    ).toThrow(/Orbital Burn requires 'zenith' pass phase/);
+    const badPhase = applyWorldEffects(stateOccluded, [
+      { type: 'adjust_pressure_stock', stock: 'production_pressure', delta: 0.05 },
+      { type: 'spend_orbital_delta', mode: 'burn', cost: 10 },
+    ]);
+    expect(badPhase.state.pressureStocks.production_pressure).toBeCloseTo(0.05);
+    expect(badPhase.rejectedEffects[0]?.reasonCode).toBe('orbital_phase_invalid');
+    expect(badPhase.state.orbitalPass.phase).toBe('occluded');
 
-    expect(() =>
-      applyWorldEffects(state2, [{ type: 'spend_orbital_delta', mode: 'burn', cost: 999 }]),
-    ).toThrow(/Insufficient orbital Delta/);
+    const overspend = applyWorldEffects(state2, [
+      { type: 'spend_orbital_delta', mode: 'burn', cost: 999 },
+    ]);
+    expect(overspend.rejectedEffects[0]?.reasonCode).toBe('orbital_delta_insufficient');
+    expect(overspend.state.orbitalPass.availableDelta).toBe(state2.orbitalPass.availableDelta);
+  });
+
+  it('rejects an unknown prop after a applied prefix', () => {
+    const state = makeWorldState({
+      props: {
+        door_01: {
+          propId: 'door_01',
+          spaceId: 'space_alpha',
+          waypointId: 'wp',
+          state: {},
+          portalState: 'closed',
+        },
+      },
+    });
+    const result = applyWorldEffects(state, [
+      { type: 'set_discovery_layer', layer: 'noticed' },
+      {
+        type: 'update_prop_state',
+        propId: 'missing_door',
+        patch: {},
+        portalState: 'open',
+      },
+    ]);
+    expect(result.appliedEffects).toHaveLength(1);
+    expect(result.rejectedEffects[0]?.reasonCode).toBe('unknown_prop');
+    expect(result.state.discoveryLayer).toBe('noticed');
+    expect(state.discoveryLayer).toBeNull();
+  });
+
+  it('rejects a schema-invalid command and continues the batch', () => {
+    const state = makeWorldState({
+      entities: { npc_alpha: makeWorldEntity('npc_alpha') },
+    });
+    const result = applyWorldEffects(state, [
+      { type: 'set_separation_weight', entityId: 'npc_alpha', weight: 2 },
+      { type: 'adjust_pressure_stock', stock: 'subsistence_pressure', delta: 0.1 },
+    ]);
+    expect(result.appliedEffects).toHaveLength(1);
+    expect(result.rejectedEffects[0]?.reasonCode).toBe('invalid_effect');
+    expect(result.state.pressureStocks.subsistence_pressure).toBeCloseTo(0.1);
+  });
+
+  it('applies a prefix and rejects unknown ids without aborting the batch', () => {
+    const state = makeWorldState();
+    const result = applyWorldEffects(state, [
+      { type: 'adjust_pressure_stock', stock: 'subsistence_pressure', delta: 0.1 },
+      {
+        type: 'move_entity_to_waypoint',
+        entityId: 'missing_npc',
+        path: [{ waypointId: 'wp_near', spaceId: 'space_alpha', position: [0, 0, 0] }],
+      },
+      { type: 'set_discovery_layer', layer: 'noticed' },
+    ]);
+    expect(result.appliedEffects).toHaveLength(2);
+    expect(result.rejectedEffects).toEqual([
+      expect.objectContaining({ reasonCode: 'unknown_entity' }),
+    ]);
+    expect(result.state.pressureStocks.subsistence_pressure).toBeCloseTo(0.1);
+    expect(result.state.discoveryLayer).toBe('noticed');
+    expect(state.discoveryLayer).toBeNull();
   });
 });

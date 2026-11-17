@@ -79,9 +79,10 @@ describe('SimulationCoordinator versioned state slices', () => {
     expect(loadedAgain.pressureStocks.production_pressure).toBeCloseTo(0.45);
     expect(loadedAgain.discoveryLayer).toBe('assayed');
     const prior = writer.getWorldState();
-    expect(() =>
-      writer.dispatchEffects([{ type: 'set_state_slice', sliceId: key.id, value: { count: -1 } }]),
-    ).toThrow(/plugin\.versioned/);
+    const rejected = writer.dispatchEffects([
+      { type: 'set_state_slice', sliceId: key.id, value: { count: -1 } },
+    ]);
+    expect(rejected.rejectedEffects[0]?.reasonCode).toBe('invalid_effect');
     expect(writer.getWorldState()).toBe(prior);
   });
 

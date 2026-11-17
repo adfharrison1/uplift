@@ -142,6 +142,9 @@ export {
   applyWorldEffects,
   MAX_EMITTED_AUDIO_CUES,
   MAX_PENDING_STIMULI_PER_ENTITY,
+  type RejectedWorldEffect,
+  WORLD_EFFECT_REJECTION_REASON_CODES,
+  type WorldEffectRejectionReasonCode,
   type WorldEffectReducerResult,
 } from './simulation/WorldEffectReducer.js';
 export {

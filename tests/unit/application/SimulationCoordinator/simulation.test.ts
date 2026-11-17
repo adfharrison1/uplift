@@ -279,14 +279,14 @@ describe('waypoint requests and portal truncation', () => {
     ]);
     expect(coordinator.getWorldState().entities['char_walker']?.separationWeight).toBe(0);
     expect(coordinator.getWorldState().entities['char_witness']?.separationWeight).toBe(1);
-    expect(() =>
-      coordinator.dispatchEffects([
-        { type: 'set_separation_weight', entityId: 'char_witness', weight: 0 },
-        { type: 'set_separation_weight', entityId: 'char_missing', weight: 0 },
-      ]),
-    ).toThrow(/Unknown entityId 'char_missing'/);
+    const mixedBatch = coordinator.dispatchEffects([
+      { type: 'set_separation_weight', entityId: 'char_witness', weight: 0 },
+      { type: 'set_separation_weight', entityId: 'char_missing', weight: 0 },
+    ]);
+    expect(mixedBatch.appliedEffects).toHaveLength(1);
+    expect(mixedBatch.rejectedEffects[0]?.reasonCode).toBe('unknown_entity');
     expect(coordinator.getWorldState().entities['char_walker']?.separationWeight).toBe(0);
-    expect(coordinator.getWorldState().entities['char_witness']?.separationWeight).toBe(1);
+    expect(coordinator.getWorldState().entities['char_witness']?.separationWeight).toBe(0);
 
     const packed = doorCoordinator({
       portalState: 'open',
@@ -295,17 +295,15 @@ describe('waypoint requests and portal truncation', () => {
     });
     expect(packed.getWorldState().entities['char_walker']?.separationWeight).toBe(0);
     packed.dispatchEffects([{ type: 'set_separation_weight', entityId: 'char_walker', weight: 0 }]);
-    expect(() =>
-      packed.dispatchEffects([
-        { type: 'set_separation_weight', entityId: 'char_missing', weight: 0 },
-      ]),
-    ).toThrow(/Unknown entityId 'char_missing'/);
+    const missing = packed.dispatchEffects([
+      { type: 'set_separation_weight', entityId: 'char_missing', weight: 0 },
+    ]);
+    expect(missing.rejectedEffects[0]?.reasonCode).toBe('unknown_entity');
     expect(packed.getWorldState().entities['char_walker']?.separationWeight).toBe(0);
-    expect(() =>
-      packed.dispatchEffects([
-        { type: 'set_separation_weight', entityId: 'char_walker', weight: 1.5 },
-      ]),
-    ).toThrow();
+    const invalidWeight = packed.dispatchEffects([
+      { type: 'set_separation_weight', entityId: 'char_walker', weight: 1.5 },
+    ]);
+    expect(invalidWeight.rejectedEffects[0]?.reasonCode).toBe('invalid_effect');
     expect(packed.getWorldState().entities['char_walker']?.separationWeight).toBe(0);
   });
 
