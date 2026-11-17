@@ -12,7 +12,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 3. Session lab mode and status
 
-- [ ] 3.1 Add `labMode` APIs on `PlaySession`, recompute status on each public request, and decouple pause from camera de-anchor. Test sticky-status regression, lab freeze coupling, and missing-stage recovery; update application shell docs. **Verify:** `npx vitest run tests/unit/application/PlaySession.test.ts`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(application): split lab mode and refresh status`
+- [x] 3.1 Add `labMode` APIs on `PlaySession`, recompute status on each public request, and decouple pause from camera de-anchor. Test sticky-status regression, lab freeze coupling, and missing-stage recovery; update application shell docs. **Verify:** `npx vitest run tests/unit/application/PlaySession.test.ts`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(application): split lab mode and refresh status`
 
 ## 4. Play input and frame guard
 
