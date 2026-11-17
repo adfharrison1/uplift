@@ -48,6 +48,7 @@ export interface PlayInputController {
 export interface PlayInputOptions {
   readonly session: PlaySession;
   readonly isPaused: () => boolean;
+  readonly isLabMode: () => boolean;
   readonly waypointIds: () => readonly string[];
   readonly entityIds: () => readonly string[];
   readonly readPortalState: (propId: string) => PortalState | undefined;
@@ -129,7 +130,7 @@ export function createPlayInput(options: PlayInputOptions): PlayInputController 
       return status;
     },
     pointerDown(): void {
-      if (options.isPaused()) {
+      if (options.isLabMode() && options.isPaused()) {
         const pick = options.raycastPick();
         if (pick !== null) {
           options.onPick(pick.semanticId);
@@ -147,14 +148,19 @@ export function createPlayInput(options: PlayInputOptions): PlayInputController 
       if (repeat && (normalized === 'F3' || normalized === '`')) {
         return;
       }
-      if (normalized === 'F3' || normalized === '`') {
+      if (normalized === 'F3') {
         const paused = !options.isPaused();
         options.session.setPaused(paused);
-        options.session.setCameraDeAnchored(paused);
         setStatus(paused ? 'paused' : 'ready');
         return;
       }
-      if (!options.isPaused()) {
+      if (normalized === '`') {
+        const lab = !options.isLabMode();
+        options.session.setLabMode(lab);
+        setStatus(lab ? 'paused' : options.isPaused() ? 'paused' : 'ready');
+        return;
+      }
+      if (!options.isLabMode()) {
         return;
       }
       const offset = options.session.getFreeCamOffset();

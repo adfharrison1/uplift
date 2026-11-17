@@ -20,7 +20,10 @@ import {
   InMemorySessionTelemetry,
   NdjsonSessionTelemetry,
 } from '../../../src/infrastructure/index.js';
-import { createBridgeSaveStatus } from '../../../src/interfaces/composition/browserMain.js';
+import {
+  createBridgeSaveStatus,
+  startCampaignFrameLoop,
+} from '../../../src/interfaces/composition/browserMain.js';
 import { createBridgeSaveTransport } from '../../../src/interfaces/composition/bridgeTransport.js';
 import { createPlayInput } from '../../../src/interfaces/composition/playInput.js';
 import { createStageLab } from '../../../src/interfaces/composition/stageLabPanel.js';
@@ -236,6 +239,7 @@ describe('play input and the stage lab', () => {
     const input = createPlayInput({
       session,
       isPaused: () => coordinator.getWorldState().paused,
+      isLabMode: () => session.getLabMode(),
       waypointIds: () => ['wp_inside'],
       entityIds: () => ['char_walker'],
       readPortalState: (propId) => coordinator.getWorldState().props[propId]?.portalState,
@@ -269,6 +273,7 @@ describe('play input and the stage lab', () => {
     const input = createPlayInput({
       session,
       isPaused: () => false,
+      isLabMode: () => session.getLabMode(),
       waypointIds: () => ['wp_lane', 'wp_door'],
       entityIds: () => ['char_other'],
       readPortalState: () => undefined,
@@ -286,6 +291,7 @@ describe('play input and the stage lab', () => {
     const input = createPlayInput({
       session,
       isPaused: () => false,
+      isLabMode: () => session.getLabMode(),
       waypointIds: () => ['wp_inside'],
       entityIds: () => ['char_walker'],
       readPortalState: () => undefined,
@@ -299,11 +305,12 @@ describe('play input and the stage lab', () => {
     expect(input.statusText()).toBe('already_there');
   });
 
-  it('pauses on F3 and backtick, and arrow keys change only the camera offset', () => {
+  it('pauses on F3, toggles lab on backtick, and free-cam keys require lab mode', () => {
     const { coordinator, session } = doorSession();
     const input = createPlayInput({
       session,
       isPaused: () => coordinator.getWorldState().paused,
+      isLabMode: () => session.getLabMode(),
       waypointIds: () => ['wp_inside', 'wp_lane'],
       entityIds: () => ['char_walker'],
       readPortalState: () => undefined,
@@ -317,19 +324,19 @@ describe('play input and the stage lab', () => {
     expect(session.getFreeCamOffset()).toEqual([0, 0, 0]);
     input.keyDown('F3');
     expect(coordinator.getWorldState().paused).toBe(true);
-    input.keyDown('F3', true);
-    expect(coordinator.getWorldState().paused).toBe(true);
+    expect(session.getLabMode()).toBe(false);
+    input.keyDown('ArrowRight');
+    expect(session.getFreeCamOffset()).toEqual([0, 0, 0]);
+    input.keyDown('Backquote');
+    expect(session.getLabMode()).toBe(true);
     input.keyDown('ArrowRight');
     expect(coordinator.getWorldState().entities['char_walker']?.position).toEqual(origin);
     expect(session.getFreeCamOffset()).toEqual([0.5, 0, 0]);
     const framed = session.frame(0);
     expect(framed.renderFrame?.camera.cameraMode).toBe('debug_free_cam');
-
-    input.keyDown('`');
-    expect(coordinator.getWorldState().paused).toBe(false);
     input.keyDown('Backquote');
+    expect(session.getLabMode()).toBe(false);
     expect(coordinator.getWorldState().paused).toBe(true);
-    expect(coordinator.getWorldState().entities['char_walker']?.position).toEqual(origin);
   });
 
   it('shows paused for a waypoint command and does not dispatch', () => {
@@ -343,6 +350,7 @@ describe('play input and the stage lab', () => {
     const input = createPlayInput({
       session,
       isPaused: () => coordinator.getWorldState().paused,
+      isLabMode: () => session.getLabMode(),
       waypointIds: () => ['wp_lane'],
       entityIds: () => ['char_walker'],
       readPortalState: () => undefined,
@@ -376,6 +384,7 @@ describe('play input and the stage lab', () => {
     const input = createPlayInput({
       session,
       isPaused: () => coordinator.getWorldState().paused,
+      isLabMode: () => session.getLabMode(),
       waypointIds: () => ['wp_inside'],
       entityIds: () => ['char_walker', 'char_other'],
       readPortalState: (propId) => coordinator.getWorldState().props[propId]?.portalState,
@@ -395,7 +404,7 @@ describe('play input and the stage lab', () => {
       requestPortal: (propId, portalState) => input.requestPortal(propId, portalState),
       transport: () => undefined,
     });
-    session.setPaused(true);
+    session.setLabMode(true);
     lab.pick('space_room.prop.prop_door', 'debug_free_cam');
     expect(sink.getAttribute('data-active-space-id')).toBe('space_room');
     expect(sink.getAttribute('data-hovered-semantic-id')).toBe('space_room.prop.prop_door');
@@ -415,6 +424,7 @@ describe('play input and the stage lab', () => {
     const input = createPlayInput({
       session,
       isPaused: () => coordinator.getWorldState().paused,
+      isLabMode: () => session.getLabMode(),
       waypointIds: () => ['wp_inside', 'wp_lane'],
       entityIds: () => ['char_walker'],
       readPortalState: () => undefined,
@@ -441,6 +451,7 @@ describe('play input and the stage lab', () => {
     const input = createPlayInput({
       session,
       isPaused: () => false,
+      isLabMode: () => session.getLabMode(),
       waypointIds: () => ['wp_inside'],
       entityIds: () => ['char_walker', 'char_other'],
       readPortalState: () => undefined,
@@ -482,6 +493,7 @@ describe('play input and the stage lab', () => {
     const input = createPlayInput({
       session,
       isPaused: () => coordinator.getWorldState().paused,
+      isLabMode: () => session.getLabMode(),
       waypointIds: () => ['wp_inside'],
       entityIds: () => ['char_walker'],
       readPortalState: () => undefined,
@@ -604,6 +616,35 @@ describe('play input and the stage lab', () => {
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
     }
+  });
+  it('re-arms the animation frame after a tick throws', () => {
+    let scheduled = 0;
+    let calls = 0;
+    let recorded = '';
+    const windowLike = {
+      requestAnimationFrame(callback: (nowMs: number) => void): number {
+        scheduled += 1;
+        if (calls === 0) {
+          callback(16);
+        }
+        return scheduled;
+      },
+    };
+    startCampaignFrameLoop(
+      windowLike,
+      () => {
+        calls += 1;
+        if (calls === 1) {
+          throw new Error('boom');
+        }
+      },
+      (error) => {
+        recorded = error instanceof Error ? error.message : String(error);
+      },
+    );
+    expect(scheduled).toBeGreaterThanOrEqual(2);
+    expect(calls).toBe(1);
+    expect(recorded).toBe('boom');
   });
 });
 

@@ -176,6 +176,7 @@ export function bootCampaignPage(
   const input = createPlayInput({
     session,
     isPaused: () => coordinator.getWorldState().paused,
+    isLabMode: () => session.getLabMode(),
     waypointIds: () => playLists.waypointIds(),
     entityIds: () => playLists.entityIds(),
     readPortalState: (propId) => coordinator.getWorldState().props[propId]?.portalState,
@@ -183,10 +184,7 @@ export function bootCampaignPage(
     raycastPortal: () => raycastPortal(pointer, canvas, built, session.getResidentStage()),
     raycastPick: () => raycastPick(pointer, canvas, built),
     onPick: (semanticId) => {
-      lab.pick(
-        semanticId,
-        coordinator.getWorldState().paused ? 'debug_free_cam' : 'tracking_volume',
-      );
+      lab.pick(semanticId, session.getLabMode() ? 'debug_free_cam' : 'tracking_volume');
     },
     onFocusStage: (releasedStageId) => {
       applyStage(releasedStageId, session.getResidentStage());
@@ -230,9 +228,33 @@ export function bootCampaignPage(
       renderer.render(built.scene, built.camera);
     }
     input.sync();
-    ownerWindow.requestAnimationFrame(onFrame);
   };
-  ownerWindow.requestAnimationFrame(onFrame);
+  startCampaignFrameLoop(ownerWindow, onFrame, (error) => {
+    const message = error instanceof Error ? error.message : 'frame_error';
+    const panel = ownerDocument.querySelector('[data-dev-hud-panel="stage"]');
+    const status = panel?.querySelector('[data-play-status="status"]');
+    if (status instanceof HTMLElement) {
+      status.textContent = `frame_error: ${message}`;
+    }
+  });
+}
+
+/** Schedules the campaign loop and re-arms the next frame even when a tick throws. */
+export function startCampaignFrameLoop(
+  ownerWindow: Pick<Window, 'requestAnimationFrame'>,
+  onFrame: (nowMs: number) => void,
+  onError: (error: unknown) => void,
+): void {
+  const tick = (nowMs: number): void => {
+    try {
+      onFrame(nowMs);
+    } catch (error) {
+      onError(error);
+    } finally {
+      ownerWindow.requestAnimationFrame(tick);
+    }
+  };
+  ownerWindow.requestAnimationFrame(tick);
 }
 
 function elementAttributeSink(element: HTMLElement): DomAttributeSink {
