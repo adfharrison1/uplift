@@ -16,7 +16,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 4. Play input and frame guard
 
-- [ ] 4.1 Gate free-cam on lab mode, map F3 to pause-only and backtick to lab mode in `playInput.ts`, and wrap `browserMain` `onFrame` with recoverable error handling plus guaranteed rAF re-arm. Add composition/input unit tests and a frame-guard test hook; update interfaces README/AGENTS. **Verify:** `npx vitest run tests/unit/interfaces/PlayInput.test.ts tests/unit/application/PlaySession.test.ts`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `fix(interfaces): recover frame loop and gate free-cam`
+- [x] 4.1 Gate free-cam on lab mode, map F3 to pause-only and backtick to lab mode in `playInput.ts`, and wrap `browserMain` `onFrame` with recoverable error handling plus guaranteed rAF re-arm. Add composition/input unit tests and a frame-guard test hook; update interfaces README/AGENTS. **Verify:** `npx vitest run tests/unit/interfaces/PlayInput.test.ts tests/unit/application/PlaySession.test.ts`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `fix(interfaces): recover frame loop and gate free-cam`
 
 ## 5. Proposal evidence and defects
 
