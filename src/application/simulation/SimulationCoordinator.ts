@@ -526,13 +526,13 @@ export class SimulationCoordinator {
 
   /**
    * Applies discrete `WorldEffect` commands via the pure reducer and records telemetry.
-   * Skips effect application while `state.paused === true`.
+   * Continuous time may be frozen while discrete effects still reduce.
    */
   public dispatchEffects(
     effects: ReadonlyArray<WorldEffect>,
     options?: DispatchEffectsOptions,
   ): WorldEffectReducerResult {
-    if (this.state.paused || effects.length === 0) {
+    if (effects.length === 0) {
       return {
         state: this.state,
         appliedEffects: [],

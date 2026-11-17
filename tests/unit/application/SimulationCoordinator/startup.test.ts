@@ -71,20 +71,25 @@ describe('SimulationCoordinator startup', () => {
 
     expect(coordinator.getWorldState().worldTick).toBe(1);
 
-    // Pause freezes both kinematics and effect dispatch
+    // Pause freezes kinematics but explicit effects still reduce
     coordinator.setPaused(true);
     const pausedStep = coordinator.stepFrame(0.1);
     expect(pausedStep.arrivals).toHaveLength(0);
     expect(coordinator.getWorldState().entities['char_alpha']?.position).toEqual([0, 0, 0]);
 
-    const ignoredWhilePaused = coordinator.dispatchEffects([
+    const pausedDispatch = coordinator.dispatchEffects([
       {
         type: 'adjust_pressure_stock',
         stock: 'subsistence_pressure',
         delta: 0.5,
       },
     ]);
-    expect(ignoredWhilePaused.appliedEffects).toHaveLength(0);
+    expect(pausedDispatch.appliedEffects).toHaveLength(1);
+    expect(coordinator.getWorldState().pressureStocks.subsistence_pressure).toBeCloseTo(0.5);
+    expect(coordinator.getWorldState().worldTick).toBe(1);
+    const pausedTelemetry = telemetry.query({ action: 'adjust_pressure_stock' });
+    expect(pausedTelemetry).toHaveLength(1);
+    expect(pausedTelemetry[0]).toMatchObject({ worldTick: 1 });
 
     coordinator.setPaused(false);
 

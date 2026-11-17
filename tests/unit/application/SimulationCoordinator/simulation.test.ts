@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { SimulationCoordinator } from '../../../../src/application/index.js';
 import {
   DEFAULT_GAMEPLAY_PACING_CONFIG,
+  defineStateSlice,
   EpochModuleRegistry,
   FAST_EVAL_PACING_CONFIG,
+  SeededRandom,
+  StateSliceRegistry,
 } from '../../../../src/domain/index.js';
 import {
   InMemorySaveSlotRepository,
@@ -267,6 +271,83 @@ function doorCoordinator(options: {
 }
 
 describe('waypoint requests and portal truncation', () => {
+  it('applies explicit effects while paused without advancing kinematics', () => {
+    const coordinator = doorCoordinator({ portalState: 'open', startWaypointId: 'wp_lane' });
+    const positionBefore = coordinator.getWorldState().entities['char_walker']?.position;
+    coordinator.setPaused(true);
+    const result = coordinator.dispatchEffects([
+      { type: 'adjust_pressure_stock', stock: 'subsistence_pressure', delta: 0.2 },
+    ]);
+    expect(result.appliedEffects).toHaveLength(1);
+    expect(coordinator.getWorldState().pressureStocks.subsistence_pressure).toBeCloseTo(0.2);
+    coordinator.stepFrame(0.25);
+    expect(coordinator.getWorldState().entities['char_walker']?.position).toEqual(positionBefore);
+    expect(coordinator.getWorldState().elapsedSimulationSeconds).toBe(0);
+  });
+
+  it('does not advance world tick on paused dispatch by default', () => {
+    const coordinator = doorCoordinator({ portalState: 'open', startWaypointId: 'wp_lane' });
+    coordinator.setPaused(true);
+    const tickBefore = coordinator.getWorldState().worldTick;
+    coordinator.dispatchEffects([
+      { type: 'adjust_pressure_stock', stock: 'subsistence_pressure', delta: 0.1 },
+    ]);
+    expect(coordinator.getWorldState().worldTick).toBe(tickBefore);
+    expect(coordinator.getWorldState().pressureStocks.subsistence_pressure).toBeCloseTo(0.1);
+  });
+
+  it('advances world tick on paused dispatch when advanceTick is set', () => {
+    const coordinator = doorCoordinator({ portalState: 'open', startWaypointId: 'wp_lane' });
+    coordinator.setPaused(true);
+    const tickBefore = coordinator.getWorldState().worldTick;
+    coordinator.dispatchEffects(
+      [{ type: 'adjust_pressure_stock', stock: 'subsistence_pressure', delta: 0.1 }],
+      { advanceTick: true },
+    );
+    expect(coordinator.getWorldState().worldTick).toBe(tickBefore + 1);
+    expect(coordinator.getWorldState().pressureStocks.subsistence_pressure).toBeCloseTo(0.1);
+  });
+
+  it('applies set_state_slice while paused with telemetry and frozen kinematics', () => {
+    const key = defineStateSlice(
+      'plugin.paused_dispatch',
+      { count: 0 },
+      { schema: z.object({ count: z.number().int().nonnegative() }) },
+    );
+    const sliceRegistry = new StateSliceRegistry();
+    sliceRegistry.register(key);
+    const telemetry = new InMemorySessionTelemetry('session_paused_slice', createClock());
+    const coordinator = new SimulationCoordinator({
+      epochId: 'epoch_sim_test',
+      registry: makeRegistry(),
+      telemetry,
+      saveRepository: new InMemorySaveSlotRepository(),
+      clock: createClock(),
+      rng: new SeededRandom(11),
+      stateSliceRegistry: sliceRegistry,
+    });
+    const tickBefore = coordinator.getWorldState().worldTick;
+    const entity = coordinator.getWorldState().entities['char_alpha'];
+    const positionBefore = entity?.position;
+    const phaseBefore = entity?.phaseRemainingSeconds ?? 0;
+    coordinator.setPaused(true);
+    const result = coordinator.dispatchEffects([
+      { type: 'set_state_slice', sliceId: key.id, value: { count: 3 } },
+    ]);
+    expect(result.appliedEffects).toHaveLength(1);
+    expect(coordinator.getWorldState().stateSlices.get(key)).toEqual({ count: 3 });
+    expect(coordinator.getWorldState().worldTick).toBe(tickBefore);
+    coordinator.stepFrame(0.25);
+    expect(coordinator.getWorldState().entities['char_alpha']?.position).toEqual(positionBefore);
+    expect(coordinator.getWorldState().entities['char_alpha']?.phaseRemainingSeconds).toBe(
+      phaseBefore,
+    );
+    expect(coordinator.getWorldState().elapsedSimulationSeconds).toBe(0);
+    const records = telemetry.query({ action: 'set_state_slice' });
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({ worldTick: tickBefore });
+  });
+
   it('copies authored separation weight and rejects an unknown or out-of-range change', () => {
     const coordinator = doorCoordinator({
       portalState: 'open',
