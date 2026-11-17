@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 219
+revision: 229
 legacy_archives:
   - 2026-10-29-01-clean-scaffold-and-verify
   - 2026-11-05-01a-eslint-prettier-and-hooks
@@ -183,13 +183,41 @@ entries:
           excerpts supersede earlier descriptive/imprecise code anchors;
           accepted scope, status and owner remain unchanged.
     severity: major
-    status: open
+    status: verified
     fixing_change: hx-reducer-and-frame-safety
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: "8904645"
+      tests:
+        - command: npx vitest run tests/unit/domain/WorldEffectReducer.test.ts
+          outcome: passed
+          locator:
+            kind: change
+            change_id: hx-reducer-and-frame-safety
+            relative_path: task-5-1-scenario-matrix.md
+            sha256: 372a52ff2dfdbb373449a47d8a65be7e67014bf961f3664d675d3c7bb1ce1c50
+      reviews:
+        - reviewer: grok-hx-delivery-adversarial
+          brief: G2/G4 delivery adversarial
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-reducer-and-frame-safety
+            relative_path: task-5-1-reviews.md
+            sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+        - reviewer: controller-hx-delivery-logic
+          brief: G1 reducer batch consumers
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-reducer-and-frame-safety
+            relative_path: task-5-1-reviews.md
+            sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 2
+    revision: 4
     history:
       - identity:
           id: S3-04
@@ -265,6 +293,152 @@ entries:
           blocker: null
           revisit_when: null
           parked_reason: null
+      - identity:
+          id: S3-04
+        sequence: 3
+        operation: transition
+        reason: hx-reducer-and-frame-safety task 5.1 delivery
+        before:
+          summary: No per-effect rejection outcome; throws abort a batch
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-04
+              description: No per-effect rejection outcome; throws abort a batch
+            - path: src/domain/simulation/WorldEffectReducer.ts
+              anchor: requireEntity/applyWorldEffects
+              description: No per-effect rejection outcome; throws abort a batch; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-04
+              description: Authoritative accepted provenance for S3-04. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/domain/simulation/WorldEffectReducer.ts
+              anchor: "L55: function requireEntity("
+              description: No per-effect rejection outcome; throws abort a batch. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: open
+          fixing_change: hx-reducer-and-frame-safety
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: No per-effect rejection outcome; throws abort a batch
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-04
+              description: No per-effect rejection outcome; throws abort a batch
+            - path: src/domain/simulation/WorldEffectReducer.ts
+              anchor: requireEntity/applyWorldEffects
+              description: No per-effect rejection outcome; throws abort a batch; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-04
+              description: Authoritative accepted provenance for S3-04. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/domain/simulation/WorldEffectReducer.ts
+              anchor: "L55: function requireEntity("
+              description: No per-effect rejection outcome; throws abort a batch. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-reducer-and-frame-safety
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-04
+        sequence: 4
+        operation: transition
+        reason: Per-effect outcomes shipped with tests and delivery reviews
+        before:
+          summary: No per-effect rejection outcome; throws abort a batch
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-04
+              description: No per-effect rejection outcome; throws abort a batch
+            - path: src/domain/simulation/WorldEffectReducer.ts
+              anchor: requireEntity/applyWorldEffects
+              description: No per-effect rejection outcome; throws abort a batch; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-04
+              description: Authoritative accepted provenance for S3-04. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/domain/simulation/WorldEffectReducer.ts
+              anchor: "L55: function requireEntity("
+              description: No per-effect rejection outcome; throws abort a batch. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-reducer-and-frame-safety
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: No per-effect rejection outcome; throws abort a batch
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-04
+              description: No per-effect rejection outcome; throws abort a batch
+            - path: src/domain/simulation/WorldEffectReducer.ts
+              anchor: requireEntity/applyWorldEffects
+              description: No per-effect rejection outcome; throws abort a batch; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-04
+              description: Authoritative accepted provenance for S3-04. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/domain/simulation/WorldEffectReducer.ts
+              anchor: "L55: function requireEntity("
+              description: No per-effect rejection outcome; throws abort a batch. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: verified
+          fixing_change: hx-reducer-and-frame-safety
+          evidence:
+            fix_ref:
+              kind: git
+              commit: "8904645"
+            tests:
+              - command: npx vitest run tests/unit/domain/WorldEffectReducer.test.ts
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: hx-reducer-and-frame-safety
+                  relative_path: task-5-1-scenario-matrix.md
+                  sha256: 372a52ff2dfdbb373449a47d8a65be7e67014bf961f3664d675d3c7bb1ce1c50
+            reviews:
+              - reviewer: grok-hx-delivery-adversarial
+                brief: G2/G4 delivery adversarial
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-reducer-and-frame-safety
+                  relative_path: task-5-1-reviews.md
+                  sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+              - reviewer: controller-hx-delivery-logic
+                brief: G1 reducer batch consumers
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-reducer-and-frame-safety
+                  relative_path: task-5-1-reviews.md
+                  sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+          blocker: null
+          revisit_when: null
+          parked_reason: null
   - id: S3-05
     summary: Frame exception prevents the next animation frame
     source:
@@ -286,13 +460,42 @@ entries:
           excerpts supersede earlier descriptive/imprecise code anchors;
           accepted scope, status and owner remain unchanged.
     severity: major
-    status: open
+    status: verified
     fixing_change: hx-reducer-and-frame-safety
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: 2b180f8
+      tests:
+        - command: npx vitest run tests/unit/interfaces/PlayInput.test.ts -t "re-arms the
+            animation frame"
+          outcome: passed
+          locator:
+            kind: change
+            change_id: hx-reducer-and-frame-safety
+            relative_path: task-5-1-scenario-matrix.md
+            sha256: 372a52ff2dfdbb373449a47d8a65be7e67014bf961f3664d675d3c7bb1ce1c50
+      reviews:
+        - reviewer: grok-hx-delivery-adversarial
+          brief: G4 frame loop containment
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-reducer-and-frame-safety
+            relative_path: task-5-1-reviews.md
+            sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+        - reviewer: controller-hx-delivery-testing
+          brief: G6 frame scenario row
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-reducer-and-frame-safety
+            relative_path: task-5-1-reviews.md
+            sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 2
+    revision: 4
     history:
       - identity:
           id: S3-05
@@ -368,6 +571,153 @@ entries:
           blocker: null
           revisit_when: null
           parked_reason: null
+      - identity:
+          id: S3-05
+        sequence: 3
+        operation: transition
+        reason: hx-reducer-and-frame-safety task 5.1 delivery
+        before:
+          summary: Frame exception prevents the next animation frame
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-05
+              description: Frame exception prevents the next animation frame
+            - path: src/interfaces/composition/browserMain.ts
+              anchor: onFrame/requestAnimationFrame
+              description: Frame exception prevents the next animation frame; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-05
+              description: Authoritative accepted provenance for S3-05. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/composition/browserMain.ts
+              anchor: "L232: ownerWindow.requestAnimationFrame(onFrame);"
+              description: Frame exception prevents the next animation frame. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: open
+          fixing_change: hx-reducer-and-frame-safety
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Frame exception prevents the next animation frame
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-05
+              description: Frame exception prevents the next animation frame
+            - path: src/interfaces/composition/browserMain.ts
+              anchor: onFrame/requestAnimationFrame
+              description: Frame exception prevents the next animation frame; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-05
+              description: Authoritative accepted provenance for S3-05. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/composition/browserMain.ts
+              anchor: "L232: ownerWindow.requestAnimationFrame(onFrame);"
+              description: Frame exception prevents the next animation frame. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-reducer-and-frame-safety
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-05
+        sequence: 4
+        operation: transition
+        reason: Frame loop re-arm shipped
+        before:
+          summary: Frame exception prevents the next animation frame
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-05
+              description: Frame exception prevents the next animation frame
+            - path: src/interfaces/composition/browserMain.ts
+              anchor: onFrame/requestAnimationFrame
+              description: Frame exception prevents the next animation frame; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-05
+              description: Authoritative accepted provenance for S3-05. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/composition/browserMain.ts
+              anchor: "L232: ownerWindow.requestAnimationFrame(onFrame);"
+              description: Frame exception prevents the next animation frame. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-reducer-and-frame-safety
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Frame exception prevents the next animation frame
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-05
+              description: Frame exception prevents the next animation frame
+            - path: src/interfaces/composition/browserMain.ts
+              anchor: onFrame/requestAnimationFrame
+              description: Frame exception prevents the next animation frame; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-05
+              description: Authoritative accepted provenance for S3-05. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/composition/browserMain.ts
+              anchor: "L232: ownerWindow.requestAnimationFrame(onFrame);"
+              description: Frame exception prevents the next animation frame. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: verified
+          fixing_change: hx-reducer-and-frame-safety
+          evidence:
+            fix_ref:
+              kind: git
+              commit: 2b180f8
+            tests:
+              - command: npx vitest run tests/unit/interfaces/PlayInput.test.ts -t "re-arms the
+                  animation frame"
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: hx-reducer-and-frame-safety
+                  relative_path: task-5-1-scenario-matrix.md
+                  sha256: 372a52ff2dfdbb373449a47d8a65be7e67014bf961f3664d675d3c7bb1ce1c50
+            reviews:
+              - reviewer: grok-hx-delivery-adversarial
+                brief: G4 frame loop containment
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-reducer-and-frame-safety
+                  relative_path: task-5-1-reviews.md
+                  sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+              - reviewer: controller-hx-delivery-testing
+                brief: G6 frame scenario row
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-reducer-and-frame-safety
+                  relative_path: task-5-1-reviews.md
+                  sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+          blocker: null
+          revisit_when: null
+          parked_reason: null
   - id: S3-06
     summary: Pause silently drops dispatched effects
     source:
@@ -389,13 +739,41 @@ entries:
           supersede earlier descriptive/imprecise code anchors; accepted scope,
           status and owner remain unchanged.
     severity: major
-    status: open
+    status: verified
     fixing_change: hx-reducer-and-frame-safety
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: c41eed8
+      tests:
+        - command: npx vitest run tests/unit/application/SimulationCoordinator
+          outcome: passed
+          locator:
+            kind: change
+            change_id: hx-reducer-and-frame-safety
+            relative_path: task-5-1-scenario-matrix.md
+            sha256: 372a52ff2dfdbb373449a47d8a65be7e67014bf961f3664d675d3c7bb1ce1c50
+      reviews:
+        - reviewer: controller-hx-delivery-logic
+          brief: G1 freeze dispatch
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-reducer-and-frame-safety
+            relative_path: task-5-1-reviews.md
+            sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+        - reviewer: grok-hx-delivery-design
+          brief: S3-06 design alignment
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-reducer-and-frame-safety
+            relative_path: task-5-1-reviews.md
+            sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 2
+    revision: 4
     history:
       - identity:
           id: S3-06
@@ -468,6 +846,152 @@ entries:
           status: open
           fixing_change: hx-reducer-and-frame-safety
           evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-06
+        sequence: 3
+        operation: transition
+        reason: hx-reducer-and-frame-safety task 5.1 delivery
+        before:
+          summary: Pause silently drops dispatched effects
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-06
+              description: Pause silently drops dispatched effects
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: dispatchEffects paused early return
+              description: Pause silently drops dispatched effects; inspected against baseline
+                1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-06
+              description: Authoritative accepted provenance for S3-06. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: "L506: if (this.state.paused || effects.length === 0) {"
+              description: Pause silently drops dispatched effects. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: open
+          fixing_change: hx-reducer-and-frame-safety
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Pause silently drops dispatched effects
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-06
+              description: Pause silently drops dispatched effects
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: dispatchEffects paused early return
+              description: Pause silently drops dispatched effects; inspected against baseline
+                1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-06
+              description: Authoritative accepted provenance for S3-06. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: "L506: if (this.state.paused || effects.length === 0) {"
+              description: Pause silently drops dispatched effects. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-reducer-and-frame-safety
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-06
+        sequence: 4
+        operation: transition
+        reason: Paused dispatch reduces effects
+        before:
+          summary: Pause silently drops dispatched effects
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-06
+              description: Pause silently drops dispatched effects
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: dispatchEffects paused early return
+              description: Pause silently drops dispatched effects; inspected against baseline
+                1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-06
+              description: Authoritative accepted provenance for S3-06. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: "L506: if (this.state.paused || effects.length === 0) {"
+              description: Pause silently drops dispatched effects. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-reducer-and-frame-safety
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Pause silently drops dispatched effects
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-06
+              description: Pause silently drops dispatched effects
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: dispatchEffects paused early return
+              description: Pause silently drops dispatched effects; inspected against baseline
+                1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-06
+              description: Authoritative accepted provenance for S3-06. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: "L506: if (this.state.paused || effects.length === 0) {"
+              description: Pause silently drops dispatched effects. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: verified
+          fixing_change: hx-reducer-and-frame-safety
+          evidence:
+            fix_ref:
+              kind: git
+              commit: c41eed8
+            tests:
+              - command: npx vitest run tests/unit/application/SimulationCoordinator
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: hx-reducer-and-frame-safety
+                  relative_path: task-5-1-scenario-matrix.md
+                  sha256: 372a52ff2dfdbb373449a47d8a65be7e67014bf961f3664d675d3c7bb1ce1c50
+            reviews:
+              - reviewer: controller-hx-delivery-logic
+                brief: G1 freeze dispatch
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-reducer-and-frame-safety
+                  relative_path: task-5-1-reviews.md
+                  sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+              - reviewer: grok-hx-delivery-design
+                brief: S3-06 design alignment
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-reducer-and-frame-safety
+                  relative_path: task-5-1-reviews.md
+                  sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
           blocker: null
           revisit_when: null
           parked_reason: null
@@ -2154,13 +2678,41 @@ entries:
           descriptive/imprecise code anchors; accepted scope, status and owner
           remain unchanged.
     severity: minor
-    status: open
+    status: verified
     fixing_change: hx-reducer-and-frame-safety
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: 53c0210
+      tests:
+        - command: npx vitest run tests/unit/application/PlaySession
+          outcome: passed
+          locator:
+            kind: change
+            change_id: hx-reducer-and-frame-safety
+            relative_path: task-5-1-scenario-matrix.md
+            sha256: 372a52ff2dfdbb373449a47d8a65be7e67014bf961f3664d675d3c7bb1ce1c50
+      reviews:
+        - reviewer: grok-hx-delivery-architecture
+          brief: PlaySession contract
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-reducer-and-frame-safety
+            relative_path: task-5-1-reviews.md
+            sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+        - reviewer: controller-hx-delivery-testing
+          brief: G6 status recompute scenario
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-reducer-and-frame-safety
+            relative_path: task-5-1-reviews.md
+            sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 3
+    revision: 5
     history:
       - identity:
           id: S3-18
@@ -2294,6 +2846,196 @@ entries:
           status: open
           fixing_change: hx-reducer-and-frame-safety
           evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-18
+        sequence: 4
+        operation: transition
+        reason: hx-reducer-and-frame-safety task 5.1 delivery
+        before:
+          summary: Sticky PlaySession status
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-18
+              description: Sticky PlaySession status
+            - path: src/application/shell/PlaySession.ts
+              anchor: statusText
+              description: Sticky PlaySession status; inspected against baseline 1c77ac7
+                without changing runtime behavior.
+            - path: src/application/shell/PlaySession.ts
+              anchor: private status; requestWaypointMove/requestPortalState; frame status
+                output
+              description: The initial statusText anchor was incorrect; the sticky field is
+                status.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-18
+              description: Authoritative accepted provenance for S3-18. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/shell/PlaySession.ts
+              anchor: "L57: private status: PlaySessionStatus = 'ready';"
+              description: Sticky PlaySession status. Exact source excerpts supersede earlier
+                descriptive/imprecise code anchors; accepted scope, status and
+                owner remain unchanged.
+            - path: src/application/shell/PlaySession.ts
+              anchor: "L151: public requestMove(waypointId: string): WaypointMoveRequestStatus
+                {"
+              description: Sticky PlaySession status. Exact source excerpts supersede earlier
+                descriptive/imprecise code anchors; accepted scope, status and
+                owner remain unchanged.
+          severity: minor
+          status: open
+          fixing_change: hx-reducer-and-frame-safety
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Sticky PlaySession status
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-18
+              description: Sticky PlaySession status
+            - path: src/application/shell/PlaySession.ts
+              anchor: statusText
+              description: Sticky PlaySession status; inspected against baseline 1c77ac7
+                without changing runtime behavior.
+            - path: src/application/shell/PlaySession.ts
+              anchor: private status; requestWaypointMove/requestPortalState; frame status
+                output
+              description: The initial statusText anchor was incorrect; the sticky field is
+                status.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-18
+              description: Authoritative accepted provenance for S3-18. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/shell/PlaySession.ts
+              anchor: "L57: private status: PlaySessionStatus = 'ready';"
+              description: Sticky PlaySession status. Exact source excerpts supersede earlier
+                descriptive/imprecise code anchors; accepted scope, status and
+                owner remain unchanged.
+            - path: src/application/shell/PlaySession.ts
+              anchor: "L151: public requestMove(waypointId: string): WaypointMoveRequestStatus
+                {"
+              description: Sticky PlaySession status. Exact source excerpts supersede earlier
+                descriptive/imprecise code anchors; accepted scope, status and
+                owner remain unchanged.
+          severity: minor
+          status: in_progress
+          fixing_change: hx-reducer-and-frame-safety
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-18
+        sequence: 5
+        operation: transition
+        reason: PlaySession status refresh shipped
+        before:
+          summary: Sticky PlaySession status
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-18
+              description: Sticky PlaySession status
+            - path: src/application/shell/PlaySession.ts
+              anchor: statusText
+              description: Sticky PlaySession status; inspected against baseline 1c77ac7
+                without changing runtime behavior.
+            - path: src/application/shell/PlaySession.ts
+              anchor: private status; requestWaypointMove/requestPortalState; frame status
+                output
+              description: The initial statusText anchor was incorrect; the sticky field is
+                status.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-18
+              description: Authoritative accepted provenance for S3-18. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/shell/PlaySession.ts
+              anchor: "L57: private status: PlaySessionStatus = 'ready';"
+              description: Sticky PlaySession status. Exact source excerpts supersede earlier
+                descriptive/imprecise code anchors; accepted scope, status and
+                owner remain unchanged.
+            - path: src/application/shell/PlaySession.ts
+              anchor: "L151: public requestMove(waypointId: string): WaypointMoveRequestStatus
+                {"
+              description: Sticky PlaySession status. Exact source excerpts supersede earlier
+                descriptive/imprecise code anchors; accepted scope, status and
+                owner remain unchanged.
+          severity: minor
+          status: in_progress
+          fixing_change: hx-reducer-and-frame-safety
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Sticky PlaySession status
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-18
+              description: Sticky PlaySession status
+            - path: src/application/shell/PlaySession.ts
+              anchor: statusText
+              description: Sticky PlaySession status; inspected against baseline 1c77ac7
+                without changing runtime behavior.
+            - path: src/application/shell/PlaySession.ts
+              anchor: private status; requestWaypointMove/requestPortalState; frame status
+                output
+              description: The initial statusText anchor was incorrect; the sticky field is
+                status.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-18
+              description: Authoritative accepted provenance for S3-18. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/shell/PlaySession.ts
+              anchor: "L57: private status: PlaySessionStatus = 'ready';"
+              description: Sticky PlaySession status. Exact source excerpts supersede earlier
+                descriptive/imprecise code anchors; accepted scope, status and
+                owner remain unchanged.
+            - path: src/application/shell/PlaySession.ts
+              anchor: "L151: public requestMove(waypointId: string): WaypointMoveRequestStatus
+                {"
+              description: Sticky PlaySession status. Exact source excerpts supersede earlier
+                descriptive/imprecise code anchors; accepted scope, status and
+                owner remain unchanged.
+          severity: minor
+          status: verified
+          fixing_change: hx-reducer-and-frame-safety
+          evidence:
+            fix_ref:
+              kind: git
+              commit: 53c0210
+            tests:
+              - command: npx vitest run tests/unit/application/PlaySession
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: hx-reducer-and-frame-safety
+                  relative_path: task-5-1-scenario-matrix.md
+                  sha256: 372a52ff2dfdbb373449a47d8a65be7e67014bf961f3664d675d3c7bb1ce1c50
+            reviews:
+              - reviewer: grok-hx-delivery-architecture
+                brief: PlaySession contract
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-reducer-and-frame-safety
+                  relative_path: task-5-1-reviews.md
+                  sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+              - reviewer: controller-hx-delivery-testing
+                brief: G6 status recompute scenario
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-reducer-and-frame-safety
+                  relative_path: task-5-1-reviews.md
+                  sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
           blocker: null
           revisit_when: null
           parked_reason: null
@@ -4609,13 +5351,42 @@ entries:
           earlier descriptive/imprecise code anchors; accepted scope, status and
           owner remain unchanged.
     severity: minor
-    status: open
+    status: verified
     fixing_change: hx-reducer-and-frame-safety
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: 2b180f8
+      tests:
+        - command: npx vitest run tests/unit/interfaces/PlayInput.test.ts -t "free-cam
+            keys require lab mode"
+          outcome: passed
+          locator:
+            kind: change
+            change_id: hx-reducer-and-frame-safety
+            relative_path: task-5-1-scenario-matrix.md
+            sha256: 372a52ff2dfdbb373449a47d8a65be7e67014bf961f3664d675d3c7bb1ce1c50
+      reviews:
+        - reviewer: grok-hx-delivery-design
+          brief: S5-14 lab gating
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-reducer-and-frame-safety
+            relative_path: task-5-1-reviews.md
+            sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+        - reviewer: grok-hx-delivery-performance
+          brief: Input hot path
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-reducer-and-frame-safety
+            relative_path: task-5-1-reviews.md
+            sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 2
+    revision: 4
     history:
       - identity:
           id: S5-14
@@ -4688,6 +5459,153 @@ entries:
           status: open
           fixing_change: hx-reducer-and-frame-safety
           evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S5-14
+        sequence: 3
+        operation: transition
+        reason: hx-reducer-and-frame-safety task 5.1 delivery
+        before:
+          summary: Free-camera keys gate on isPaused
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-14
+              description: Free-camera keys gate on isPaused
+            - path: src/interfaces/composition/playInput.ts
+              anchor: keyDown session.isPaused gate
+              description: Free-camera keys gate on isPaused; inspected against baseline
+                1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-14
+              description: Authoritative accepted provenance for S5-14. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/composition/playInput.ts
+              anchor: "L157: if (!options.isPaused()) {"
+              description: Free-camera keys gate on isPaused. Exact source excerpts supersede
+                earlier descriptive/imprecise code anchors; accepted scope,
+                status and owner remain unchanged.
+          severity: minor
+          status: open
+          fixing_change: hx-reducer-and-frame-safety
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Free-camera keys gate on isPaused
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-14
+              description: Free-camera keys gate on isPaused
+            - path: src/interfaces/composition/playInput.ts
+              anchor: keyDown session.isPaused gate
+              description: Free-camera keys gate on isPaused; inspected against baseline
+                1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-14
+              description: Authoritative accepted provenance for S5-14. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/composition/playInput.ts
+              anchor: "L157: if (!options.isPaused()) {"
+              description: Free-camera keys gate on isPaused. Exact source excerpts supersede
+                earlier descriptive/imprecise code anchors; accepted scope,
+                status and owner remain unchanged.
+          severity: minor
+          status: in_progress
+          fixing_change: hx-reducer-and-frame-safety
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S5-14
+        sequence: 4
+        operation: transition
+        reason: Free-cam gated on lab mode
+        before:
+          summary: Free-camera keys gate on isPaused
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-14
+              description: Free-camera keys gate on isPaused
+            - path: src/interfaces/composition/playInput.ts
+              anchor: keyDown session.isPaused gate
+              description: Free-camera keys gate on isPaused; inspected against baseline
+                1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-14
+              description: Authoritative accepted provenance for S5-14. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/composition/playInput.ts
+              anchor: "L157: if (!options.isPaused()) {"
+              description: Free-camera keys gate on isPaused. Exact source excerpts supersede
+                earlier descriptive/imprecise code anchors; accepted scope,
+                status and owner remain unchanged.
+          severity: minor
+          status: in_progress
+          fixing_change: hx-reducer-and-frame-safety
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Free-camera keys gate on isPaused
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-14
+              description: Free-camera keys gate on isPaused
+            - path: src/interfaces/composition/playInput.ts
+              anchor: keyDown session.isPaused gate
+              description: Free-camera keys gate on isPaused; inspected against baseline
+                1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-14
+              description: Authoritative accepted provenance for S5-14. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/composition/playInput.ts
+              anchor: "L157: if (!options.isPaused()) {"
+              description: Free-camera keys gate on isPaused. Exact source excerpts supersede
+                earlier descriptive/imprecise code anchors; accepted scope,
+                status and owner remain unchanged.
+          severity: minor
+          status: verified
+          fixing_change: hx-reducer-and-frame-safety
+          evidence:
+            fix_ref:
+              kind: git
+              commit: 2b180f8
+            tests:
+              - command: npx vitest run tests/unit/interfaces/PlayInput.test.ts -t "free-cam
+                  keys require lab mode"
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: hx-reducer-and-frame-safety
+                  relative_path: task-5-1-scenario-matrix.md
+                  sha256: 372a52ff2dfdbb373449a47d8a65be7e67014bf961f3664d675d3c7bb1ce1c50
+            reviews:
+              - reviewer: grok-hx-delivery-design
+                brief: S5-14 lab gating
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-reducer-and-frame-safety
+                  relative_path: task-5-1-reviews.md
+                  sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+              - reviewer: grok-hx-delivery-performance
+                brief: Input hot path
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-reducer-and-frame-safety
+                  relative_path: task-5-1-reviews.md
+                  sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
           blocker: null
           revisit_when: null
           parked_reason: null

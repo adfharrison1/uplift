@@ -1,0 +1,39 @@
+{
+  "fix_ref": { "kind": "git", "commit": "2b180f8" },
+  "tests": [
+    {
+      "command": "npx vitest run tests/unit/interfaces/PlayInput.test.ts -t \"free-cam keys require lab mode\"",
+      "outcome": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "hx-reducer-and-frame-safety",
+        "relative_path": "task-5-1-scenario-matrix.md",
+        "sha256": "372a52ff2dfdbb373449a47d8a65be7e67014bf961f3664d675d3c7bb1ce1c50"
+      }
+    }
+  ],
+  "reviews": [
+    {
+      "reviewer": "grok-hx-delivery-design",
+      "brief": "S5-14 lab gating",
+      "disposition": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "hx-reducer-and-frame-safety",
+        "relative_path": "task-5-1-reviews.md",
+        "sha256": "26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b"
+      }
+    },
+    {
+      "reviewer": "grok-hx-delivery-performance",
+      "brief": "Input hot path",
+      "disposition": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "hx-reducer-and-frame-safety",
+        "relative_path": "task-5-1-reviews.md",
+        "sha256": "26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b"
+      }
+    }
+  ]
+}

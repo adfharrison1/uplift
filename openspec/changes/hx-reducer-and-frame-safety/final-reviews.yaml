@@ -1,0 +1,57 @@
+schema_version: 1
+change_id: hx-reducer-and-frame-safety
+reviews:
+  - dimension: adversarial
+    reviewer: grok-hx-delivery-adversarial
+    brief: G2/G4 malformed inputs, pause/lab edges, batch and frame containment
+    disposition: passed_with_deferred
+    locator:
+      kind: change
+      change_id: hx-reducer-and-frame-safety
+      relative_path: task-5-1-reviews.md
+      sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+  - dimension: architecture-adherence
+    reviewer: grok-hx-delivery-architecture
+    brief: Layer boundaries, types, README/AGENTS integrity
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-reducer-and-frame-safety
+      relative_path: task-5-1-reviews.md
+      sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+  - dimension: performance
+    reviewer: grok-hx-delivery-performance
+    brief: G3 batch/frame cost and verify budget limits
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-reducer-and-frame-safety
+      relative_path: task-5-1-reviews.md
+      sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+  - dimension: testing
+    reviewer: controller-hx-delivery-testing
+    brief: G6 all delta scenarios and consumer assertions
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-reducer-and-frame-safety
+      relative_path: task-5-1-reviews.md
+      sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+  - dimension: logic-integrity
+    reviewer: controller-hx-delivery-logic
+    brief: G1 reducer purity, pause/lab invariants, dispatch consumers
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-reducer-and-frame-safety
+      relative_path: task-5-1-reviews.md
+      sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b
+  - dimension: design-coherence
+    reviewer: grok-hx-delivery-design
+    brief: Roadmap defects, design decisions, owner wording limits
+    disposition: passed_with_deferred
+    locator:
+      kind: change
+      change_id: hx-reducer-and-frame-safety
+      relative_path: task-5-1-reviews.md
+      sha256: 26ae7bc0232380c5042fdc1fbecd5fe4d65b64834517b2cd6ce330f3bfbc203b

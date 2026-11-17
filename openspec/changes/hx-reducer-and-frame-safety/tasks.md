@@ -20,7 +20,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 5. Proposal evidence and defects
 
-- [ ] 5.1 Complete G1–G6 scenario matrix, disposition owned defects (**S3-04**, **S3-05**, **S3-06**, **S3-18**, **S5-14**) in bootstrap finding inventory, obtain six delivery reviews at archive time, and record any unplanned fixes. **Verify:** `openspec validate hx-reducer-and-frame-safety --strict`, `npm run verify`, `npm run defects -- reconcile --check`, delivery review manifest, clean scoped diff. **Commit:** `chore(hardening): close reducer frame safety evidence`
+- [x] 5.1 Complete G1–G6 scenario matrix, disposition owned defects (**S3-04**, **S3-05**, **S3-06**, **S3-18**, **S5-14**) in bootstrap finding inventory, obtain six delivery reviews at archive time, and record any unplanned fixes. **Verify:** `openspec validate hx-reducer-and-frame-safety --strict`, `npm run verify`, `npm run defects -- reconcile --check`, delivery review manifest, clean scoped diff. **Commit:** `chore(hardening): close reducer frame safety evidence`
 
 ## Workflow follow-up
 
