@@ -55,6 +55,7 @@ export class PlaySession {
   private focusEntityId: string;
   private residentStage: StageSceneBlueprint | null = null;
   private status: PlaySessionStatus = 'ready';
+  private labMode = false;
   private reduceMotionAndFlashing = false;
   private cameraDeAnchored = false;
   private freeCamOffset: readonly [number, number, number] = [0, 0, 0];
@@ -85,6 +86,10 @@ export class PlaySession {
 
   public getStatus(): PlaySessionStatus {
     return this.status;
+  }
+
+  public getLabMode(): boolean {
+    return this.labMode;
   }
 
   public getResidentStage(): StageSceneBlueprint | null {
@@ -126,6 +131,16 @@ export class PlaySession {
     this.coordinator.setPaused(paused);
   }
 
+  public setLabMode(enabled: boolean): void {
+    this.labMode = enabled;
+    if (enabled) {
+      this.coordinator.setPaused(true);
+      this.cameraDeAnchored = true;
+    } else {
+      this.cameraDeAnchored = false;
+    }
+  }
+
   public setCameraDeAnchored(deAnchored: boolean): void {
     this.cameraDeAnchored = deAnchored;
   }
@@ -145,7 +160,11 @@ export class PlaySession {
       return null;
     }
     this.focusEntityId = entityId;
-    return this.resolveResident();
+    const released = this.resolveResident();
+    if (this.status !== 'missing_stage') {
+      this.status = 'ready';
+    }
+    return released;
   }
 
   public requestMove(waypointId: string): WaypointMoveRequestStatus {
@@ -167,14 +186,17 @@ export class PlaySession {
    */
   public clickFloor(x: number, z: number): FloorClickResult {
     if (this.coordinator.getWorldState().paused) {
-      this.status = 'paused';
-      return 'paused';
+      const paused: FloorClickResult = 'paused';
+      this.status = paused;
+      return paused;
     }
     const waypointId = this.nearestActiveWaypoint(x, z);
     if (waypointId === null) {
       return 'miss';
     }
-    return this.requestMove(waypointId);
+    const status = this.requestMove(waypointId);
+    this.status = status;
+    return status;
   }
 
   public frame(dtSeconds: number, input?: PlayFrameInput): PlayFrameResult {

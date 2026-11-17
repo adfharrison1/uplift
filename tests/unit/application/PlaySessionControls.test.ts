@@ -4,6 +4,91 @@ import { makeStageBlueprint } from '../../support/makeStageBlueprint.js';
 import { THEME, character, coordinatorFor, doorSession } from './PlaySessionFixtures.js';
 
 describe('PlaySession controls and frame behavior', () => {
+  it('refreshes status when a portal succeeds after a blocked move', () => {
+    const { session } = doorSession('barred');
+    expect(session.requestMove('wp_lane')).toBe('blocked');
+    expect(session.getStatus()).toBe('blocked');
+    expect(session.requestPortalState('prop_door', 'open')).toBe('updated');
+    expect(session.getStatus()).toBe('updated');
+  });
+
+  it('couples lab mode to freeze and de-anchored camera without player pause alone moving the camera', () => {
+    const { coordinator, session } = doorSession('open');
+    const origin = coordinator.getWorldState().entities['char_walker']?.position;
+    expect(session.getLabMode()).toBe(false);
+    expect(session.frame(0).renderFrame?.camera.cameraMode).not.toBe('debug_free_cam');
+    session.setLabMode(true);
+    expect(coordinator.getWorldState().paused).toBe(true);
+    expect(session.frame(0).renderFrame?.camera.cameraMode).toBe('debug_free_cam');
+    session.setFreeCamOffset([1, 0, 0]);
+    expect(coordinator.getWorldState().entities['char_walker']?.position).toEqual(origin);
+    session.setLabMode(false);
+    expect(session.getLabMode()).toBe(false);
+    expect(coordinator.getWorldState().paused).toBe(true);
+    expect(session.frame(0).renderFrame?.camera.cameraMode).toBe('tracking_volume');
+    session.setPaused(false);
+    expect(session.getLabMode()).toBe(false);
+    expect(coordinator.getWorldState().paused).toBe(false);
+  });
+
+  it('clears missing_stage when focus returns to a registered space', () => {
+    const coordinator = coordinatorFor(
+      {
+        epochId: 'epoch_play',
+        packId: 'test_focus_recovery',
+        packVersion: 1,
+        imports: [],
+        spaces: [
+          {
+            id: 'space_home',
+            name: 'Home',
+            kind: 'indoor_room',
+            earshotRadiusMeters: 8,
+            surfaceMaterial: 'stone',
+            acousticClass: 'tight_interior',
+            ambientMaskLoudness: 0.1,
+            connectedSpaceIds: [],
+            waypoints: [{ id: 'wp_home', position: [0, 0, 0] }],
+          },
+          {
+            id: 'space_unregistered',
+            name: 'Unregistered',
+            kind: 'outdoor_area',
+            earshotRadiusMeters: 8,
+            surfaceMaterial: 'earth',
+            acousticClass: 'open_court',
+            ambientMaskLoudness: 0.1,
+            connectedSpaceIds: [],
+            waypoints: [{ id: 'wp_away', position: [30, 0, 0] }],
+          },
+        ],
+        characters: [
+          character('char_home', 'space_home', 'wp_home'),
+          character('char_away', 'space_unregistered', 'wp_away'),
+        ],
+      },
+      'gameplay',
+    );
+    const session = new PlaySession(coordinator, new RenderFrameBuilder(), {
+      stages: new Map([['space_home', makeStageBlueprint('space_home')]]),
+      characterVisuals: [],
+      theme: THEME,
+      focusEntityId: 'char_home',
+    });
+    session.frame(0);
+    expect(session.setFocusEntity('char_away')).toBeNull();
+    expect(session.getStatus()).toBe('missing_stage');
+    expect(session.setFocusEntity('char_home')).toBeNull();
+    expect(session.getStatus()).toBe('ready');
+  });
+
+  it('refreshes status when focus returns to a known entity after a blocked move', () => {
+    const { session } = doorSession('barred');
+    expect(session.requestMove('wp_lane')).toBe('blocked');
+    expect(session.setFocusEntity('char_walker')).toBeNull();
+    expect(session.getStatus()).toBe('ready');
+  });
+
   it('calls stepFrame once and then the cognitive pulse on a paused frame without dispatching', () => {
     const { coordinator, session } = doorSession('open');
     session.setPaused(true);
