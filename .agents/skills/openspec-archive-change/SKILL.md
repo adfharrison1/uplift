@@ -7,7 +7,7 @@ compatibility: Requires openspec CLI.
 metadata:
   author: openspec
   version: '1.0'
-  generatedBy: '1.14.3'
+  generatedBy: '2.2.0'
 ---
 
 Archive a completed change through the project's checked transaction wrapper.

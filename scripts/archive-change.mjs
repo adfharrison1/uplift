@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { delimiter, join, relative, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
+import { resolveOpenspecCli } from './archive-spec-proof.mjs';
 import { pathToFileURL } from 'node:url';
 import process from 'node:process';
 import { z } from 'zod';
@@ -50,13 +51,9 @@ const reviewSchema = z
   .strict();
 
 function installedCli(args, root) {
-  const executable = (process.env.PATH ?? '')
-    .split(delimiter)
-    .map((dir) => join(dir, 'openspec'))
-    .find(existsSync);
-  if (!executable) fail('CLI', 'OpenSpec CLI is not installed on PATH');
+  const { cli } = resolveOpenspecCli(root);
   // Use this process's supported Node runtime, including installations with an absolute shebang.
-  return spawnSync(process.execPath, [realpathSync(executable), ...args], {
+  return spawnSync(process.execPath, [cli, ...args], {
     cwd: root,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],

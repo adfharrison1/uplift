@@ -18,7 +18,7 @@ import { pathToFileURL } from 'node:url';
 import process from 'node:process';
 import { parseDocument, stringify as yamlStringify } from 'yaml';
 import { z } from 'zod';
-import { buildSpecProof, proofEngine } from './archive-spec-proof.mjs';
+import { buildSpecProof, proofEngine, supportedProofEngines } from './archive-spec-proof.mjs';
 
 const stringify = (value) => yamlStringify(value, { aliasDuplicateObjects: false });
 const ID = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/, 'unsafe ID');
@@ -755,7 +755,10 @@ const receiptSchema = z
     resolved: z.array(entrySchema),
     retained_evidence: z.array(locatorSchema).optional(),
     spec_sync: z
-      .object({ engine: z.literal(proofEngine), targets: z.record(z.string(), hash.nullable()) })
+      .object({
+        engine: z.enum(supportedProofEngines),
+        targets: z.record(z.string(), hash.nullable()),
+      })
       .strict()
       .optional(),
     preimages: z

@@ -66,7 +66,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/tooling -p 'test
 
 ## Toolchain sources
 
-[package.json](package.json) is the source for exact dependency pins, supported Node engines, scripts and overrides; [.nvmrc](.nvmrc) selects the development runtime. Use `nvm use` before installing or verifying. The native TypeScript compiler and its JavaScript AST compatibility package are pinned there separately. Security attestations are not duplicated in this guide. OpenSpec is an external CLI, not a project dependency; inspect the installed CLI version when its behavior matters.
+[package.json](package.json) is the source for exact dependency pins, supported Node engines, scripts and overrides; [.nvmrc](.nvmrc) selects the development runtime. Use `nvm use` before installing or verifying. The native TypeScript compiler and its JavaScript AST compatibility package are pinned there separately. Security attestations are not duplicated in this guide. OpenSpec ships as the pinned devDependency `@fission-ai/openspec` (see [`proofEngine`](scripts/archive-spec-proof.mjs)); archive and spec-sync proof prefer that install before a globally installed CLI.
 
 ---
 

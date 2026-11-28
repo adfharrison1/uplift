@@ -6,7 +6,34 @@ import process from 'node:process';
 
 // These internal, read-only APIs are deliberately version pinned. A CLI upgrade needs
 // a compatibility review and installed-CLI smoke before this adapter can accept it.
-export const proofEngine = 'openspec-1.14.3';
+export const proofEngine = 'openspec-2.2.0';
+/** Immutable finalized receipts may retain older adapter ids; new archives must use `proofEngine`. */
+export const supportedProofEngines = ['openspec-1.14.3', proofEngine];
+
+function openspecPackageRoot(cli) {
+  const packageRoot = dirname(dirname(cli));
+  const metadata = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'));
+  if (
+    metadata.name !== '@fission-ai/openspec' ||
+    `openspec-${metadata.version}` !== proofEngine ||
+    resolve(packageRoot, metadata.bin?.openspec ?? '') !== cli
+  )
+    throw new Error(
+      `Unsupported OpenSpec sync builder ${metadata.version}; expected ${proofEngine}. Review adapter compatibility before archiving.`,
+    );
+  return { cli, packageRoot, metadata };
+}
+
+export function resolveOpenspecCli(root) {
+  const local = join(root, 'node_modules', '.bin', 'openspec');
+  if (existsSync(local)) return openspecPackageRoot(realpathSync(local));
+  const executable = (process.env.PATH ?? '')
+    .split(delimiter)
+    .map((dir) => join(dir, 'openspec'))
+    .find(existsSync);
+  if (!executable) throw new Error('OpenSpec CLI is not installed on PATH');
+  return openspecPackageRoot(realpathSync(executable));
+}
 
 export function buildSpecProof(root, id) {
   const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), root, id], {
@@ -25,22 +52,7 @@ export function buildSpecProof(root, id) {
 
 async function expectedTargets(root, id) {
   const { safePath, digest } = await import('./project-status.mjs');
-  const executable = (process.env.PATH ?? '')
-    .split(delimiter)
-    .map((dir) => join(dir, 'openspec'))
-    .find(existsSync);
-  if (!executable) throw new Error('OpenSpec CLI is not installed on PATH');
-  const cli = realpathSync(executable);
-  const packageRoot = dirname(dirname(cli));
-  const metadata = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'));
-  if (
-    metadata.name !== '@fission-ai/openspec' ||
-    `openspec-${metadata.version}` !== proofEngine ||
-    resolve(packageRoot, metadata.bin?.openspec ?? '') !== cli
-  )
-    throw new Error(
-      `Unsupported OpenSpec sync builder ${metadata.version}; expected ${proofEngine}. Review adapter compatibility before archiving.`,
-    );
+  const { packageRoot } = resolveOpenspecCli(root);
   const moduleAt = (path) => import(pathToFileURL(join(packageRoot, 'dist', path)).href);
   const [merge, endings, markers, validation] = await Promise.all([
     moduleAt('core/specs-apply.js'),
@@ -74,7 +86,7 @@ async function expectedTargets(root, id) {
     )
       throw new Error('OpenSpec builder returned an unconfined spec path');
     const built = await merge.buildUpdatedSpec(update, id, { silent: true });
-    // Exact 1.14.3 archive decision with validation enabled (the wrapper never
+    // Pinned OpenSpec archive decision with validation enabled (the wrapper never
     // passes --no-validate). All parsing/merging/retirement validation stays in CLI.
     const retirable =
       marker.declared &&
