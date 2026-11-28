@@ -246,6 +246,11 @@ entries:
       - multi-session-saves-and-debug-skill
       - modular-epoch-registries
     status: archived
+    archive_protocol: v1
+    archive_receipt:
+      kind: change
+      change_id: hx-save-integrity
+      relative_path: defect-resolution.yaml
     scope: WorldStateCodec with snapshotVersion, Zod load and a migrations chain
       replaces the four copies of the world-state field list (the S3-09
       field-list half), with a save round-trip scenario. packId/version go on
@@ -255,11 +260,6 @@ entries:
       at materialize stops a bad id throwing in the render loop, and listSlots
       reports why a slot is unreadable. This is the cheapest migration to get
       wrong, so each of the three parts is its own task with a round-trip test.
-    archive_protocol: v1
-    archive_receipt:
-      kind: change
-      change_id: hx-save-integrity
-      relative_path: defect-resolution.yaml
   - id: hx-reducer-and-frame-safety
     title: "Hardening 5: reducer outcomes, pause bit, frame guard"
     milestone: M1
@@ -268,7 +268,7 @@ entries:
     specs_modified:
       - deterministic-simulation-primitives
       - play-shell
-    status: planned
+    status: archived
     scope: Reducers return applied/rejected with a reason and a throw no longer
       aborts the batch, kept to at most 3 files per task because it touches
       every reducer. The player pause sets the single domain freeze bit (time
@@ -277,6 +277,11 @@ entries:
       PlaySession flag that also holds the bit with free-cam keys gated on lab
       mode, not isPaused. A frame try/catch re-arms rAF, and the 05e clause is
       reworded to no second domain pause flag.
+    archive_protocol: v1
+    archive_receipt:
+      kind: change
+      change_id: hx-reducer-and-frame-safety
+      relative_path: defect-resolution.yaml
   - id: hx-fixed-step-tick
     title: "Hardening 6a: coordinator.tick, fixed step, interpolation seam"
     milestone: M1

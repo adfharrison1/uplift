@@ -4,7 +4,7 @@ reviews:
   - dimension: adversarial
     reviewer: grok-hx-delivery-adversarial
     brief: G2/G4 malformed inputs, pause/lab edges, batch and frame containment
-    disposition: passed_with_deferred
+    disposition: passed
     locator:
       kind: change
       change_id: hx-reducer-and-frame-safety
@@ -49,7 +49,7 @@ reviews:
   - dimension: design-coherence
     reviewer: grok-hx-delivery-design
     brief: Roadmap defects, design decisions, owner wording limits
-    disposition: passed_with_deferred
+    disposition: passed
     locator:
       kind: change
       change_id: hx-reducer-and-frame-safety
