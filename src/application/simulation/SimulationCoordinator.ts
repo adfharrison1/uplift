@@ -51,6 +51,31 @@ import {
 } from '../../domain/index.js';
 
 export const MAX_FRAME_DT_SECONDS = 0.25 as const;
+export const FIXED_SIMULATION_STEP_SECONDS = 1 / 60;
+export const MAX_CATCHUP_STEPS_PER_FRAME = Math.round(
+  MAX_FRAME_DT_SECONDS / FIXED_SIMULATION_STEP_SECONDS,
+);
+
+export interface EntityPoseSnapshot {
+  readonly position: readonly [number, number, number];
+  readonly yawRadians: number;
+}
+
+export type TickPoseSnapshot = Readonly<Record<string, EntityPoseSnapshot>>;
+
+export interface SimulationTickResult {
+  readonly state: WorldState;
+  readonly kinematicsSteps: number;
+  readonly arrivals: ReadonlyArray<KinematicsStepResult['arrivals'][number]>;
+  readonly cognitiveTransitions: ReadonlyArray<
+    KinematicsStepResult['cognitiveTransitions'][number]
+  >;
+  readonly cognitivePulse: CognitivePulseResult;
+  readonly alpha: number;
+  readonly fromPoses: TickPoseSnapshot;
+  readonly toPoses: TickPoseSnapshot;
+  readonly teleportEntityIds: ReadonlyArray<string>;
+}
 
 const WORLD_STATE_SNAPSHOT_KEY = '__upliftWorldStateSnapshot' as const;
 const CUSTOM_SLICES_SNAPSHOT_KEY = '__upliftCustomSlicesSnapshot' as const;
@@ -234,6 +259,7 @@ export class SimulationCoordinator {
   private readonly spaces: ReadonlyArray<SpaceNodeBlueprint>;
   private readonly spaceKinds: ReadonlyMap<string, SpaceKind>;
   private readonly portalEdges: readonly PortalEdge[];
+  private fixedStepAccumulatorSeconds = 0;
 
   public constructor(options: SimulationCoordinatorOptions) {
     const trimmedEpochId = options.epochId.trim();
@@ -385,8 +411,72 @@ export class SimulationCoordinator {
     return this.state;
   }
 
+  private snapshotEntityPoses(state: WorldState): TickPoseSnapshot {
+    const poses: Record<string, EntityPoseSnapshot> = {};
+    for (const [entityId, entity] of Object.entries(state.entities)) {
+      if (entity === undefined) {
+        continue;
+      }
+      poses[entityId] = {
+        position: [entity.position[0], entity.position[1], entity.position[2]],
+        yawRadians: entity.yawRadians,
+      };
+    }
+    return poses;
+  }
+
+  private maxCatchupStepsForFrame(): number {
+    if (this.state.pacingConfig.allowUnclampedFrameDt) {
+      return Math.ceil(2 / FIXED_SIMULATION_STEP_SECONDS);
+    }
+    return MAX_CATCHUP_STEPS_PER_FRAME;
+  }
+
+  private runKinematicsIntegration(dtSeconds: number): KinematicsStepResult {
+    this.state = truncateEntityPaths(this.state, this.portalGates());
+    const result = stepKinematics(this.state, dtSeconds, this.spaceKinds);
+    this.state = result.state;
+
+    for (const arrival of result.arrivals) {
+      this.telemetry.record({
+        epochId: this.state.epochId,
+        worldTick: this.state.worldTick,
+        level: 'info',
+        category: 'kinematics',
+        actorId: arrival.entityId,
+        action: 'waypoint_arrival',
+        inputs: {
+          spaceId: arrival.spaceId,
+          waypointId: arrival.waypointId,
+          position: [...arrival.position],
+        },
+        message: `Entity '${arrival.entityId}' arrived at waypoint '${arrival.waypointId}' in '${arrival.spaceId}'`,
+      });
+    }
+
+    for (const transition of result.cognitiveTransitions) {
+      this.telemetry.record({
+        epochId: this.state.epochId,
+        worldTick: this.state.worldTick,
+        level: 'info',
+        category: 'cognitive',
+        actorId: transition.entityId,
+        action: 'cognitive_phase_transition',
+        inputs: {
+          fromPhase: transition.fromPhase,
+          toPhase: transition.toPhase,
+        },
+        message: `Entity '${transition.entityId}' transitioned from '${transition.fromPhase}' to '${transition.toPhase}'`,
+      });
+    }
+
+    return result;
+  }
+
   /**
    * Steps 60Hz continuous spatial kinematics and cognitive phase timers.
+   *
+   * Legacy single-pass integration. Prefer `tick` for display-frame stepping.
    *
    * - Rejects negative or non-finite `dtSeconds` with `RangeError`.
    * - Clamps `dtSeconds` to `MAX_FRAME_DT_SECONDS` (`0.25s`) when `allowUnclampedFrameDt === false`,
@@ -427,44 +517,67 @@ export class SimulationCoordinator {
       });
     }
 
-    this.state = truncateEntityPaths(this.state, this.portalGates());
-    const result = stepKinematics(this.state, effectiveDt, this.spaceKinds);
-    this.state = result.state;
+    return this.runKinematicsIntegration(effectiveDt);
+  }
 
-    for (const arrival of result.arrivals) {
-      this.telemetry.record({
-        epochId: this.state.epochId,
-        worldTick: this.state.worldTick,
-        level: 'info',
-        category: 'kinematics',
-        actorId: arrival.entityId,
-        action: 'waypoint_arrival',
-        inputs: {
-          spaceId: arrival.spaceId,
-          waypointId: arrival.waypointId,
-          position: [...arrival.position],
-        },
-        message: `Entity '${arrival.entityId}' arrived at waypoint '${arrival.waypointId}' in '${arrival.spaceId}'`,
-      });
+  /**
+   * Fixed-step simulation tick: accumulate wall time, run capped 1/60 s kinematic substeps,
+   * then one cognitive pulse per display frame.
+   */
+  public tick(frameDtSeconds: number): SimulationTickResult {
+    if (!Number.isFinite(frameDtSeconds) || frameDtSeconds < 0) {
+      throw new RangeError(
+        `tick requires a finite non-negative frameDtSeconds, received ${String(frameDtSeconds)}`,
+      );
     }
 
-    for (const transition of result.cognitiveTransitions) {
-      this.telemetry.record({
-        epochId: this.state.epochId,
-        worldTick: this.state.worldTick,
-        level: 'info',
-        category: 'cognitive',
-        actorId: transition.entityId,
-        action: 'cognitive_phase_transition',
-        inputs: {
-          fromPhase: transition.fromPhase,
-          toPhase: transition.toPhase,
-        },
-        message: `Entity '${transition.entityId}' transitioned from '${transition.fromPhase}' to '${transition.toPhase}'`,
-      });
+    const fromPoses = this.snapshotEntityPoses(this.state);
+    const arrivals: Array<KinematicsStepResult['arrivals'][number]> = [];
+    const cognitiveTransitions: Array<KinematicsStepResult['cognitiveTransitions'][number]> = [];
+    const teleportEntityIds = new Set<string>();
+    let kinematicsSteps = 0;
+
+    if (!this.state.paused && frameDtSeconds > 0) {
+      this.fixedStepAccumulatorSeconds += frameDtSeconds;
+      const catchupCap = this.maxCatchupStepsForFrame();
+      while (
+        this.fixedStepAccumulatorSeconds >= FIXED_SIMULATION_STEP_SECONDS &&
+        kinematicsSteps < catchupCap
+      ) {
+        this.fixedStepAccumulatorSeconds -= FIXED_SIMULATION_STEP_SECONDS;
+        const substep = this.runKinematicsIntegration(FIXED_SIMULATION_STEP_SECONDS);
+        kinematicsSteps += 1;
+        for (const arrival of substep.arrivals) {
+          arrivals.push(arrival);
+          teleportEntityIds.add(arrival.entityId);
+        }
+        for (const transition of substep.cognitiveTransitions) {
+          cognitiveTransitions.push(transition);
+        }
+      }
     }
 
-    return result;
+    const cognitivePulse = this.pulseCognitiveScheduler();
+    const toPoses = this.snapshotEntityPoses(this.state);
+    const alpha =
+      this.state.paused || frameDtSeconds === 0
+        ? 0
+        : Math.min(
+            1,
+            Math.max(0, this.fixedStepAccumulatorSeconds / FIXED_SIMULATION_STEP_SECONDS),
+          );
+
+    return {
+      state: this.state,
+      kinematicsSteps,
+      arrivals,
+      cognitiveTransitions,
+      cognitivePulse,
+      alpha,
+      fromPoses,
+      toPoses,
+      teleportEntityIds: [...teleportEntityIds],
+    };
   }
 
   /**

@@ -79,9 +79,14 @@ export {
   type CognitivePulseResult,
   type ConsumedStimulusRecord,
   type DispatchEffectsOptions,
+  type EntityPoseSnapshot,
+  FIXED_SIMULATION_STEP_SECONDS,
+  MAX_CATCHUP_STEPS_PER_FRAME,
   MAX_FRAME_DT_SECONDS,
   SimulationCoordinator,
   type SimulationCoordinatorOptions,
+  type SimulationTickResult,
+  type TickPoseSnapshot,
 } from './simulation/SimulationCoordinator.js';
 export {
   FLOOR_WAYPOINT_RADIUS_METERS,
