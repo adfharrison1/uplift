@@ -1,6 +1,6 @@
 # Tasks
 
-Use the default checkout. Each task is one green Conventional Commit touching at most three source/tooling files plus tests and related documentation. Seven implementation tasks plus one closing review task target coordinator, session, render, and composition layers. At every checkpoint run the named tests, `npm run verify`, `npm run defects -- reconcile --check`, two independent high-reasoning task reviews (subagent fallback Haiku → Composer → Grok per uplift-review-gates), and pause for owner approval before commit.
+Use the default checkout. Each task is one green Conventional Commit touching at most three source/tooling files plus tests and related documentation. Seven implementation tasks plus one closing review task target coordinator, session, render, and composition layers. At every checkpoint run the named tests, `npm run verify`, `npm run defects -- reconcile --check`, two independent task reviews (read `.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md` before dispatch), and pause for owner approval before commit.
 
 ## 1. Coordinator tick and fixed step
 

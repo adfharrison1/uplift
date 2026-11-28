@@ -2,7 +2,7 @@
 
 ## Proposal: three auditors
 
-Read `DESIGN_NOTES.md`, its status index and `openspec/roadmap.yaml` before drafting. Check new inbox notes and accepted decisions. Draft all schema-required artifacts with consumer-ending scenarios and actual call sites. Use the size rule in the skill, not the older fixed task-count recommendation. Obtain three independent audits, each brief stating **high reasoning, medium-to-high model**, dispatched per [subagent reviewer model fallback](subagent-reviewer-models.md):
+Read `DESIGN_NOTES.md`, its status index and `openspec/roadmap.yaml` before drafting. Check new inbox notes and accepted decisions. Draft all schema-required artifacts with consumer-ending scenarios and actual call sites. Use the size rule in the skill, not the older fixed task-count recommendation. Read [subagent reviewer model fallback](subagent-reviewer-models.md) before dispatching. Obtain three independent audits, each with the required brief lenses (§ proposal in the canonical file):
 
 1. **Architecture, adversarial, determinism and hardware:** inward dependencies, epoch-agnostic registry contracts, immutability, races, deterministic inputs, offline operation, trust boundaries (G2), failure containment (G4), 60 FPS and verification budget.
 2. **Completeness, design alignment and atomicity:** positive/negative/error scenarios, consumer traces (G1), scenario evidence plan (G6), design/roadmap coherence, inward-out task order, file cap and green intermediate commits.
@@ -13,7 +13,7 @@ Verify every finding; record disposition and evidence (G5), revise artifacts, th
 ## Each task: two reviewers
 
 1. Inspect the working tree, task requirements and relevant section guides. Implement only the approved task and its related docs. Run its `Verify:` command and `npm run verify`.
-2. Dispatch two independent reviewers with **high reasoning, medium-to-high model**, each using [subagent reviewer model fallback](subagent-reviewer-models.md):
+2. Read [subagent reviewer model fallback](subagent-reviewer-models.md) before dispatching. Dispatch two independent reviewers per the task row in that file:
    - **Correctness, logic, edge cases and performance:** state transitions, malformed/boundary inputs, immutability, determinism, CPU/memory cost (G3), G2 security and G4 containment.
    - **Architecture, spec/design adherence, types and test coverage:** layer boundaries, zero-`any`, Zod contracts, plug-and-play content, consumer traces, scenario assertions, G5 dispositions and G6 gaps.
 3. Reproduce or inspect load-bearing claims independently. Write a disposition for each. Apply verified fixes, rerun the applicable checks and `npm run verify`, and complete G1–G6 with honest evidence limits. If code contradicts an archived SHALL, revise its delta before approval.
@@ -22,7 +22,7 @@ Verify every finding; record disposition and evidence (G5), revise artifacts, th
 
 ## Delivery: six reviewers before archive
 
-Dispatch the following independent briefs with **high reasoning, medium-to-high model**, each using [subagent reviewer model fallback](subagent-reviewer-models.md), with bounded waves if fewer than six slots are available. Keep reviewers' initial reports independent. Counts are mandatory even for documentation or process work; adapt evidence to that scope.
+Read [subagent reviewer model fallback](subagent-reviewer-models.md) before dispatching. Dispatch the six delivery dimensions listed there, using waves when the harness caps parallelism. Keep reviewers' initial reports independent. Counts are mandatory even for documentation or process work; adapt evidence to that scope.
 
 1. **Adversarial:** malformed inputs, edges, races, G2 trust boundaries and G4 failure containment.
 2. **Architecture and adherence:** inward imports, zero-`any`, registry contracts, spec behavior, hierarchical README/AGENTS and document integrity.

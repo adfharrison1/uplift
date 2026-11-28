@@ -14,7 +14,7 @@ Use [uplift-review-gates](../uplift-review-gates/SKILL.md) and its [document int
 1. Inspect `git status --short`; use the default checkout and preserve unrelated work. Read `notes/inbox.md`, `DESIGN_NOTES.md` (pillars, rules spine, status index, Where facts live and dispositions), `design/README.md`, relevant feature files, and `openspec/roadmap.yaml`. Config context is a summary, not the roadmap authority. Read source and scoped guides when checking shipped behavior.
 2. Capture a newly pasted dump verbatim in `notes/inbox.md`, retaining its provenance and existing inbox content; intake records the input, not an approved design decision. Keep raw notes intact while processing. Split the dump into mechanic clusters, keeping coupled ideas together. Present each topic's gist, likely existing canonical home, roadmap fit and conflicts. Research the topic the owner selects; if already selected, proceed without asking again.
 3. Research unfamiliar names before interpreting them; verify external claims against primary sources. Compare each note against existing decisions first. Existing coverage calls for verification and a disposition, not another design section. Raise conflicts with pillars or the rules spine to the owner.
-4. Obtain **three independent research perspectives**, with read-only briefs stating **high reasoning, medium-to-high model**, exact raw wording, relevant accepted constraints and evidence paths; subagent dispatches use [subagent reviewer model fallback](../uplift-review-gates/references/subagent-reviewer-models.md). Limited slots mean waves, never fewer perspectives or author self-review.
+4. Obtain **three independent research perspectives**, with read-only briefs stating **high reasoning, medium-to-high model**, exact raw wording, relevant accepted constraints and evidence paths; read [subagent reviewer model fallback](../uplift-review-gates/references/subagent-reviewer-models.md) before dispatching. Limited slots mean waves, never fewer perspectives or author self-review.
 
 | Perspective                    | Required assessment                                                                                                                                |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,7 +43,7 @@ Remove only the exact inbox material whose interpretation, disposition **and rem
 
 ## Verify integrity and assess the batch
 
-Obtain **two independent reviewers**, each with **high reasoning, medium-to-high model** and [subagent reviewer model fallback](../uplift-review-gates/references/subagent-reviewer-models.md), exact owner text, before/after documents and the integrity record:
+Read [subagent reviewer model fallback](../uplift-review-gates/references/subagent-reviewer-models.md) before dispatching. Obtain **two independent reviewers** with exact owner text, before/after documents and the integrity record:
 
 - **Fidelity/no-loss:** meaning, verbatim exemplars/stipulations, all raw paragraphs accounted for, no-loss mapping and approval/removal boundaries.
 - **Coherence:** system placement, one canonical statement, pillars/rules spine, shipped/planned status, resolving navigation/roadmap/dispositions, budgets and untouched sections.

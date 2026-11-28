@@ -60,7 +60,7 @@ The NDJSON logger, rolling compactor and file save repository exist. The browser
 
 ## Project skills
 
-Project skills live in .agents/skills/, never .cursor/skills/. Read the relevant skill before its workflow. Delivery gates retain three proposal, two task and six delivery reviewers; briefs specify high reasoning, medium-to-high model and Haiku → Composer → Grok subagent fallback ([uplift-review-gates](.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md)). Slot limits require waves, not fewer reviewers.
+Project skills live in .agents/skills/, never .cursor/skills/. Read the relevant skill before its workflow. Delivery gates retain three proposal, two task and six delivery reviewers; before any review subagent launch, read [subagent-reviewer-models.md](.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md) (canonical harness policy via [uplift-review-gates](.agents/skills/uplift-review-gates/SKILL.md)).
 
 - [uplift-review-gates](.agents/skills/uplift-review-gates/SKILL.md): delivery reviews, G1–G6, task sizing and document integrity.
 - [root-and-branch-review](.agents/skills/root-and-branch-review/SKILL.md): periodic whole-project review.

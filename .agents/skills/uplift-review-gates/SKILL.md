@@ -7,13 +7,13 @@ description: Use when proposing, implementing, reviewing or preparing to archive
 
 Apply this contract alongside the selected OpenSpec workflow. Preserve its planning boundary, CLI-controlled states, and owner approval before each task commit. Use the default checkout; inspect `git status --short` and preserve unrelated edits. Do not isolate work without the owner's request.
 
-Read [delivery procedure](references/delivery.md) for the current checkpoint and its compact evidence package. Review counts do not require separate files per reviewer or test run. When editing docs, also execute [document integrity](references/document-integrity.md). Periodic whole-project reviews use [root-and-branch-review](../root-and-branch-review/SKILL.md).
+Read [delivery procedure](references/delivery.md) for the current checkpoint and its compact evidence package. **Before any review subagent launch,** read [subagent reviewer model fallback](references/subagent-reviewer-models.md). Review counts do not require separate files per reviewer or test run. When editing docs, also execute [document integrity](references/document-integrity.md). Periodic whole-project reviews use [root-and-branch-review](../root-and-branch-review/SKILL.md).
 
 ## Delivery contract
 
 One task produces one green, reviewable commit touching at most **three source or tooling files plus tests**, with related documentation in the same task. More than **eight tasks or three runtime layers** requires an explicit scope justification or a split. Include one closing review task to record unplanned fixes. A verified review finding that needs an unplanned fix becomes a recorded task; do not silently expand scope or discard it.
 
-Every brief specifies **high reasoning, medium-to-high model**, an owned scope, evidence to inspect and a distinct lens. Subagent dispatches follow [subagent reviewer model fallback](references/subagent-reviewer-models.md) (Haiku → Composer → Grok) until launch succeeds. Independent reviewers do not see each other's conclusions before submitting. Limited slots mean waves, never fewer reviews.
+Every brief specifies **high reasoning, medium-to-high model**, an owned scope, evidence to inspect and a distinct lens. Subagent harness behavior is defined only in [subagent reviewer model fallback](references/subagent-reviewer-models.md). Independent reviewers do not see each other's conclusions before submitting. Limited slots mean waves, never fewer reviews.
 
 | Checkpoint              | Independent review count | Completion evidence                                                                                              |
 | ----------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------- |

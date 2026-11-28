@@ -2,7 +2,7 @@
 
 ## Common brief
 
-Every dispatch includes **high reasoning, medium-to-high model**, the review root and output path, a distinct lens, owned in/out-of-scope files, baseline references, the register index and binding owner pillars; subagent harnesses follow [subagent reviewer model fallback](../../uplift-review-gates/references/subagent-reviewer-models.md). Use repository-relative paths, not the historical author's checkout. State the project's current local/offline and reference-hardware constraints. Refresh facts rather than copying old counts.
+Read [subagent reviewer model fallback](../../uplift-review-gates/references/subagent-reviewer-models.md) before dispatching. Every brief includes the review root and output path, a distinct lens, owned in/out-of-scope files, baseline references, the register index and binding owner pillars. Use repository-relative paths, not the historical author's checkout. State the project's current local/offline and reference-hardware constraints. Refresh facts rather than copying old counts.
 
 Ask 4–6 concrete questions. Require at most eight ranked findings, at least two unconsidered routes, a keep list and a could-not-verify list. Findings must be falsifiable against this repository, quote exact evidence and state `bites_when`; generic best-practice advice without a concrete consequence is rejected. A finding with no near-term trigger belongs in the parked list with a revisit condition. Scouts work independently and cannot inspect each other's reports.
 
