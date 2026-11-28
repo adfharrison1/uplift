@@ -329,6 +329,8 @@ describe('play input and the stage lab', () => {
     expect(session.getFreeCamOffset()).toEqual([0, 0, 0]);
     input.keyDown('Backquote');
     expect(session.getLabMode()).toBe(true);
+    input.keyDown('F3');
+    expect(coordinator.getWorldState().paused).toBe(true);
     input.keyDown('ArrowRight');
     expect(coordinator.getWorldState().entities['char_walker']?.position).toEqual(origin);
     expect(session.getFreeCamOffset()).toEqual([0.5, 0, 0]);

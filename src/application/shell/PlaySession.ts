@@ -128,6 +128,9 @@ export class PlaySession {
   }
 
   public setPaused(paused: boolean): void {
+    if (this.labMode && !paused) {
+      return;
+    }
     this.coordinator.setPaused(paused);
   }
 
