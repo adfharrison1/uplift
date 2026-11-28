@@ -4,7 +4,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 1. Coordinator tick and fixed step
 
-- [ ] 1.1 Add `FIXED_SIMULATION_STEP_SECONDS`, accumulator, `MAX_CATCHUP_STEPS`, and `tick(frameDtSeconds)` with the named phase order (truncate → kinematic substeps → single cognitive pulse). Preserve pause and pacing-config behavior; add coordinator tests for catch-up cap, equivalent splits, and pause zero-substep. Update application simulation README/AGENTS. **Verify:** `npx vitest run tests/unit/application/SimulationCoordinator.test.ts`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(application): add fixed-step coordinator tick`
+- [x] 1.1 Add `FIXED_SIMULATION_STEP_SECONDS`, accumulator, `MAX_CATCHUP_STEPS`, and `tick(frameDtSeconds)` with the named phase order (truncate → kinematic substeps → single cognitive pulse). Preserve pause and pacing-config behavior; add coordinator tests for catch-up cap, equivalent splits, and pause zero-substep. Update application simulation README/AGENTS. **Verify:** `npx vitest run tests/unit/application/SimulationCoordinator.test.ts`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(application): add fixed-step coordinator tick`
 
 ## 2. PlaySession wiring
 
