@@ -7,12 +7,18 @@ Keep delivery and periodic reviews reproducible, evidence-backed and faithful to
 
 ### Requirement: Delivery review gates preserve independent scrutiny
 
-The workflow SHALL require three proposal auditors, two independent reviewers per implementation task and six delivery reviewers before archive. Briefs SHALL specify high reasoning, medium-to-high model. Verified findings SHALL be addressed before the corresponding approval checkpoint.
+The workflow SHALL require three proposal auditors, two independent reviewers per implementation task and six delivery reviewers before archive. Briefs SHALL specify high reasoning, medium-to-high model. Subagent dispatches for those reviewers SHALL try models in order `claude-4.5-haiku-thinking`, `composer-2.5-fast`, `cursor-grok-4.6-high-fast`, retrying the same brief on the next model when launch fails, until launch succeeds or all three fail for that slot. Verified findings SHALL be addressed before the corresponding approval checkpoint.
 
 #### Scenario: Proposal and task reviews
 
 - **WHEN** a proposal or implementation task is ready for approval
 - **THEN** the workflow SHALL obtain its required independent reviews, verify findings against evidence, record their dispositions and run the applicable validation before requesting approval
+
+#### Scenario: Subagent reviewer quota or launch failure
+
+- **WHEN** a subagent reviewer dispatch fails because of quota, usage limits, or an unavailable model
+- **THEN** the workflow SHALL retry the same brief with the next model in the Haiku → Composer → Grok fallback order
+- **AND** the workflow SHALL record which model completed each successful review in the checkpoint evidence
 
 #### Scenario: Final delivery review
 

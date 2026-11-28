@@ -12,7 +12,7 @@ metadata:
 
 Archive a completed change through the project's checked transaction wrapper.
 
-Read [uplift-review-gates](../uplift-review-gates/SKILL.md) and its delivery procedure. All tracked tasks, six independent final delivery reviews, G1–G6, strict validation and defect reconciliation precede owner archive approval. Preserve existing explicit approval; do not ask twice. Completion warnings are blockers here, not an invitation to override checks. The wrapper owns full spec synchronization, the archive move and receipt/ledger/roadmap finalization. Never manually sync before archive, move the directory yourself, or pass skip-validation/spec flags.
+Read [uplift-review-gates](../uplift-review-gates/SKILL.md) and its delivery procedure. All tracked tasks, six independent final delivery reviews (subagent fallback per [subagent reviewer model fallback](../uplift-review-gates/references/subagent-reviewer-models.md)), G1–G6, strict validation and defect reconciliation precede owner archive approval. Preserve existing explicit approval; do not ask twice. Completion warnings are blockers here, not an invitation to override checks. The wrapper owns full spec synchronization, the archive move and receipt/ledger/roadmap finalization. Never manually sync before archive, move the directory yourself, or pass skip-validation/spec flags.
 
 The wrapper supports only this repository's local OpenSpec root. Store discovery below may explain where work lives, but an external, declared or global store is outside this transaction contract: report the resolved scope and stop before preparing files or invoking archive. Do not retarget another repository as a workaround.
 

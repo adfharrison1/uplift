@@ -28,7 +28,7 @@ Read [slice and brief contracts](references/slices-and-briefs.md) before dispatc
 | 6     | Process and docs: truth placement, roadmap/gates, amendment inventory.                                                                              |
 | 7     | Synthesis: revise → four-auditor re-audit → written rulings → revise → two-auditor final gate → binding punch list.                                 |
 
-Use **two or three independent scouts per slice**, including baseline. Synthesis scouts draft/revise the plan and amendment inventory; its auditors are additional. Every brief says **high reasoning, medium-to-high model**. Limited slots mean waves, preserving independence and counts. Scouts do not see each other's outputs.
+Use **two or three independent scouts per slice**, including baseline. Synthesis scouts draft/revise the plan and amendment inventory; its auditors are additional. Every brief says **high reasoning, medium-to-high model**; subagent dispatches use [subagent reviewer model fallback](../uplift-review-gates/references/subagent-reviewer-models.md). Limited slots mean waves, preserving independence and counts. Scouts do not see each other's outputs.
 
 For **every finding and every recommendation/route**, obtain at least **two blind independent reviews of each**, plus a **third for critical or roadmap-changing items**. Track finding and recommendation coverage separately. Falsifiers receive claims/evidence/paths without recommendation or severity; recommendation judges receive proposals/routes and pillars without other verdicts. “Holds” is a valid result.
 
