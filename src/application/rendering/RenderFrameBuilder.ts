@@ -11,9 +11,10 @@
  * - Pure 3D-to-NDC perspective projection with behind-camera (`clipW <= 1e-5`) frustum culling for `DebugInspectorCard`s
  * - `AgentDomMirrorState` snapshot for DOM attributes and `globalThis.__UPLIFT_STAGE_INSPECTOR__`
  *
- * Depends strictly inward on `src/domain/` and `./SceneVisualBlueprints.js` with zero Three.js or DOM globals.
+ * Depends on `src/domain/`, sibling `../simulation/SimulationCoordinator.js` (tick pose snapshots for the render seam), and `./SceneVisualBlueprints.js` with zero Three.js or DOM globals.
  */
 import type { CognitivePhase, PortalState, WorldState } from '../../domain/index.js';
+import type { TickPoseSnapshot } from '../simulation/SimulationCoordinator.js';
 import { toLocal } from './SpaceFrame.js';
 import {
   type CameraVolumeBlueprint,
@@ -135,6 +136,15 @@ export interface BuildRenderFrameInput {
   readonly reduceMotionAndFlashing?: boolean | undefined;
   /** World-space center of the drawn space. Entity and prop positions subtract it. */
   readonly spaceOrigin?: readonly [number, number, number] | undefined;
+  /** Post-tick interpolation seam; optional until the frame builder lerps poses. */
+  readonly tickInterpolation?:
+    | {
+        readonly alpha: number;
+        readonly fromPoses: TickPoseSnapshot;
+        readonly toPoses: TickPoseSnapshot;
+        readonly teleportEntityIds: ReadonlyArray<string>;
+      }
+    | undefined;
 }
 
 export interface WallSegmentPlacement {

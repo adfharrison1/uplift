@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { PlaySession, RenderFrameBuilder } from '../../../src/application/index.js';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  MAX_CATCHUP_STEPS_PER_FRAME,
+  PlaySession,
+  RenderFrameBuilder,
+} from '../../../src/application/index.js';
 import { makeStageBlueprint } from '../../support/makeStageBlueprint.js';
 import { THEME, character, coordinatorFor, doorSession } from './PlaySessionFixtures.js';
 
@@ -89,47 +93,56 @@ describe('PlaySession controls and frame behavior', () => {
     expect(session.getStatus()).toBe('ready');
   });
 
-  it('calls stepFrame once and then the cognitive pulse on a paused frame without dispatching', () => {
+  it('calls tick once on a paused frame without kinematic substeps or dispatching', () => {
     const { coordinator, session } = doorSession('open');
     session.setPaused(true);
-    const steps: number[] = [];
-    const pulses: number[] = [];
+    const tickCalls: number[] = [];
     let dispatches = 0;
-    const stepFrame = coordinator.stepFrame.bind(coordinator);
-    const pulse = coordinator.pulseCognitiveScheduler.bind(coordinator);
+    const tick = coordinator.tick.bind(coordinator);
     const dispatch = coordinator.dispatchEffects.bind(coordinator);
-    coordinator.stepFrame = (dtSeconds: number) => {
-      steps.push(dtSeconds);
-      return stepFrame(dtSeconds);
-    };
-    coordinator.pulseCognitiveScheduler = () => {
-      pulses.push(1);
-      return pulse();
+    coordinator.tick = (frameDtSeconds: number) => {
+      tickCalls.push(frameDtSeconds);
+      return tick(frameDtSeconds);
     };
     coordinator.dispatchEffects = (effects) => {
       dispatches += 1;
       return dispatch(effects);
     };
     session.frame(2);
-    expect(steps).toEqual([2]);
-    expect(pulses).toEqual([1]);
+    expect(tickCalls).toEqual([2]);
+    expect(session.getLastTick()?.kinematicsSteps).toBe(0);
     expect(dispatches).toBe(0);
     expect(session.requestMove('wp_lane')).toBe('paused');
     expect(dispatches).toBe(0);
     expect(coordinator.getWorldState().entities['char_walker']?.position).toEqual([8, 0, 0]);
   });
 
-  it('passes a 2 second delta through one step and does not open a second step', () => {
+  it('forwards tick interpolation payload into buildFrame after tick', () => {
+    const { session } = doorSession('open');
+    const buildSpy = vi.spyOn(RenderFrameBuilder.prototype, 'buildFrame');
+    session.frame(1 / 60);
+    expect(buildSpy).toHaveBeenCalledTimes(1);
+    const input = buildSpy.mock.calls[0]?.[0];
+    expect(input?.tickInterpolation?.alpha).toBeGreaterThanOrEqual(0);
+    expect(input?.tickInterpolation?.fromPoses).toBeDefined();
+    expect(session.getLastTick()?.cognitivePulse).toBeDefined();
+    buildSpy.mockRestore();
+  });
+
+  it('feeds a large hitch through one tick with capped catch-up substeps', () => {
     const { coordinator, session } = doorSession('open', 'gameplay');
-    const steps: number[] = [];
-    const stepFrame = coordinator.stepFrame.bind(coordinator);
-    coordinator.stepFrame = (dtSeconds: number) => {
-      steps.push(dtSeconds);
-      return stepFrame(dtSeconds);
+    const tickCalls: number[] = [];
+    const tick = coordinator.tick.bind(coordinator);
+    coordinator.tick = (frameDtSeconds: number) => {
+      tickCalls.push(frameDtSeconds);
+      return tick(frameDtSeconds);
     };
+    const before = coordinator.getWorldState().elapsedSimulationSeconds;
     session.frame(2);
-    expect(steps).toEqual([2]);
-    expect(coordinator.getWorldState().elapsedSimulationSeconds).toBeCloseTo(0.25);
+    expect(tickCalls).toEqual([2]);
+    expect(session.getLastTick()?.kinematicsSteps).toBe(MAX_CATCHUP_STEPS_PER_FRAME);
+    const advanced = coordinator.getWorldState().elapsedSimulationSeconds - before;
+    expect(advanced).toBeCloseTo(MAX_CATCHUP_STEPS_PER_FRAME / 60, 10);
   });
 
   it('ignores a distant floor point and moves to the nearest in-range waypoint', () => {

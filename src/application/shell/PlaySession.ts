@@ -2,7 +2,7 @@
  * Campaign play session (`src/application/shell/PlaySession.ts`).
  *
  * Pure host for one launch payload: stage directory, character visuals, theme, and focus entity.
- * Each frame steps the coordinator once, pulses cognition once, then builds one render frame
+ * Each frame calls the coordinator fixed-step tick once, then builds one render frame
  * for the resident stage. No DOM, Three.js, or content pack.
  */
 import type { PortalState } from '../../domain/index.js';
@@ -16,6 +16,7 @@ import { assertWaypointsOnStage, spaceOrigin } from '../rendering/SpaceFrame.js'
 import type {
   PortalStateRequestStatus,
   SimulationCoordinator,
+  SimulationTickResult,
   WaypointMoveRequestStatus,
 } from '../simulation/SimulationCoordinator.js';
 
@@ -56,6 +57,7 @@ export class PlaySession {
   private residentStage: StageSceneBlueprint | null = null;
   private status: PlaySessionStatus = 'ready';
   private labMode = false;
+  private lastTick: SimulationTickResult | null = null;
   private reduceMotionAndFlashing = false;
   private cameraDeAnchored = false;
   private freeCamOffset: readonly [number, number, number] = [0, 0, 0];
@@ -90,6 +92,10 @@ export class PlaySession {
 
   public getLabMode(): boolean {
     return this.labMode;
+  }
+
+  public getLastTick(): SimulationTickResult | null {
+    return this.lastTick;
   }
 
   public getResidentStage(): StageSceneBlueprint | null {
@@ -206,8 +212,7 @@ export class PlaySession {
     if (input?.reduceMotionAndFlashing !== undefined) {
       this.reduceMotionAndFlashing = input.reduceMotionAndFlashing;
     }
-    this.coordinator.stepFrame(dtSeconds);
-    this.coordinator.pulseCognitiveScheduler();
+    this.lastTick = this.coordinator.tick(dtSeconds);
     const releasedStageId = this.resolveResident();
     const residentStage = this.residentStage;
     if (residentStage === null) {
@@ -232,6 +237,16 @@ export class PlaySession {
       freeCamOffset: this.freeCamOffset,
       reduceMotionAndFlashing: this.reduceMotionAndFlashing,
       spaceOrigin: this.getSpaceOrigin(),
+      ...(this.lastTick !== null
+        ? {
+            tickInterpolation: {
+              alpha: this.lastTick.alpha,
+              fromPoses: this.lastTick.fromPoses,
+              toPoses: this.lastTick.toPoses,
+              teleportEntityIds: this.lastTick.teleportEntityIds,
+            },
+          }
+        : {}),
     });
     return {
       renderFrame,

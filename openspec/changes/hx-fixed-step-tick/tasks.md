@@ -8,7 +8,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 2. PlaySession wiring
 
-- [ ] 2.1 Route `PlaySession.frame` through `coordinator.tick`, remove direct `stepFrame` / `pulseCognitiveScheduler` pairing, and pass tick interpolation output toward render build. Update PlaySession unit tests for phase order observability. Update application shell README/AGENTS. **Verify:** `npx vitest run tests/unit/application/PlaySession.test.ts`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `refactor(application): drive session frame from coordinator tick`
+- [x] 2.1 Route `PlaySession.frame` through `coordinator.tick`, remove direct `stepFrame` / `pulseCognitiveScheduler` pairing, and pass tick interpolation output toward render build. Update PlaySession unit tests for phase order observability. Update application shell README/AGENTS. **Verify:** `npx vitest run tests/unit/application/PlaySessionControls.test.ts tests/unit/application/PlaySessionStage.test.ts`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `refactor(application): drive session frame from coordinator tick`
 
 ## 3. Render interpolation seam
 

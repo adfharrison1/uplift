@@ -63,7 +63,18 @@ describe('PlaySession stage selection and rendering', () => {
   it('swaps to the yard stage after an open door and keeps the chambers stage when the door is barred', () => {
     const open = doorSession('open');
     expect(open.session.requestMove('wp_lane')).toBe('path');
-    const arrived = open.session.frame(8);
+    let arrived = open.session.frame(1 / 60);
+    for (let i = 1; i < 600; i += 1) {
+      const next = open.session.frame(1 / 60);
+      if (
+        open.coordinator.getWorldState().entities['char_walker']?.spaceId === 'space_yard' &&
+        arrived.residentStage?.spaceId !== 'space_yard'
+      ) {
+        arrived = next;
+        break;
+      }
+      arrived = next;
+    }
     expect(open.coordinator.getWorldState().entities['char_walker']?.spaceId).toBe('space_yard');
     expect(arrived.residentStage?.spaceId).toBe('space_yard');
     expect(arrived.releasedStageId).toBe('stage_space_room');
