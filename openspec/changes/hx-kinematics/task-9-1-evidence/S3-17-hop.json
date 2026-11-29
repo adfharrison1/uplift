@@ -1,0 +1,28 @@
+{
+  "fix_ref": { "kind": "git", "commit": "bc9806d" },
+  "tests": [
+    {
+      "command": "npx vitest run tests/unit/domain/Kinematics.test.ts tests/golden",
+      "outcome": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "hx-kinematics",
+        "relative_path": "task-9-1-scenario-matrix.md",
+        "sha256": "c2ac2e9331e718ab039678e17c7ba75b78e0cd15b747c98fbbfc575b56d9727a"
+      }
+    }
+  ],
+  "reviews": [
+    {
+      "reviewer": "composer-hx-delivery-logic",
+      "brief": "G1 portal space flip and hop metres",
+      "disposition": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "hx-kinematics",
+        "relative_path": "task-9-1-reviews.md",
+        "sha256": "622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98"
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 250
+revision: 260
 legacy_archives:
   - 2026-10-29-01-clean-scaffold-and-verify
   - 2026-11-05-01a-eslint-prettier-and-hooks
@@ -381,13 +381,33 @@ entries:
           excerpts supersede earlier descriptive/imprecise code anchors;
           accepted scope, status and owner remain unchanged.
     severity: major
-    status: open
+    status: verified
     fixing_change: hx-kinematics
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: c1b57b0
+      tests:
+        - command: npx vitest run tests/unit/domain tests/golden
+          outcome: passed
+          locator:
+            kind: change
+            change_id: hx-kinematics
+            relative_path: task-9-1-scenario-matrix.md
+            sha256: c2ac2e9331e718ab039678e17c7ba75b78e0cd15b747c98fbbfc575b56d9727a
+      reviews:
+        - reviewer: composer-hx-delivery-logic
+          brief: G1 mode context and phase helper
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-kinematics
+            relative_path: task-9-1-reviews.md
+            sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 2
+    revision: 4
     history:
       - identity:
           id: S3-10
@@ -463,6 +483,144 @@ entries:
           blocker: null
           revisit_when: null
           parked_reason: null
+      - identity:
+          id: S3-10
+        sequence: 3
+        operation: transition
+        reason: Task 9.1 closing evidence commit
+        before:
+          summary: Kinematic extension seams and stale phase fields
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-10
+              description: Kinematic extension seams and stale phase fields
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: advanceEntityPath/cognitivePhase
+              description: Kinematic extension seams and stale phase fields; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-10
+              description: Authoritative accepted provenance for S3-10. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: "L333: function advanceEntityPath("
+              description: Kinematic extension seams and stale phase fields. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: open
+          fixing_change: hx-kinematics
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Kinematic extension seams and stale phase fields
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-10
+              description: Kinematic extension seams and stale phase fields
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: advanceEntityPath/cognitivePhase
+              description: Kinematic extension seams and stale phase fields; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-10
+              description: Authoritative accepted provenance for S3-10. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: "L333: function advanceEntityPath("
+              description: Kinematic extension seams and stale phase fields. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-kinematics
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-10
+        sequence: 4
+        operation: transition
+        reason: Kinematics hardening tasks 1.1-8.1
+        before:
+          summary: Kinematic extension seams and stale phase fields
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-10
+              description: Kinematic extension seams and stale phase fields
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: advanceEntityPath/cognitivePhase
+              description: Kinematic extension seams and stale phase fields; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-10
+              description: Authoritative accepted provenance for S3-10. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: "L333: function advanceEntityPath("
+              description: Kinematic extension seams and stale phase fields. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-kinematics
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Kinematic extension seams and stale phase fields
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-10
+              description: Kinematic extension seams and stale phase fields
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: advanceEntityPath/cognitivePhase
+              description: Kinematic extension seams and stale phase fields; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-10
+              description: Authoritative accepted provenance for S3-10. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: "L333: function advanceEntityPath("
+              description: Kinematic extension seams and stale phase fields. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: verified
+          fixing_change: hx-kinematics
+          evidence:
+            fix_ref:
+              kind: git
+              commit: c1b57b0
+            tests:
+              - command: npx vitest run tests/unit/domain tests/golden
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: hx-kinematics
+                  relative_path: task-9-1-scenario-matrix.md
+                  sha256: c2ac2e9331e718ab039678e17c7ba75b78e0cd15b747c98fbbfc575b56d9727a
+            reviews:
+              - reviewer: composer-hx-delivery-logic
+                brief: G1 mode context and phase helper
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-kinematics
+                  relative_path: task-9-1-reviews.md
+                  sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
+          blocker: null
+          revisit_when: null
+          parked_reason: null
   - id: S3-11
     summary: Closed door truncates route into silent doorway dwell
     source:
@@ -489,13 +647,34 @@ entries:
           excerpts supersede earlier descriptive/imprecise code anchors;
           accepted scope, status and owner remain unchanged.
     severity: major
-    status: open
+    status: verified
     fixing_change: hx-kinematics
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: 6e693f7
+      tests:
+        - command: npx vitest run tests/golden
+            tests/unit/application/SimulationCoordinator/simulation.test.ts
+          outcome: passed
+          locator:
+            kind: change
+            change_id: hx-kinematics
+            relative_path: task-9-1-scenario-matrix.md
+            sha256: c2ac2e9331e718ab039678e17c7ba75b78e0cd15b747c98fbbfc575b56d9727a
+      reviews:
+        - reviewer: composer-hx-delivery-adversarial
+          brief: G4 portal truncation blocked outcomes
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-kinematics
+            relative_path: task-9-1-reviews.md
+            sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 3
+    revision: 5
     history:
       - identity:
           id: S3-11
@@ -624,6 +803,165 @@ entries:
           blocker: null
           revisit_when: null
           parked_reason: null
+      - identity:
+          id: S3-11
+        sequence: 4
+        operation: transition
+        reason: Task 9.1 closing evidence commit
+        before:
+          summary: Closed door truncates route into silent doorway dwell
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-11
+              description: Closed door truncates route into silent doorway dwell
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: truncatePathsAtClosedPortals
+              description: Closed door truncates route into silent doorway dwell; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: truncateEntityPaths calls truncatePathAtClosedPortals
+              description: The initial descriptive anchor truncatePathsAtClosedPortals was
+                imprecise; these are the actual source function names.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-11
+              description: Authoritative accepted provenance for S3-11. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: "L204: function truncateEntityPaths(state: WorldState, portals:
+                ReadonlyArray<PortalGate>): WorldState {"
+              description: Closed door truncates route into silent doorway dwell. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: open
+          fixing_change: hx-kinematics
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Closed door truncates route into silent doorway dwell
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-11
+              description: Closed door truncates route into silent doorway dwell
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: truncatePathsAtClosedPortals
+              description: Closed door truncates route into silent doorway dwell; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: truncateEntityPaths calls truncatePathAtClosedPortals
+              description: The initial descriptive anchor truncatePathsAtClosedPortals was
+                imprecise; these are the actual source function names.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-11
+              description: Authoritative accepted provenance for S3-11. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: "L204: function truncateEntityPaths(state: WorldState, portals:
+                ReadonlyArray<PortalGate>): WorldState {"
+              description: Closed door truncates route into silent doorway dwell. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-kinematics
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-11
+        sequence: 5
+        operation: transition
+        reason: Kinematics hardening tasks 1.1-8.1
+        before:
+          summary: Closed door truncates route into silent doorway dwell
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-11
+              description: Closed door truncates route into silent doorway dwell
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: truncatePathsAtClosedPortals
+              description: Closed door truncates route into silent doorway dwell; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: truncateEntityPaths calls truncatePathAtClosedPortals
+              description: The initial descriptive anchor truncatePathsAtClosedPortals was
+                imprecise; these are the actual source function names.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-11
+              description: Authoritative accepted provenance for S3-11. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: "L204: function truncateEntityPaths(state: WorldState, portals:
+                ReadonlyArray<PortalGate>): WorldState {"
+              description: Closed door truncates route into silent doorway dwell. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-kinematics
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Closed door truncates route into silent doorway dwell
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-11
+              description: Closed door truncates route into silent doorway dwell
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: truncatePathsAtClosedPortals
+              description: Closed door truncates route into silent doorway dwell; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: truncateEntityPaths calls truncatePathAtClosedPortals
+              description: The initial descriptive anchor truncatePathsAtClosedPortals was
+                imprecise; these are the actual source function names.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-11
+              description: Authoritative accepted provenance for S3-11. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: "L204: function truncateEntityPaths(state: WorldState, portals:
+                ReadonlyArray<PortalGate>): WorldState {"
+              description: Closed door truncates route into silent doorway dwell. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: verified
+          fixing_change: hx-kinematics
+          evidence:
+            fix_ref:
+              kind: git
+              commit: 6e693f7
+            tests:
+              - command: npx vitest run tests/golden
+                  tests/unit/application/SimulationCoordinator/simulation.test.ts
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: hx-kinematics
+                  relative_path: task-9-1-scenario-matrix.md
+                  sha256: c2ac2e9331e718ab039678e17c7ba75b78e0cd15b747c98fbbfc575b56d9727a
+            reviews:
+              - reviewer: composer-hx-delivery-adversarial
+                brief: G4 portal truncation blocked outcomes
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-kinematics
+                  relative_path: task-9-1-reviews.md
+                  sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
+          blocker: null
+          revisit_when: null
+          parked_reason: null
   - id: S3-12
     summary: Retarget starts from last waypoint rather than current body position
     source:
@@ -651,13 +989,33 @@ entries:
           descriptive/imprecise code anchors; accepted scope, status and owner
           remain unchanged.
     severity: major
-    status: open
+    status: verified
     fixing_change: hx-kinematics
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: 3958bdc
+      tests:
+        - command: npx vitest run tests/unit/application/SimulationCoordinator
+          outcome: passed
+          locator:
+            kind: change
+            change_id: hx-kinematics
+            relative_path: task-9-1-scenario-matrix.md
+            sha256: c2ac2e9331e718ab039678e17c7ba75b78e0cd15b747c98fbbfc575b56d9727a
+      reviews:
+        - reviewer: composer-hx-delivery-testing
+          brief: G6 replan anchor scenarios
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-kinematics
+            relative_path: task-9-1-reviews.md
+            sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 3
+    revision: 5
     history:
       - identity:
           id: S3-12
@@ -793,6 +1151,172 @@ entries:
           status: open
           fixing_change: hx-kinematics
           evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-12
+        sequence: 4
+        operation: transition
+        reason: Task 9.1 closing evidence commit
+        before:
+          summary: Retarget starts from last waypoint rather than current body position
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-12
+              description: Retarget starts from last waypoint rather than current body
+                position
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: requestWaypoint entity.waypointId
+              description: Retarget starts from last waypoint rather than current body
+                position; inspected against baseline 1c77ac7 without changing
+                runtime behavior.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: requestWaypointMove, entity.waypointId passed to planWaypointPath
+              description: The initial requestWaypoint anchor abbreviates the actual
+                requestWaypointMove name.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-12
+              description: Authoritative accepted provenance for S3-12. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: "L446: public requestWaypointMove("
+              description: Retarget starts from last waypoint rather than current body
+                position. Exact source excerpts supersede earlier
+                descriptive/imprecise code anchors; accepted scope, status and
+                owner remain unchanged.
+          severity: major
+          status: open
+          fixing_change: hx-kinematics
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Retarget starts from last waypoint rather than current body position
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-12
+              description: Retarget starts from last waypoint rather than current body
+                position
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: requestWaypoint entity.waypointId
+              description: Retarget starts from last waypoint rather than current body
+                position; inspected against baseline 1c77ac7 without changing
+                runtime behavior.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: requestWaypointMove, entity.waypointId passed to planWaypointPath
+              description: The initial requestWaypoint anchor abbreviates the actual
+                requestWaypointMove name.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-12
+              description: Authoritative accepted provenance for S3-12. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: "L446: public requestWaypointMove("
+              description: Retarget starts from last waypoint rather than current body
+                position. Exact source excerpts supersede earlier
+                descriptive/imprecise code anchors; accepted scope, status and
+                owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-kinematics
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-12
+        sequence: 5
+        operation: transition
+        reason: Kinematics hardening tasks 1.1-8.1
+        before:
+          summary: Retarget starts from last waypoint rather than current body position
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-12
+              description: Retarget starts from last waypoint rather than current body
+                position
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: requestWaypoint entity.waypointId
+              description: Retarget starts from last waypoint rather than current body
+                position; inspected against baseline 1c77ac7 without changing
+                runtime behavior.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: requestWaypointMove, entity.waypointId passed to planWaypointPath
+              description: The initial requestWaypoint anchor abbreviates the actual
+                requestWaypointMove name.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-12
+              description: Authoritative accepted provenance for S3-12. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: "L446: public requestWaypointMove("
+              description: Retarget starts from last waypoint rather than current body
+                position. Exact source excerpts supersede earlier
+                descriptive/imprecise code anchors; accepted scope, status and
+                owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-kinematics
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Retarget starts from last waypoint rather than current body position
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-12
+              description: Retarget starts from last waypoint rather than current body
+                position
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: requestWaypoint entity.waypointId
+              description: Retarget starts from last waypoint rather than current body
+                position; inspected against baseline 1c77ac7 without changing
+                runtime behavior.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: requestWaypointMove, entity.waypointId passed to planWaypointPath
+              description: The initial requestWaypoint anchor abbreviates the actual
+                requestWaypointMove name.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-12
+              description: Authoritative accepted provenance for S3-12. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/simulation/SimulationCoordinator.ts
+              anchor: "L446: public requestWaypointMove("
+              description: Retarget starts from last waypoint rather than current body
+                position. Exact source excerpts supersede earlier
+                descriptive/imprecise code anchors; accepted scope, status and
+                owner remain unchanged.
+          severity: major
+          status: verified
+          fixing_change: hx-kinematics
+          evidence:
+            fix_ref:
+              kind: git
+              commit: 3958bdc
+            tests:
+              - command: npx vitest run tests/unit/application/SimulationCoordinator
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: hx-kinematics
+                  relative_path: task-9-1-scenario-matrix.md
+                  sha256: c2ac2e9331e718ab039678e17c7ba75b78e0cd15b747c98fbbfc575b56d9727a
+            reviews:
+              - reviewer: composer-hx-delivery-testing
+                brief: G6 replan anchor scenarios
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-kinematics
+                  relative_path: task-9-1-reviews.md
+                  sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
           blocker: null
           revisit_when: null
           parked_reason: null
@@ -1137,13 +1661,34 @@ entries:
           Exact source excerpts supersede earlier descriptive/imprecise code
           anchors; accepted scope, status and owner remain unchanged.
     severity: minor
-    status: open
+    status: verified
     fixing_change: hx-kinematics
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: 7b5b179
+      tests:
+        - command: npx vitest run tests/unit/domain/Kinematics.test.ts
+            tests/unit/application/SimulationCoordinator
+          outcome: passed
+          locator:
+            kind: change
+            change_id: hx-kinematics
+            relative_path: task-9-1-scenario-matrix.md
+            sha256: c2ac2e9331e718ab039678e17c7ba75b78e0cd15b747c98fbbfc575b56d9727a
+      reviews:
+        - reviewer: composer-hx-delivery-adversarial
+          brief: G2 zero-speed containment
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-kinematics
+            relative_path: task-9-1-reviews.md
+            sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 2
+    revision: 4
     history:
       - identity:
           id: S3-15
@@ -1224,6 +1769,169 @@ entries:
           status: open
           fixing_change: hx-kinematics
           evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-15
+        sequence: 3
+        operation: transition
+        reason: Task 9.1 closing evidence commit
+        before:
+          summary: Zero-speed mover never finishes; hop-based routing limitation
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-15
+              description: Zero-speed mover never finishes; hop-based routing limitation
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: advanceEntityPath speed checks; WaypointNavigator queue routing
+              description: Zero-speed mover never finishes; hop-based routing limitation;
+                inspected against baseline 1c77ac7 without changing runtime
+                behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-15
+              description: Authoritative accepted provenance for S3-15. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: "L333: function advanceEntityPath("
+              description: Zero-speed mover never finishes; hop-based routing limitation.
+                Exact source excerpts supersede earlier descriptive/imprecise
+                code anchors; accepted scope, status and owner remain unchanged.
+            - path: src/domain/simulation/WaypointNavigator.ts
+              anchor: "L218: const queue: string[] = [fromWaypointId];"
+              description: Zero-speed mover never finishes; hop-based routing limitation.
+                Exact source excerpts supersede earlier descriptive/imprecise
+                code anchors; accepted scope, status and owner remain unchanged.
+          severity: minor
+          status: open
+          fixing_change: hx-kinematics
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Zero-speed mover never finishes; hop-based routing limitation
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-15
+              description: Zero-speed mover never finishes; hop-based routing limitation
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: advanceEntityPath speed checks; WaypointNavigator queue routing
+              description: Zero-speed mover never finishes; hop-based routing limitation;
+                inspected against baseline 1c77ac7 without changing runtime
+                behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-15
+              description: Authoritative accepted provenance for S3-15. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: "L333: function advanceEntityPath("
+              description: Zero-speed mover never finishes; hop-based routing limitation.
+                Exact source excerpts supersede earlier descriptive/imprecise
+                code anchors; accepted scope, status and owner remain unchanged.
+            - path: src/domain/simulation/WaypointNavigator.ts
+              anchor: "L218: const queue: string[] = [fromWaypointId];"
+              description: Zero-speed mover never finishes; hop-based routing limitation.
+                Exact source excerpts supersede earlier descriptive/imprecise
+                code anchors; accepted scope, status and owner remain unchanged.
+          severity: minor
+          status: in_progress
+          fixing_change: hx-kinematics
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-15
+        sequence: 4
+        operation: transition
+        reason: Kinematics hardening tasks 1.1-8.1
+        before:
+          summary: Zero-speed mover never finishes; hop-based routing limitation
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-15
+              description: Zero-speed mover never finishes; hop-based routing limitation
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: advanceEntityPath speed checks; WaypointNavigator queue routing
+              description: Zero-speed mover never finishes; hop-based routing limitation;
+                inspected against baseline 1c77ac7 without changing runtime
+                behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-15
+              description: Authoritative accepted provenance for S3-15. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: "L333: function advanceEntityPath("
+              description: Zero-speed mover never finishes; hop-based routing limitation.
+                Exact source excerpts supersede earlier descriptive/imprecise
+                code anchors; accepted scope, status and owner remain unchanged.
+            - path: src/domain/simulation/WaypointNavigator.ts
+              anchor: "L218: const queue: string[] = [fromWaypointId];"
+              description: Zero-speed mover never finishes; hop-based routing limitation.
+                Exact source excerpts supersede earlier descriptive/imprecise
+                code anchors; accepted scope, status and owner remain unchanged.
+          severity: minor
+          status: in_progress
+          fixing_change: hx-kinematics
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Zero-speed mover never finishes; hop-based routing limitation
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-15
+              description: Zero-speed mover never finishes; hop-based routing limitation
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: advanceEntityPath speed checks; WaypointNavigator queue routing
+              description: Zero-speed mover never finishes; hop-based routing limitation;
+                inspected against baseline 1c77ac7 without changing runtime
+                behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-15
+              description: Authoritative accepted provenance for S3-15. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/domain/simulation/KinematicsEngine.ts
+              anchor: "L333: function advanceEntityPath("
+              description: Zero-speed mover never finishes; hop-based routing limitation.
+                Exact source excerpts supersede earlier descriptive/imprecise
+                code anchors; accepted scope, status and owner remain unchanged.
+            - path: src/domain/simulation/WaypointNavigator.ts
+              anchor: "L218: const queue: string[] = [fromWaypointId];"
+              description: Zero-speed mover never finishes; hop-based routing limitation.
+                Exact source excerpts supersede earlier descriptive/imprecise
+                code anchors; accepted scope, status and owner remain unchanged.
+          severity: minor
+          status: verified
+          fixing_change: hx-kinematics
+          evidence:
+            fix_ref:
+              kind: git
+              commit: 7b5b179
+            tests:
+              - command: npx vitest run tests/unit/domain/Kinematics.test.ts
+                  tests/unit/application/SimulationCoordinator
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: hx-kinematics
+                  relative_path: task-9-1-scenario-matrix.md
+                  sha256: c2ac2e9331e718ab039678e17c7ba75b78e0cd15b747c98fbbfc575b56d9727a
+            reviews:
+              - reviewer: composer-hx-delivery-adversarial
+                brief: G2 zero-speed containment
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-kinematics
+                  relative_path: task-9-1-reviews.md
+                  sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
           blocker: null
           revisit_when: null
           parked_reason: null
@@ -1396,13 +2104,33 @@ entries:
           supersede earlier descriptive/imprecise code anchors; accepted scope,
           status and owner remain unchanged.
     severity: minor
-    status: open
+    status: verified
     fixing_change: hx-kinematics
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: bc9806d
+      tests:
+        - command: npx vitest run tests/unit/domain/Kinematics.test.ts tests/golden
+          outcome: passed
+          locator:
+            kind: change
+            change_id: hx-kinematics
+            relative_path: task-9-1-scenario-matrix.md
+            sha256: c2ac2e9331e718ab039678e17c7ba75b78e0cd15b747c98fbbfc575b56d9727a
+      reviews:
+        - reviewer: composer-hx-delivery-logic
+          brief: G1 portal space flip and hop metres
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-kinematics
+            relative_path: task-9-1-reviews.md
+            sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 2
+    revision: 4
     history:
       - identity:
           id: S3-17-hop
@@ -1477,6 +2205,146 @@ entries:
           status: open
           fixing_change: hx-kinematics
           evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-17-hop
+          parent_id: S3-17
+        sequence: 3
+        operation: transition
+        reason: Task 9.1 closing evidence commit
+        before:
+          summary: Mid-hop routing and boundary-state coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-17-hop
+              description: Mid-hop routing and boundary-state coverage
+            - path: tests/unit/domain/KinematicsAndReducer.test.ts
+              anchor: kinematic boundary coverage
+              description: Mid-hop routing and boundary-state coverage; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-17
+              description: Authoritative accepted provenance for S3-17-hop. This
+                parent/finding anchor supersedes any earlier nonexistent
+                child-ID anchor in that source.
+            - path: tests/unit/domain/KinematicsAndReducer.test.ts
+              anchor: "L48: describe('stepKinematics and applyWorldEffects', () => {"
+              description: Mid-hop routing and boundary-state coverage. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: minor
+          status: open
+          fixing_change: hx-kinematics
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Mid-hop routing and boundary-state coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-17-hop
+              description: Mid-hop routing and boundary-state coverage
+            - path: tests/unit/domain/KinematicsAndReducer.test.ts
+              anchor: kinematic boundary coverage
+              description: Mid-hop routing and boundary-state coverage; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-17
+              description: Authoritative accepted provenance for S3-17-hop. This
+                parent/finding anchor supersedes any earlier nonexistent
+                child-ID anchor in that source.
+            - path: tests/unit/domain/KinematicsAndReducer.test.ts
+              anchor: "L48: describe('stepKinematics and applyWorldEffects', () => {"
+              description: Mid-hop routing and boundary-state coverage. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: minor
+          status: in_progress
+          fixing_change: hx-kinematics
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-17-hop
+          parent_id: S3-17
+        sequence: 4
+        operation: transition
+        reason: Kinematics hardening tasks 1.1-8.1
+        before:
+          summary: Mid-hop routing and boundary-state coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-17-hop
+              description: Mid-hop routing and boundary-state coverage
+            - path: tests/unit/domain/KinematicsAndReducer.test.ts
+              anchor: kinematic boundary coverage
+              description: Mid-hop routing and boundary-state coverage; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-17
+              description: Authoritative accepted provenance for S3-17-hop. This
+                parent/finding anchor supersedes any earlier nonexistent
+                child-ID anchor in that source.
+            - path: tests/unit/domain/KinematicsAndReducer.test.ts
+              anchor: "L48: describe('stepKinematics and applyWorldEffects', () => {"
+              description: Mid-hop routing and boundary-state coverage. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: minor
+          status: in_progress
+          fixing_change: hx-kinematics
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Mid-hop routing and boundary-state coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-17-hop
+              description: Mid-hop routing and boundary-state coverage
+            - path: tests/unit/domain/KinematicsAndReducer.test.ts
+              anchor: kinematic boundary coverage
+              description: Mid-hop routing and boundary-state coverage; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-17
+              description: Authoritative accepted provenance for S3-17-hop. This
+                parent/finding anchor supersedes any earlier nonexistent
+                child-ID anchor in that source.
+            - path: tests/unit/domain/KinematicsAndReducer.test.ts
+              anchor: "L48: describe('stepKinematics and applyWorldEffects', () => {"
+              description: Mid-hop routing and boundary-state coverage. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: minor
+          status: verified
+          fixing_change: hx-kinematics
+          evidence:
+            fix_ref:
+              kind: git
+              commit: bc9806d
+            tests:
+              - command: npx vitest run tests/unit/domain/Kinematics.test.ts tests/golden
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: hx-kinematics
+                  relative_path: task-9-1-scenario-matrix.md
+                  sha256: c2ac2e9331e718ab039678e17c7ba75b78e0cd15b747c98fbbfc575b56d9727a
+            reviews:
+              - reviewer: composer-hx-delivery-logic
+                brief: G1 portal space flip and hop metres
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-kinematics
+                  relative_path: task-9-1-reviews.md
+                  sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
           blocker: null
           revisit_when: null
           parked_reason: null

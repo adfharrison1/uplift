@@ -1,0 +1,57 @@
+schema_version: 1
+change_id: hx-kinematics
+reviews:
+  - dimension: adversarial
+    reviewer: composer-hx-delivery-adversarial
+    brief: G2/G4 portal bar, zero speed, truncation containment
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-kinematics
+      relative_path: task-9-1-reviews.md
+      sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
+  - dimension: architecture-adherence
+    reviewer: composer-hx-delivery-architecture
+    brief: Layer boundaries, codec hop field, guide pairing
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-kinematics
+      relative_path: task-9-1-reviews.md
+      sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
+  - dimension: performance
+    reviewer: composer-hx-delivery-performance
+    brief: G3 hop assign cost and fixed-step limits
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-kinematics
+      relative_path: task-9-1-reviews.md
+      sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
+  - dimension: testing
+    reviewer: composer-hx-delivery-testing
+    brief: G6 forty-five delta scenarios and consumer vitest
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-kinematics
+      relative_path: task-9-1-reviews.md
+      sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
+  - dimension: logic-integrity
+    reviewer: composer-hx-delivery-logic
+    brief: G1 reducer kinematics coordinator path
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-kinematics
+      relative_path: task-9-1-reviews.md
+      sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
+  - dimension: design-coherence
+    reviewer: composer-hx-delivery-design
+    brief: Owned defects vs proposal and design limits
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-kinematics
+      relative_path: task-9-1-reviews.md
+      sha256: 622fec35b84568bbc3cdcf022f87eab230238e5823576d361bac1a1bb00f5e98
