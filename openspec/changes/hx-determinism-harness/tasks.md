@@ -28,7 +28,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 7. ESLint determinism block
 
-- [ ] 7.1 Extend ESLint `no-restricted-syntax` to `src/application/` (time/random, `node:`, `require`, non-literal `import()`), mirroring bracket/indirect `Math.random` bans where feasible. Fix violations within scope in the same commit only if the three-file cap allows; otherwise split fixes into task 8.1. **Verify:** `npm run lint`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `chore(lint): extend application determinism rules`
+- [x] 7.1 Extend ESLint `no-restricted-syntax` to `src/application/` (time/random, `node:`, `require`, non-literal `import()`), mirroring bracket/indirect `Math.random` bans where feasible. Fix violations within scope in the same commit only if the three-file cap allows; otherwise split fixes into task 8.1. **Verify:** `npm run lint`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `chore(lint): extend application determinism rules`
 
 ## 8. Architecture blind spots
 

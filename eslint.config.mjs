@@ -58,5 +58,70 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ['src/application/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['node:*'],
+              message:
+                'node: built-in imports are banned in the application layer. Use domain ports and injected clocks.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'CallExpression[callee.object.name="Math"][callee.property.name="random"]',
+          message:
+            'Math.random() is banned in the application layer. Use injected SeededRandom via SimulationCoordinator.',
+        },
+        {
+          selector:
+            'CallExpression[callee.type="MemberExpression"][callee.computed=true][callee.object.name="Math"][callee.property.type="Literal"][callee.property.value="random"]',
+          message:
+            'Math["random"]() is banned in the application layer. Use injected SeededRandom.',
+        },
+        {
+          selector:
+            'CallExpression[callee.type="MemberExpression"][callee.computed=true][callee.object.name="Date"][callee.property.type="Literal"][callee.property.value="now"]',
+          message: 'Date["now"]() is banned in the application layer. Use TelemetryClock.',
+        },
+        {
+          selector:
+            'CallExpression[callee.type="MemberExpression"][callee.computed=true][callee.object.name="performance"][callee.property.type="Literal"][callee.property.value="now"]',
+          message: 'performance["now"]() is banned in the application layer. Use TelemetryClock.',
+        },
+        {
+          selector: 'CallExpression[callee.object.name="Date"][callee.property.name="now"]',
+          message:
+            'Date.now() is banned in the application layer. Use TelemetryClock from domain ports.',
+        },
+        {
+          selector: 'CallExpression[callee.object.name="performance"][callee.property.name="now"]',
+          message:
+            'performance.now() is banned in the application layer. Use TelemetryClock from domain ports.',
+        },
+        {
+          selector: 'NewExpression[callee.name="Date"]',
+          message:
+            'new Date() is banned in the application layer. Use TelemetryClock from domain ports.',
+        },
+        {
+          selector: 'CallExpression[callee.name="require"]',
+          message: 'CommonJS require() is banned in the application layer.',
+        },
+        {
+          selector: "ImportExpression[source.type!='Literal']",
+          message:
+            'Non-literal dynamic import() is banned in the application layer. Use static imports.',
+        },
+      ],
+    },
+  },
   eslintConfigPrettier,
 );
