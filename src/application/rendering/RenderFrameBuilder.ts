@@ -14,7 +14,7 @@
  * Depends on `src/domain/`, sibling `../simulation/SimulationCoordinator.js` (tick pose snapshots for the render seam), and `./SceneVisualBlueprints.js` with zero Three.js or DOM globals.
  */
 import type { CognitivePhase, PortalState, WorldState } from '../../domain/index.js';
-import type { TickPoseSnapshot } from '../simulation/SimulationCoordinator.js';
+import type { EntityPoseSnapshot, TickPoseSnapshot } from '../simulation/SimulationCoordinator.js';
 import { toLocal } from './SpaceFrame.js';
 import {
   type CameraVolumeBlueprint,
@@ -136,7 +136,7 @@ export interface BuildRenderFrameInput {
   readonly reduceMotionAndFlashing?: boolean | undefined;
   /** World-space center of the drawn space. Entity and prop positions subtract it. */
   readonly spaceOrigin?: readonly [number, number, number] | undefined;
-  /** Post-tick interpolation seam; optional until the frame builder lerps poses. */
+  /** Post-tick blend between `fromPoses` and `toPoses`; teleported entities snap to `to`. */
   readonly tickInterpolation?:
     | {
         readonly alpha: number;
@@ -174,6 +174,51 @@ function sanitizeFiniteTriple(
 function normalizeDegrees180(angleDegrees: number): number {
   const wrapped = ((((angleDegrees + 180) % 360) + 360) % 360) - 180;
   return wrapped === -180 ? 180 : wrapped;
+}
+
+function shortestYawDeltaRadians(fromYaw: number, toYaw: number): number {
+  return Math.atan2(Math.sin(toYaw - fromYaw), Math.cos(toYaw - fromYaw));
+}
+
+function lerpYawRadians(fromYaw: number, toYaw: number, alpha: number): number {
+  const safeAlpha = Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : 0;
+  return fromYaw + shortestYawDeltaRadians(fromYaw, toYaw) * safeAlpha;
+}
+
+function lerpPosition(
+  from: readonly [number, number, number],
+  to: readonly [number, number, number],
+  alpha: number,
+): readonly [number, number, number] {
+  const safeAlpha = Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : 0;
+  return [
+    from[0] + (to[0] - from[0]) * safeAlpha,
+    from[1] + (to[1] - from[1]) * safeAlpha,
+    from[2] + (to[2] - from[2]) * safeAlpha,
+  ];
+}
+
+function resolveTickInterpolatedWorldPose(
+  entityId: string,
+  fallback: EntityPoseSnapshot,
+  interpolation: NonNullable<BuildRenderFrameInput['tickInterpolation']>,
+): EntityPoseSnapshot {
+  if (interpolation.teleportEntityIds.includes(entityId)) {
+    return fallback;
+  }
+  const { alpha, fromPoses, toPoses } = interpolation;
+  if (!(alpha > 0 && alpha < 1)) {
+    return fallback;
+  }
+  const from = fromPoses[entityId];
+  const to = toPoses[entityId];
+  if (from === undefined || to === undefined) {
+    return fallback;
+  }
+  return {
+    position: lerpPosition(from.position, to.position, alpha),
+    yawRadians: lerpYawRadians(from.yawRadians, to.yawRadians, alpha),
+  };
 }
 
 /**
@@ -521,13 +566,33 @@ export class RenderFrameBuilder {
     }
 
     const origin = input.spaceOrigin ?? [0, 0, 0];
+    const tickInterpolation = input.tickInterpolation;
+    const entityWorldPose = (entityId: string): EntityPoseSnapshot | undefined => {
+      const entity = worldState.entities[entityId];
+      if (entity === undefined) {
+        return undefined;
+      }
+      const current: EntityPoseSnapshot = {
+        position: [entity.position[0], entity.position[1], entity.position[2]],
+        yawRadians: entity.yawRadians,
+      };
+      if (tickInterpolation === undefined) {
+        return current;
+      }
+      return resolveTickInterpolatedWorldPose(entityId, current, tickInterpolation);
+    };
+
     let focusPos: readonly [number, number, number] = [0, 0, 0];
     if (input.focusPositionOverride !== undefined) {
       focusPos = sanitizeFiniteTriple(input.focusPositionOverride);
     } else if (input.focusEntityId !== undefined) {
       const entity = worldState.entities[input.focusEntityId];
       if (entity !== undefined && entity.spaceId === stage.spaceId) {
-        focusPos = sanitizeFiniteTriple(toLocal(entity.position, origin));
+        const pose = entityWorldPose(input.focusEntityId);
+        focusPos =
+          pose === undefined
+            ? sanitizeFiniteTriple(toLocal(entity.position, origin))
+            : sanitizeFiniteTriple(toLocal(pose.position, origin));
       }
     }
 
@@ -697,7 +762,12 @@ export class RenderFrameBuilder {
       const visual =
         visualsByCharId.get(entity.entityId) ?? visualsByLineageId.get(entity.lineageId);
       const heightScale = visual?.heightScale ?? 1.0;
-      const localPosition = sanitizeFiniteTriple(toLocal(entity.position, origin));
+      const displayPose = entityWorldPose(entityId);
+      const worldPosition =
+        displayPose?.position ??
+        ([entity.position[0], entity.position[1], entity.position[2]] as const);
+      const yawRadians = displayPose?.yawRadians ?? entity.yawRadians;
+      const localPosition = sanitizeFiniteTriple(toLocal(worldPosition, origin));
       const headAnchor: readonly [number, number, number] = [
         localPosition[0],
         localPosition[1] + 1.8 * heightScale,
@@ -709,7 +779,7 @@ export class RenderFrameBuilder {
         semanticId: formatCharacterRootSemanticId(entity.entityId),
         spaceId: entity.spaceId,
         position: localPosition,
-        yawRadians: entity.yawRadians,
+        yawRadians,
         headAnchorWorldPosition: headAnchor,
         cognitivePhase: entity.cognitivePhase,
         ...(visual !== undefined ? { visual } : {}),

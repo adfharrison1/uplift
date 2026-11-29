@@ -12,7 +12,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 3. Render interpolation seam
 
-- [ ] 3.1 Extend `RenderFrameBuilder` inputs with alpha, pose snapshots, and teleport markers; lerp stage-local positions and focus yaw when allowed. Add render-builder tests for lerp and teleport snap. Update application rendering README/AGENTS. **Verify:** `npx vitest run tests/unit/application/RenderFrameBuilder.test.ts`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(application): interpolate render poses between ticks`
+- [x] 3.1 Extend `RenderFrameBuilder` inputs with alpha, pose snapshots, and teleport markers; lerp stage-local positions and focus yaw when allowed. Add render-builder tests for lerp and teleport snap. Update application rendering README/AGENTS. **Verify:** `npx vitest run tests/unit/application/RenderFrameBuilder.test.ts`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(application): interpolate render poses between ticks`
 
 ## 4. Browser composition
 

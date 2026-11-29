@@ -420,6 +420,71 @@ describe('RenderFrameBuilder', () => {
     expect(Number.isFinite(degenerate.ndcX)).toBe(true);
   });
 
+  it('lerps stage-local entity position and yaw between tick pose snapshots when alpha is strictly between 0 and 1', () => {
+    const theme = makeTheme();
+    const stage = makeStage();
+    const world = createInitialWorldState({
+      epochId: 'epoch_1',
+      entities: {
+        char_alpha: {
+          ...makeEntity('char_alpha', [10, 0, 0]),
+          yawRadians: Math.PI * 0.5,
+        },
+      },
+    });
+    const frame = new RenderFrameBuilder().buildFrame({
+      worldState: world,
+      theme,
+      stage,
+      focusEntityId: 'char_alpha',
+      tickInterpolation: {
+        alpha: 0.5,
+        fromPoses: {
+          char_alpha: { position: [0, 0, 0], yawRadians: 0 },
+        },
+        toPoses: {
+          char_alpha: { position: [10, 0, 0], yawRadians: Math.PI * 0.5 },
+        },
+        teleportEntityIds: [],
+      },
+    });
+    const pose = frame.entityPoses.find((entry) => entry.entityId === 'char_alpha');
+    expect(pose?.position[0]).toBeCloseTo(5);
+    expect(pose?.position[1]).toBeCloseTo(0);
+    expect(pose?.position[2]).toBeCloseTo(0);
+    expect(pose?.yawRadians).toBeCloseTo(Math.PI * 0.25);
+  });
+
+  it('snaps teleported entities to the current simulation pose without cross-fade', () => {
+    const theme = makeTheme();
+    const stage = makeStage();
+    const world = createInitialWorldState({
+      epochId: 'epoch_1',
+      entities: {
+        char_alpha: { ...makeEntity('char_alpha', [12, 0, 0]), yawRadians: 0.2 },
+      },
+    });
+    const frame = new RenderFrameBuilder().buildFrame({
+      worldState: world,
+      theme,
+      stage,
+      focusEntityId: 'char_alpha',
+      tickInterpolation: {
+        alpha: 0.5,
+        fromPoses: {
+          char_alpha: { position: [0, 0, 0], yawRadians: 0 },
+        },
+        toPoses: {
+          char_alpha: { position: [12, 0, 0], yawRadians: 0.2 },
+        },
+        teleportEntityIds: ['char_alpha'],
+      },
+    });
+    const pose = frame.entityPoses.find((entry) => entry.entityId === 'char_alpha');
+    expect(pose?.position[0]).toBeCloseTo(12);
+    expect(pose?.yawRadians).toBeCloseTo(0.2);
+  });
+
   it('de-anchors the camera without building inspector cards', () => {
     const theme = makeTheme();
     const stage = makeStage();
