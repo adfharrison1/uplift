@@ -204,7 +204,7 @@ export function bootCampaignPage(
 
   let previousMs = ownerWindow.performance.now();
   const onFrame = (nowMs: number): void => {
-    const dtSeconds = Math.max(0, (nowMs - previousMs) / 1000);
+    const dtSeconds = computeFrameDeltaSeconds(previousMs, nowMs);
     previousMs = nowMs;
     const result = session.frame(dtSeconds, {
       reduceMotionAndFlashing: prefersReducedMotion((query) => ownerWindow.matchMedia(query)),
@@ -237,6 +237,11 @@ export function bootCampaignPage(
       status.textContent = `frame_error: ${message}`;
     }
   });
+}
+
+/** Wall-clock delta between animation frames (seconds), matching the campaign loop. */
+export function computeFrameDeltaSeconds(previousMs: number, nowMs: number): number {
+  return Math.max(0, (nowMs - previousMs) / 1000);
 }
 
 /** Schedules the campaign loop and re-arms the next frame even when a tick throws. */

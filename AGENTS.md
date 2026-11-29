@@ -16,7 +16,7 @@ Run `npm run verify` after every task. It runs format checking, lint, typechecki
 
 Architecture checks validate documentation references, budgets, roadmap and defect reconciliation against their canonical sources. Pending moved archives require retained main-spec outcome proof before repair; completed receipts permit later spec edits. The read-only builder's compatibility pin lives in `scripts/archive-spec-proof.mjs`.
 
-`npm run verify:serial` keeps sequential checks; `npm run test:arch` and `npm run test:unit` remain callable separately. Every commit runs lint-staged on staged files; run `npm run verify` before commit as a separate checkpoint (the hook does not run full verify). Either lint-staged failure blocks the commit; the hook does not stage unrelated files. The owner approves each task before commit. Never push without an explicit request.
+`npm run verify:serial` keeps sequential checks; `npm run test:arch` and `npm run test:unit` remain callable separately. Commits run lint-staged only—run `npm run verify` before commit. The hook does not stage unrelated files. The owner approves each task before commit. Never push without an explicit request.
 
 Read dependency versions and scripts from [package.json](package.json), the Node pin from [.nvmrc](.nvmrc), compiler settings from [tsconfig.json](tsconfig.json), and verification behavior from [scripts/verify.mjs](scripts/verify.mjs). Do not duplicate version or CVE tables.
 

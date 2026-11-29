@@ -16,7 +16,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 4. Browser composition
 
-- [ ] 4.1 Keep `browserMain` wall-clock dt feeding `session.frame`; add or extend composition/unit coverage that a large hitch triggers capped substeps without breaking the frame guard. Update interfaces README/AGENTS only if behavior wording changes. **Verify:** `npx vitest run tests/unit/interfaces`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `fix(interfaces): align campaign loop with fixed-step tick`
+- [x] 4.1 Keep `browserMain` wall-clock dt feeding `session.frame`; add or extend composition/unit coverage that a large hitch triggers capped substeps without breaking the frame guard. Update interfaces README/AGENTS only if behavior wording changes. **Verify:** `npx vitest run tests/unit/interfaces`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `fix(interfaces): align campaign loop with fixed-step tick`
 
 ## 5. Closing evidence
 
