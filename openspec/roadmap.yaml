@@ -269,6 +269,11 @@ entries:
       - deterministic-simulation-primitives
       - play-shell
     status: archived
+    archive_protocol: v1
+    archive_receipt:
+      kind: change
+      change_id: hx-reducer-and-frame-safety
+      relative_path: defect-resolution.yaml
     scope: Reducers return applied/rejected with a reason and a throw no longer
       aborts the batch, kept to at most 3 files per task because it touches
       every reducer. The player pause sets the single domain freeze bit (time
@@ -277,11 +282,6 @@ entries:
       PlaySession flag that also holds the bit with free-cam keys gated on lab
       mode, not isPaused. A frame try/catch re-arms rAF, and the 05e clause is
       reworded to no second domain pause flag.
-    archive_protocol: v1
-    archive_receipt:
-      kind: change
-      change_id: hx-reducer-and-frame-safety
-      relative_path: defect-resolution.yaml
   - id: hx-fixed-step-tick
     title: "Hardening 6a: coordinator.tick, fixed step, interpolation seam"
     milestone: M1
@@ -289,7 +289,7 @@ entries:
       - hx-reducer-and-frame-safety
     specs_modified:
       - play-shell
-    status: planned
+    status: archived
     scope: coordinator.tick(dt, commands) with a named phase order separates the
       roughly seven coordinator jobs, a 1/60 s accumulator with capped catch-up
       runs it, and PlaySession frame order moves into tick, with test-gap lines
@@ -298,6 +298,11 @@ entries:
       shortest-arc yaw and the camera focus. The seam is a task of this change,
       not a separate capability; phase order is the main determinism risk and is
       pinned by the harness change that follows.
+    archive_protocol: v1
+    archive_receipt:
+      kind: change
+      change_id: hx-fixed-step-tick
+      relative_path: defect-resolution.yaml
   - id: hx-determinism-harness
     title: "Hardening 6b: state hash, golden run, determinism lint"
     milestone: M1
