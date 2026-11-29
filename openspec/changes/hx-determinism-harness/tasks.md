@@ -32,7 +32,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 8. Architecture blind spots
 
-- [ ] 8.1 Extend architecture suite with import-shape and sorted-iteration blind-spot fixtures (**S4-05**, **S4-07-order**), including content/scene rule samples where applicable. Complete any remaining application lint violations from 7.1. Update tests README/AGENTS. **Verify:** `npm run test:arch`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `chore(quality): close determinism arch blind spots`
+- [x] 8.1 Extend architecture suite with import-shape and sorted-iteration blind-spot fixtures (**S4-05**, **S4-07-order**), including content/scene rule samples where applicable. Complete any remaining application lint violations from 7.1. Update tests README/AGENTS. **Verify:** `npm run test:arch`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `chore(quality): close determinism arch blind spots`
 
 ## 9. Closing evidence
 

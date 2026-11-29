@@ -48,6 +48,7 @@ export function extractImports(source: string): ReadonlyArray<{ specifier: strin
     /\b(?:import|export)\b[\s\S]*?\bfrom\s*['"]([^'"]+)['"]/g,
     /\bimport\s*['"]([^'"]+)['"]/g,
     /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
+    /\bimport\s+\w+\s*=\s*require\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
   ];
 
   for (const regex of patterns) {
@@ -138,6 +139,35 @@ export function findDeterminismViolations(filePath: string, source: string): Vio
 }
 
 /**
+ * Flags order-dependent iteration over world entities without an explicit sort on the same line.
+ * Used for architecture self-test fixtures; not scanned across all of src/ (benign copies may omit sort).
+ */
+export function findUnsortedEntityIterationViolations(
+  relFilePath: string,
+  source: string,
+): Violation[] {
+  const normalizedPath = relFilePath.split(sep).join('/');
+  if (!normalizedPath.startsWith('src/domain/') && !normalizedPath.startsWith('src/application/')) {
+    return [];
+  }
+  const lines = stripCommentsAndStrings(source).split('\n');
+  const violations: Violation[] = [];
+  const risky = /\bObject\.(entries|keys)\s*\([^)]*\.entities\b[^)]*\)/;
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i] ?? '';
+    if (!risky.test(line)) continue;
+    if (line.includes('.sort(') || line.includes('sortedEntityIds')) continue;
+    violations.push({
+      file: normalizedPath,
+      line: i + 1,
+      rule: 'sorted-entity-iteration',
+      detail: `Object.keys/entries over entities must sort before order-dependent use (line ${i + 1})`,
+    });
+  }
+  return violations;
+}
+
+/**
  * Checks a single TypeScript source file for Clean Architecture inward dependency violations.
  */
 export function findLayerImportViolations(relFilePath: string, source: string): Violation[] {
@@ -182,6 +212,16 @@ export function findLayerImportViolations(relFilePath: string, source: string): 
       ['application', 'infrastructure', 'interfaces', 'content'],
       ['three', '@huggingface/transformers'],
     );
+    for (const imp of imports) {
+      if (imp.specifier.startsWith('node:')) {
+        violations.push({
+          file: normalizedPath,
+          line: imp.line,
+          rule: 'domain-layer-boundary',
+          detail: `domain must not import Node built-ins via '${imp.specifier}'`,
+        });
+      }
+    }
 
     const sanitized = stripCommentsAndStrings(source);
     const domGlobalPattern = /\b(?:window|document|WebGLRenderingContext|HTMLCanvasElement)\b/;
@@ -202,6 +242,16 @@ export function findLayerImportViolations(relFilePath: string, source: string): 
       ['infrastructure', 'interfaces', 'content'],
       ['three', '@huggingface/transformers'],
     );
+    for (const imp of imports) {
+      if (imp.specifier.startsWith('node:')) {
+        violations.push({
+          file: normalizedPath,
+          line: imp.line,
+          rule: 'application-layer-boundary',
+          detail: `application must not import Node built-ins via '${imp.specifier}'`,
+        });
+      }
+    }
   } else if (normalizedPath.startsWith('src/infrastructure/')) {
     checkForbiddenSpecifiers('infrastructure', ['application', 'interfaces', 'content'], ['three']);
   } else if (
@@ -219,6 +269,47 @@ export function findLayerImportViolations(relFilePath: string, source: string): 
       ['application', 'infrastructure'],
       ['@huggingface/transformers'],
     );
+    for (const imp of imports) {
+      if (imp.specifier.includes('interfaces') && !imp.specifier.includes('interfaces/three')) {
+        violations.push({
+          file: normalizedPath,
+          line: imp.line,
+          rule: 'content-scene-interfaces',
+          detail: `content/scene may import interfaces/three only, not '${imp.specifier}'`,
+        });
+      }
+    }
+  }
+
+  const withoutComments = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (m) =>
+    m.replace(/[^\n]/g, ' '),
+  );
+  const nonLiteralDynamic = /\bimport\s*\(\s*(?!['"])/g;
+  let dynamicMatch = nonLiteralDynamic.exec(withoutComments);
+  while (dynamicMatch !== null) {
+    violations.push({
+      file: normalizedPath,
+      line: lineNumberAtOffset(withoutComments, dynamicMatch.index),
+      rule: 'non-literal-dynamic-import',
+      detail: 'Non-literal dynamic import() is forbidden in src/ architecture scan',
+    });
+    dynamicMatch = nonLiteralDynamic.exec(withoutComments);
+  }
+
+  if (
+    normalizedPath.startsWith('src/content/') &&
+    !normalizedPath.startsWith('src/content/scene/')
+  ) {
+    for (const imp of imports) {
+      if (imp.specifier.includes('../scene/')) {
+        violations.push({
+          file: normalizedPath,
+          line: imp.line,
+          rule: 'content-topology-scene',
+          detail: `content topology must not import scene modules via '${imp.specifier}'`,
+        });
+      }
+    }
   }
 
   return violations;
@@ -340,6 +431,60 @@ describe('Clean Architecture & Code Quality Guardrails', () => {
     ].join('\n');
     const rngViolations = findDeterminismViolations('src/domain/sample.ts', syntheticRandomSample);
     expect(rngViolations).toHaveLength(3);
+
+    const typeOnlyViolation = findLayerImportViolations(
+      'src/application/useCase.ts',
+      "import type { Hud } from '../interfaces/hud/StageInspectorDomMirror.js';",
+    );
+    expect(typeOnlyViolation).toHaveLength(1);
+
+    const reExportViolation = findLayerImportViolations(
+      'src/domain/index.ts',
+      "export * from '../infrastructure/NdjsonSessionTelemetry.js';",
+    );
+    expect(reExportViolation).toHaveLength(1);
+
+    const importEqualsRequireViolation = findLayerImportViolations(
+      'src/application/legacy.ts',
+      "import fs = require('node:fs');",
+    );
+    expect(importEqualsRequireViolation).toHaveLength(1);
+
+    const nonLiteralImportViolation = findLayerImportViolations(
+      'src/domain/sample.ts',
+      'const mod = await import(variablePath);',
+    );
+    expect(nonLiteralImportViolation).toHaveLength(1);
+
+    const sceneHudViolation = findLayerImportViolations(
+      'src/content/scene/starterHoldScene.ts',
+      "import type { StageInspectorDomMirror } from '../../interfaces/hud/StageInspectorDomMirror.js';",
+    );
+    expect(sceneHudViolation).toHaveLength(1);
+
+    const topologySceneViolation = findLayerImportViolations(
+      'src/content/worlds/starterHoldPack.ts',
+      "import { buildScene } from '../scene/starterHoldScene.js';",
+    );
+    expect(topologySceneViolation).toHaveLength(1);
+
+    const contentBarrelSceneOk = findLayerImportViolations(
+      'src/content/index.ts',
+      "export { defaultStageContent } from './scene/defaultStageContent.js';",
+    );
+    expect(contentBarrelSceneOk).toHaveLength(0);
+
+    const sortedIterationBad = findUnsortedEntityIterationViolations(
+      'src/application/simulation/SimulationCoordinator.ts',
+      'for (const [entityId, entity] of Object.entries(state.entities)) {',
+    );
+    expect(sortedIterationBad).toHaveLength(1);
+
+    const sortedIterationOk = findUnsortedEntityIterationViolations(
+      'src/application/rendering/RenderFrameBuilder.ts',
+      'const sortedEntityIds = Object.keys(worldState.entities).sort((a, b) => (a < b ? -1 : 1));',
+    );
+    expect(sortedIterationOk).toHaveLength(0);
   });
 
   it('verifies master and per-section README.md and AGENTS.md exist and are linked from root', () => {
