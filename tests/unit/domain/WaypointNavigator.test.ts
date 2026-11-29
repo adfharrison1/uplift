@@ -7,7 +7,10 @@ import type {
 import {
   planWaypointPath,
   type PortalGate,
+  resolveWaypointReplanAnchor,
   truncatePathAtClosedPortals,
+  WAYPOINT_SNAP_EPSILON_METERS,
+  withLivePositionOnFirstHop,
   type WaypointPlan,
 } from '../../../src/domain/index.js';
 import type { WaypointTarget } from '../../../src/domain/simulation/WorldState.js';
@@ -256,5 +259,41 @@ describe('truncatePathAtClosedPortals', () => {
         { nearWaypointId: 'a\0b', farWaypointId: 'c', portalState: 'barred' },
       ]),
     ).toEqual([]);
+  });
+});
+
+describe('resolveWaypointReplanAnchor', () => {
+  const spaces = [yard, chambers];
+
+  it('keeps the snapped waypoint id when the body is on the registry point', () => {
+    expect(resolveWaypointReplanAnchor(spaces, 'space_yard', 'wp_lane', [0, 0, 0])).toBe('wp_lane');
+    const snapped: readonly [number, number, number] = [4, 0, WAYPOINT_SNAP_EPSILON_METERS / 2];
+    expect(resolveWaypointReplanAnchor(spaces, 'space_yard', 'wp_door', snapped)).toBe('wp_door');
+  });
+
+  it('uses the nearest waypoint by XZ with ascending id tie-break', () => {
+    const midHop: readonly [number, number, number] = [2, 0, 0];
+    expect(resolveWaypointReplanAnchor(spaces, 'space_yard', 'wp_lane', midHop)).toBe('wp_lane');
+    const tieSpace = room('space_tie', [
+      { id: 'wp_b', position: [1, 0, 0] },
+      { id: 'wp_a', position: [-1, 0, 0] },
+    ]);
+    expect(resolveWaypointReplanAnchor([tieSpace], 'space_tie', 'wp_missing', [0, 0, 0])).toBe(
+      'wp_a',
+    );
+  });
+});
+
+describe('withLivePositionOnFirstHop', () => {
+  it('overrides the first target position when the body is off the registry point', () => {
+    const path = [
+      target('wp_door', 'space_yard', [4, 0, 0]),
+      target('wp_inside', 'space_chambers', [6, 1, 2]),
+    ];
+    const live: readonly [number, number, number] = [2.1, 0, 0];
+    expect(withLivePositionOnFirstHop(path, live)).toEqual([
+      target('wp_door', 'space_yard', live),
+      path[1],
+    ]);
   });
 });

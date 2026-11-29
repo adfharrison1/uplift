@@ -27,6 +27,7 @@ interface GraphNode {
 }
 
 const EMPTY_PATH: readonly [] = [];
+export const WAYPOINT_SNAP_EPSILON_METERS = 1e-6;
 
 function compareCodeUnits(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -194,6 +195,107 @@ function reconstructPath(
     path.push(toTarget(waypointId, node));
   }
   return path;
+}
+
+export function isEntitySnappedToWaypoint(
+  spaces: ReadonlyArray<SpaceNodeBlueprint>,
+  spaceId: string,
+  waypointId: string,
+  position: readonly [number, number, number],
+): boolean {
+  const { nodes } = buildGraph(spaces, []);
+  const registered = nodes.get(waypointId);
+  if (registered === undefined || registered.spaceId !== spaceId) {
+    return false;
+  }
+  const dx = position[0] - registered.position[0];
+  const dy = position[1] - registered.position[1];
+  const dz = position[2] - registered.position[2];
+  return Math.hypot(dx, dy, dz) <= WAYPOINT_SNAP_EPSILON_METERS;
+}
+
+/**
+ * Chooses a BFS start waypoint for replans: the current `waypointId` when the body
+ * is on that registry point, else the nearest waypoint in `spaceId` (XZ, id tie-break).
+ */
+export function resolveWaypointReplanAnchor(
+  spaces: ReadonlyArray<SpaceNodeBlueprint>,
+  spaceId: string,
+  waypointId: string,
+  position: readonly [number, number, number],
+): string {
+  if (isEntitySnappedToWaypoint(spaces, spaceId, waypointId, position)) {
+    return waypointId;
+  }
+
+  let bestId: string | undefined;
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (const space of spaces) {
+    if (space.id !== spaceId) {
+      continue;
+    }
+    for (const waypoint of space.waypoints) {
+      const dx = position[0] - waypoint.position[0];
+      const dz = position[2] - waypoint.position[2];
+      const dist = Math.hypot(dx, dz);
+      if (bestId === undefined) {
+        bestId = waypoint.id;
+        bestDist = dist;
+        continue;
+      }
+      if (dist < bestDist - WAYPOINT_SNAP_EPSILON_METERS) {
+        bestId = waypoint.id;
+        bestDist = dist;
+        continue;
+      }
+      if (Math.abs(dist - bestDist) <= WAYPOINT_SNAP_EPSILON_METERS) {
+        if (waypoint.id === waypointId) {
+          bestId = waypoint.id;
+          bestDist = dist;
+        } else if (bestId !== waypointId && compareCodeUnits(waypoint.id, bestId) < 0) {
+          bestId = waypoint.id;
+          bestDist = dist;
+        }
+      }
+    }
+  }
+  return bestId ?? waypointId;
+}
+
+export function waypointRegistryTarget(
+  spaces: ReadonlyArray<SpaceNodeBlueprint>,
+  waypointId: string,
+): WaypointTarget | undefined {
+  const { nodes } = buildGraph(spaces, []);
+  const node = nodes.get(waypointId);
+  if (node === undefined) {
+    return undefined;
+  }
+  return toTarget(waypointId, node);
+}
+
+/** Replaces the first path target position with the live body when it is off the registry point. */
+export function withLivePositionOnFirstHop(
+  path: ReadonlyArray<WaypointTarget>,
+  livePosition: readonly [number, number, number],
+): ReadonlyArray<WaypointTarget> {
+  const first = path[0];
+  if (first === undefined) {
+    return path;
+  }
+  const dx = livePosition[0] - first.position[0];
+  const dy = livePosition[1] - first.position[1];
+  const dz = livePosition[2] - first.position[2];
+  if (Math.hypot(dx, dy, dz) <= WAYPOINT_SNAP_EPSILON_METERS) {
+    return path;
+  }
+  return [
+    {
+      ...first,
+      position: [livePosition[0], livePosition[1], livePosition[2]],
+    },
+    ...path.slice(1),
+  ];
 }
 
 /**

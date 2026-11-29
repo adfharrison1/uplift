@@ -20,7 +20,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 5. Retarget anchor
 
-- [ ] 5.1 Fix `requestWaypointMove` replanning to anchor from live body position / nearest waypoint (**S3-12**) with coordinator and domain tests. **Verify:** `npx vitest run tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `fix(application): replan waypoints from live position`
+- [x] 5.1 Fix `requestWaypointMove` replanning to anchor from live body position / nearest waypoint (**S3-12**) with coordinator and domain tests. **Verify:** `npx vitest run tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `fix(application): replan waypoints from live position`
 
 ## 6. Truncation dwell
 

@@ -433,6 +433,29 @@ describe('waypoint requests and portal truncation', () => {
     expect(coordinator.getWorldState()).toBe(before);
   });
 
+  it('dispatches a hop when planning is already_there but the body is not snapped at the destination', () => {
+    const coordinator = doorCoordinator({ portalState: 'open', startWaypointId: 'wp_lane' });
+    coordinator.requestWaypointMove('char_walker', 'wp_inside');
+    coordinator.stepFrame(1.5);
+    expect(coordinator.requestWaypointMove('char_walker', 'wp_door')).toBe('path');
+    const live = coordinator.getWorldState().entities['char_walker']?.position;
+    expect(coordinator.getWorldState().entities['char_walker']?.activePath[0]?.position).toEqual(
+      live,
+    );
+  });
+
+  it('replans from the live body position and nearest in-space anchor', () => {
+    const coordinator = doorCoordinator({ portalState: 'open', startWaypointId: 'wp_lane' });
+    expect(coordinator.requestWaypointMove('char_walker', 'wp_inside')).toBe('path');
+    coordinator.stepFrame(1.5);
+    const live = coordinator.getWorldState().entities['char_walker']?.position;
+    expect(live?.[0] ?? 0).toBeGreaterThan(0.5);
+    expect(coordinator.requestWaypointMove('char_walker', 'wp_lane')).toBe('path');
+    const path = coordinator.getWorldState().entities['char_walker']?.activePath ?? [];
+    expect(path[0]?.position).toEqual(live);
+    expect(path.map((entry) => entry.waypointId)).toEqual(['wp_lane']);
+  });
+
   it('drops the far side when the door bars before a large step', () => {
     const fromLane = doorCoordinator({ portalState: 'open', startWaypointId: 'wp_lane' });
     expect(fromLane.requestWaypointMove('char_walker', 'wp_inside')).toBe('path');

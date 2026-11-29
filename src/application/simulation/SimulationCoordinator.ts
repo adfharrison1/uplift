@@ -27,6 +27,10 @@ import {
   parseLegacyState,
   type PendingStimulus,
   planWaypointPath,
+  isEntitySnappedToWaypoint,
+  resolveWaypointReplanAnchor,
+  waypointRegistryTarget,
+  withLivePositionOnFirstHop,
   type PortalGate,
   type PortalState,
   type PropSimulationState,
@@ -638,20 +642,61 @@ export class SimulationCoordinator {
     if (entity === undefined) {
       return 'unknown_entity';
     }
+    const anchorWaypointId = resolveWaypointReplanAnchor(
+      this.spaces,
+      entity.spaceId,
+      entity.waypointId,
+      entity.position,
+    );
     const plan = planWaypointPath(
       this.spaces,
       this.portalGates(),
-      entity.waypointId,
+      anchorWaypointId,
       destinationWaypointId,
     );
+    if (plan.status === 'already_there') {
+      if (
+        isEntitySnappedToWaypoint(
+          this.spaces,
+          entity.spaceId,
+          destinationWaypointId,
+          entity.position,
+        )
+      ) {
+        return 'already_there';
+      }
+      const hop = waypointRegistryTarget(this.spaces, destinationWaypointId);
+      if (hop === undefined) {
+        return 'unknown_waypoint';
+      }
+      const singleHop = withLivePositionOnFirstHop([hop], entity.position);
+      this.dispatchEffects([
+        {
+          type: 'move_entity_to_waypoint',
+          entityId,
+          path: [...singleHop],
+        },
+      ]);
+      return 'path';
+    }
     if (plan.status !== 'path') {
       return plan.status;
     }
+    const snappedAtWaypoint = isEntitySnappedToWaypoint(
+      this.spaces,
+      entity.spaceId,
+      entity.waypointId,
+      entity.position,
+    );
+    const path =
+      snappedAtWaypoint && anchorWaypointId === entity.waypointId
+        ? plan.path
+        : withLivePositionOnFirstHop(plan.path, entity.position);
     this.dispatchEffects([
       {
         type: 'move_entity_to_waypoint',
         entityId,
-        path: [...plan.path],
+        path: [...path],
       },
     ]);
     return 'path';

@@ -173,8 +173,13 @@ export {
 export {
   planWaypointPath,
   type PortalGate,
+  isEntitySnappedToWaypoint,
+  resolveWaypointReplanAnchor,
   truncatePathAtClosedPortals,
+  WAYPOINT_SNAP_EPSILON_METERS,
+  withLivePositionOnFirstHop,
   type WaypointPlan,
+  waypointRegistryTarget,
 } from './simulation/WaypointNavigator.js';
 export {
   applyLegacyToCharacterBlueprints,
