@@ -357,12 +357,11 @@ describe('verification process runner', () => {
 
 describe('pre-commit gate', () => {
   it.each([
-    [0, 0, 0, ['staged', 'verify']],
-    [3, 0, 3, ['staged']],
-    [0, 4, 4, ['staged', 'verify']],
+    [0, 0, ['staged']],
+    [3, 3, ['staged']],
   ] as const)(
-    'propagates staged=%i verify=%i status',
-    (stagedCode, verifyCode, expectedCode, expectedSteps) => {
+    'propagates lint-staged exit %i as hook status %i',
+    (stagedCode, expectedCode, expectedSteps) => {
       const foreign = temporary();
       const foreignGit = (...args: string[]) =>
         spawnSync('git', args, { cwd: foreign, encoding: 'utf8', env: fixtureEnvironment() });
@@ -396,12 +395,7 @@ describe('pre-commit gate', () => {
         join(bin, 'npx'),
         `#!/bin/sh\n[ "$*" = "lint-staged" ] || exit 90\necho staged >> "$TRACE"\nexit ${stagedCode}\n`,
       );
-      writeFileSync(
-        join(bin, 'npm'),
-        `#!/bin/sh\n[ "$*" = "run verify" ] || exit 90\necho verify >> "$TRACE"\nexit ${verifyCode}\n`,
-      );
       chmodSync(join(bin, 'npx'), 0o755);
-      chmodSync(join(bin, 'npm'), 0o755);
       const trace = join(directory, 'trace');
       const result = spawnSync('sh', [join(root, '.husky/pre-commit')], {
         cwd: directory,

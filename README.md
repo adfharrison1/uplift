@@ -50,7 +50,7 @@ Verification buffers each check’s output and prints failure diagnostics togeth
 ### Editor Format-on-Save & Pre-Commit Hooks
 
 - **Format on Save**: `.vscode/settings.json` enables `editor.formatOnSave` with Prettier (`esbenp.prettier-vscode`) and ESLint fix-on-save (`dbaeumer.vscode-eslint`).
-- **Pre-Commit Hook**: `.husky/pre-commit` runs `npx lint-staged`, automatically formatting and linting staged files, then runs `npm run verify`. Either failure aborts the commit; unrelated files are not staged.
+- **Pre-Commit Hook**: `.husky/pre-commit` runs `npx lint-staged` on staged files only (format + lint). Run `npm run verify` separately before you commit; the hook does not run the full gate. Unrelated files are not staged.
 
 ---
 

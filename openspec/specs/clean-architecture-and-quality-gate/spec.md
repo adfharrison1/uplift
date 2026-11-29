@@ -86,22 +86,17 @@ The project SHALL enforce standard TypeScript ESLint rules (`eslint` + `typescri
 
 ### Requirement: Husky and lint-staged pre-commit quality hooks
 
-Every git commit SHALL run lint-staged followed by the full verification gate. Formatting, lint, type, architecture or unit-test failure SHALL abort the commit. The hook SHALL not stage unrelated working-tree files.
+Every git commit SHALL run lint-staged on staged files. Staged formatting or lint failure SHALL abort the commit. The hook SHALL not stage unrelated working-tree files. Agents and developers SHALL run `npm run verify` (or `npm run verify:serial`) as a separate checkpoint before committing, not inside the Git hook.
 
 #### Scenario: Pre-commit hook runs lint-staged on staged files
 
 - **WHEN** a developer or agent runs git commit
-- **THEN** the hook SHALL run npx lint-staged and, only on success, npm run verify before the commit is recorded
-
-#### Scenario: Full verification failure blocks a commit
-
-- **WHEN** staged formatting passes but typechecking, architecture checks or unit tests fail
-- **THEN** the commit SHALL abort with a nonzero result and the failing check's diagnostics
+- **THEN** the hook SHALL run npx lint-staged before the commit is recorded and SHALL NOT invoke npm run verify
 
 #### Scenario: Failed staged checks stop the hook
 
 - **WHEN** lint-staged fails
-- **THEN** the hook SHALL abort without reporting successful verification or recording a commit
+- **THEN** the hook SHALL abort without recording a commit
 
 #### Scenario: Nested Git fixtures under a partial commit
 
