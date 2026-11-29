@@ -290,6 +290,11 @@ entries:
     specs_modified:
       - play-shell
     status: archived
+    archive_protocol: v1
+    archive_receipt:
+      kind: change
+      change_id: hx-fixed-step-tick
+      relative_path: defect-resolution.yaml
     scope: coordinator.tick(dt, commands) with a named phase order separates the
       roughly seven coordinator jobs, a 1/60 s accumulator with capped catch-up
       runs it, and PlaySession frame order moves into tick, with test-gap lines
@@ -298,11 +303,6 @@ entries:
       shortest-arc yaw and the camera focus. The seam is a task of this change,
       not a separate capability; phase order is the main determinism risk and is
       pinned by the harness change that follows.
-    archive_protocol: v1
-    archive_receipt:
-      kind: change
-      change_id: hx-fixed-step-tick
-      relative_path: defect-resolution.yaml
   - id: hx-determinism-harness
     title: "Hardening 6b: state hash, golden run, determinism lint"
     milestone: M1
@@ -311,13 +311,18 @@ entries:
     specs_modified:
       - deterministic-simulation-primitives
       - clean-architecture-and-quality-gate
-    status: planned
+    status: archived
     scope: hashWorldState and src/application/headless/runScenario drive a golden
       run with shuffled insertion, throwing Math.random and Date stubs, a slice
       JSON round trip and a PHASES-order test (spec delta replaces raw-dt
       stepping with the fixed step). One ESLint determinism block covers domain,
       non-scene content and application, bans node:*, require and non-literal
       import(), and closes the layer-test blind spots.
+    archive_protocol: v1
+    archive_receipt:
+      kind: change
+      change_id: hx-determinism-harness
+      relative_path: defect-resolution.yaml
   - id: hx-kinematics
     title: "Hardening 7: kinematics mode split and portal fixes"
     milestone: M1
