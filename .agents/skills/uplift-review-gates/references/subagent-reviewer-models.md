@@ -1,20 +1,32 @@
 # Subagent reviewer model fallback (canonical)
 
-**Read this file before launching any review subagent** (proposal audit, task review, delivery review, document-integrity pass, root-and-branch scout, or design-notes perspective). Other project guides state review **counts** and **lenses** only; **model slugs, fallback order, concurrency, and automatic retry** live here alone. Do not restate them elsewhere.
+**Read this file before launching any review subagent** (proposal audit, task review, delivery review, document-integrity pass, root-and-branch scout, or design-notes perspective). Other guides state review **counts** and **lenses** only; **model slugs, fallback order, concurrency, and dispatch** live here alone. Do not duplicate slug lists elsewhere.
 
-## Brief capability
+## Briefs
 
-Every dispatch uses a **high reasoning, medium-to-high model** brief: owned scope, evidence paths, and a distinct lens. Independent reviewers must not see each other's conclusions before submitting.
+Use a **high reasoning, medium-to-high model** brief: owned scope, evidence paths, and a distinct lens. Independent reviewers must not see each other's conclusions before submitting.
 
-## Fallback order (mandatory per slot)
+## Fallback order (per lens slot)
+
+Each slot advances through this list **left to right** until one run succeeds:
 
 1. `claude-4.5-haiku-thinking`
 2. `composer-2.5-fast`
 3. `cursor-grok-4.6-high-fast`
 
-On quota, usage-limit, unavailable-model, launch error, or empty/failed run: **automatically** retry the **identical** brief with the **next** model. Do not ask the owner between attempts. Do not substitute primary-agent self-review for that slot until all three models fail; then record the failure chain in checkpoint evidence.
+### Per-slot dispatch
 
-Do **not** run multiple models in parallel for one slot. Fallback is **sequential only**.
+For one lens (one brief):
+
+1. Launch one **new** subagent with `model` set to the slug for the slot’s current step (start at step 1).
+2. On success, record that slug and stop the chain for that slot.
+3. On failure—quota or usage limit (e.g. harness “Other Models usage limit”), unavailable model, launch error, empty output, or failed run—launch a **new** subagent with the **same** brief and the **next** slug. **Do not** launch the same slug again for that slot.
+4. **Do not** use `resume` (or any follow-up on the failed subagent id) to change models.
+5. After all three slugs fail for that slot, the primary agent records the failure chain; it may adjudicate without a subagent for that slot.
+
+Within one slot, fallback is **sequential** (one model at a time). **Parallelism is across slots**, not across fallback steps.
+
+**Task checkpoint:** two lenses → two slots → at most **two** subagents in flight (not four, not two passes on the same lens). If both slots fail at step 1, each slot independently launches step 2 (e.g. two new `composer-2.5-fast` agents—not another Haiku wave, not `resume`).
 
 ## Required counts and concurrency
 
@@ -29,11 +41,20 @@ Do **not** run multiple models in parallel for one slot. Fallback is **sequentia
 
 Rules:
 
-- **One slot = one lens = one brief.** Never launch a second subagent for the same lens until the fallback chain for that lens finishes (success or all three models failed).
-- **In-flight cap = required count for that wave** when the harness allows it (e.g. task checkpoint: **two** reviewers, not four).
-- **Waves:** when parallelism is limited, run the next group only after the prior wave’s slots are filled. Waves reduce concurrency; they do not reduce the total review count.
+- **One slot = one lens = one brief.** Do not launch a second subagent for the same lens until that lens’s fallback chain finishes (success or all three slugs exhausted).
+- **In-flight cap = required count for that wave** (e.g. task checkpoint: **two** reviewers, not four).
+- **Waves:** when parallelism is limited, start the next wave only after the prior wave’s slots complete. Waves reduce concurrency; they do not reduce the total review count.
 
 Record which model slug completed each review in task or delivery evidence.
+
+## Anti-patterns
+
+| Mistake                                                          | Do instead                                  |
+| ---------------------------------------------------------------- | ------------------------------------------- |
+| Same slug twice for one lens after quota/limit failure           | New subagent; same brief; **next** slug     |
+| `resume` with a different `model`                                | New subagent; next slug                     |
+| Extra task reviewers or duplicate lenses “for backup”            | Exactly two lenses; each runs its own chain |
+| Primary self-review before steps 1–3 are exhausted for that slot | Run the full chain; then record failures    |
 
 ## Scope
 

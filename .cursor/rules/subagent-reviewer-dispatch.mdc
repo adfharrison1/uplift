@@ -1,0 +1,10 @@
+---
+description: Review subagent model fallback (read canonical file before Task dispatch)
+alwaysApply: true
+---
+
+# Review subagent models
+
+Before launching any **review** subagent (proposal audit, task review, delivery review, document-integrity pass), read [.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md](.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md) and follow its per-slot fallback chain.
+
+Do **not** pin one model for every subagent. Do **not** `resume` a failed subagent to switch models—launch a **new** subagent with the **next** slug and the **same** brief.
