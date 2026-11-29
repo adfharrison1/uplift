@@ -1,0 +1,8 @@
+{
+  "fixtureId": "proving-slice-baseline",
+  "digestSchemaVersion": 1,
+  "checkpointDigests": {
+    "3": "bda90059e09033eb",
+    "6": "95c25a6c5852e158"
+  }
+}

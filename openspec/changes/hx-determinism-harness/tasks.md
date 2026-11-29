@@ -12,7 +12,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 3. Golden baseline
 
-- [ ] 3.1 Add `tests/golden/` committed fixtures and expectation digests for a short proving-slice script on fixed-step ticks; ensure `vitest` includes `tests/golden` so `npm run verify` runs the baseline golden suite. **Verify:** `npx vitest run tests/golden`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `test(golden): add baseline fixed-step golden run`
+- [x] 3.1 Add `tests/golden/` committed fixtures and expectation digests for a short proving-slice script on fixed-step ticks; ensure `vitest` includes `tests/golden` so `npm run verify` runs the baseline golden suite. **Verify:** `npx vitest run tests/golden`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `test(golden): add baseline fixed-step golden run`
 
 ## 4. Golden adversarial variants
 
