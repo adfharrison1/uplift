@@ -1,0 +1,1 @@
+node scripts/openspec-task-commit-check.mjs "$1" || exit $?

@@ -4,7 +4,7 @@ Uplift is a local, offline-capable covert civilization simulation inspired by Ba
 
 ## Worktree and documentation policy
 
-Use the default checkout for OpenSpec apply. Do not create or switch worktrees unless the owner requests it. Inspect the working tree before editing and preserve unrelated changes. Retain this policy when regenerating the apply skill.
+Use the default checkout for OpenSpec apply. Do not create or switch worktrees unless the owner requests it. Inspect the working tree before editing and preserve unrelated changes.
 
 New live OpenSpec change citations belong only in openspec/, DESIGN_NOTES.md and design/. Elsewhere describe capabilities, not change IDs or numbered changes. Workflow commands such as `/opsx-propose` are permitted. Tracked historical review reports remain immutable evidence under reviews/; do not rewrite them to satisfy live-guidance checks.
 
@@ -16,7 +16,7 @@ Run `npm run verify` after every task. It runs format checking, lint, typechecki
 
 Architecture checks validate documentation references, budgets, roadmap and defect reconciliation against their canonical sources. Pending moved archives require retained main-spec outcome proof before repair; completed receipts permit later spec edits. The read-only builder's compatibility pin lives in `scripts/archive-spec-proof.mjs`.
 
-`npm run verify:serial` keeps sequential checks; `npm run test:arch` and `npm run test:unit` remain callable separately. Run `npm run verify` before commit; lint-staged does not stage unrelated files. The owner approves each task before commit—one OpenSpec checkbox per cycle via [openspec-apply-change](.agents/skills/openspec-apply-change/SKILL.md). Never push without an explicit request.
+`npm run verify:serial` keeps sequential checks; `npm run test:arch` and `npm run test:unit` remain callable separately. Run `npm run verify` before commit; lint-staged does not stage unrelated files. The owner approves each task before commit—one OpenSpec checkbox per cycle via [openspec-apply-change](.agents/skills/openspec-apply-change/SKILL.md). `npm run apply:checkpoint -- <change-id>` prints the required subject; commit-msg checks it when staged change `tasks.md` newly marks `[x]`. Never push without an explicit request.
 
 Read dependency versions and scripts from [package.json](package.json), the Node pin from [.nvmrc](.nvmrc), compiler settings from [tsconfig.json](tsconfig.json), and verification behavior from [scripts/verify.mjs](scripts/verify.mjs). Do not duplicate version or CVE tables.
 

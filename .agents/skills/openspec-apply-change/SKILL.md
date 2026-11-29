@@ -108,44 +108,49 @@ In both branches, never create the root as a side effect: do not run `openspec i
    - Remaining tasks overview
    - Dynamic instruction from CLI
 
-6. **Implement tasks (loop until done or blocked)**
+6. **Implement one pending task per cycle (Uplift — continue across sessions until blocked or delivered)**
 
-   For each pending task:
-   - Show which task is being worked on
-   - Make the code changes required
-   - Keep changes minimal and focused
-   - Before editing, confirm the checkbox at the returned `sourcePath` and `line` still matches the task description; if it does not, rerun the apply instructions and use the refreshed location
-   - Mark the task complete at its returned `sourcePath` and `line`: `- [ ]` → `- [x]`
-   - Rerun the apply instructions and confirm that task is now done and progress changed
-   - Continue to next task
+   **One checkbox task per cycle.** Do not chain commits or checkboxes.
 
-   **Pause if:**
+   For the **single active** pending task:
+   - Announce task id and summary from `tasks.md`
+   - Before editing, confirm the checkbox at `sourcePath` and `line` still matches; if not, rerun apply instructions
+   - Implement only that task’s scope; keep changes minimal
+   - Run task **Verify** steps, `npm run verify`, and `npm run defects -- reconcile --check` when listed
+   - Obtain **two** independent task reviews; read [subagent-reviewer-models.md](../uplift-review-gates/references/subagent-reviewer-models.md) before dispatch
+   - Adjudicate findings; run `npm run apply:checkpoint -- <change-id> [task-id]` and paste output
+   - Emit **`## Task approval package`** (see [.cursor/rules/openspec-apply-task-gates.mdc](../../../.cursor/rules/openspec-apply-task-gates.mdc)) and **stop**
+   - **After owner approval only:** one `git commit` whose **first line** matches the task **Commit:** subject; include `tasks.md` `- [ ]` → `- [x]` for that task only; Husky commit-msg enforces subject match
+   - Rerun apply instructions; report progress; **do not** start the next task until the owner agrees in a **new** message
+
+   **Pause (do not commit) if:**
    - Task is unclear → ask for clarification
    - Implementation reveals a design issue → suggest updating artifacts
-   - A task needs work beyond what the spec and tasks describe, or you are tempted to drop, narrow, defer, or accept exceptions to specified behavior to make it fit → surface the added scope and ask; do not absorb it silently
-   - Error or blocker encountered → report and wait for guidance
-   - User interrupts
+   - Scope exceeds the task → surface and ask
+   - Verify, defects reconcile, or either review slot fails → fix or report
+   - Error, blocker, or user interrupt
 
 7. **On completion or pause, show status**
 
    Display:
-   - Tasks completed this session
+   - Tasks completed **committed** this session (not merely implemented)
    - Overall progress: "N/M tasks complete"
-   - If all done: report that tracked tasks are complete and suggest review or verification as appropriate before archiving
-   - If paused: explain why and wait for guidance
+   - If all tasks are `[x]` and committed: suggest archive prep (six delivery reviews still required)
+   - If paused: explain why and wait
 
-**Output During Implementation**
+**Output During Implementation (one task — then stop)**
 
 ```
 ## Implementing: <change-name> (schema: <schema-name>)
 
 Working on task 3/7: <task description>
-[...implementation happening...]
-✓ Task complete
+[...implementation only for task 3...]
+✓ Verify green; reviews complete
 
-Working on task 4/7: <task description>
-[...implementation happening...]
-✓ Task complete
+## Task approval package
+(...template from openspec-apply-task-gates.mdc...)
+
+(waiting for owner — no commit in this turn)
 ```
 
 **Output On Completion**
@@ -186,19 +191,19 @@ before archiving. You can archive this change with `$openspec-archive-change (Co
 What would you like to do?
 ```
 
-**Uplift task boundary (overrides generic loop):** For each checkbox task, run implement → verify → defects reconcile → **two task reviews** → adjudicate → **pause for owner approval** → **one commit** (task commit message) → mark `[x]` → then stop or announce the next task only. User phrases such as “continue”, “move on”, or “go ahead” after a pause mean **approve the pending commit**, not “implement and commit the rest of the list.” Do **not** start task N+1 before task N’s approved commit. See [.cursor/rules/openspec-apply-task-gates.mdc](../../../.cursor/rules/openspec-apply-task-gates.mdc).
+**Uplift task boundary:** Steps 6–7 above are authoritative. Never use generic “keep going” wording to chain commits, skip **Task approval package**, or mark `[x]` before the approved commit.
 
 **Guardrails**
 
-- Keep going through tasks until done or blocked **only at the planning/implementation loop**; **never** use this to chain commits or skip the Uplift task boundary above
+- Repeat step 6 for the next task only after the owner approves the prior commit in a **later** message
 - Always read context files before starting (from the apply instructions output)
 - If task is ambiguous, pause and ask before implementing
 - If implementation reveals issues, pause and suggest artifact updates
 - Keep code changes minimal and scoped to each task
-- Update task checkbox immediately after completing each task
+- **Do not** `git commit` in the same assistant turn as the last edit for that task unless the owner quoted the exact **Commit:** subject from your approval package
 - Pause on errors, blockers, or unclear requirements - don't guess
 - When a task needs work beyond what the spec describes, surface the added scope and pause - never silently narrow, defer, or simplify away specified behavior
-- Only mark a task `- [x]` when its specified behavior is fully implemented, not when it is partially done or deferred
+- Only mark `- [x]` in the **same commit** as the approved task work, after behavior is fully implemented
 - Use contextFiles from CLI output, don't assume specific file names
 - Use each task's sourcePath and line to update its exact checkbox
 - Do not use context or operation guidance as proof that a task is complete

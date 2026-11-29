@@ -386,12 +386,14 @@ describe('Clean Architecture & Code Quality Guardrails', () => {
     const prettierrcPath = join(REPO_ROOT, '.prettierrc.json');
     const vscodeSettingsPath = join(REPO_ROOT, '.vscode/settings.json');
     const huskyPreCommitPath = join(REPO_ROOT, '.husky/pre-commit');
+    const huskyCommitMsgPath = join(REPO_ROOT, '.husky/commit-msg');
     const packageJsonPath = join(REPO_ROOT, 'package.json');
 
     expect(existsSync(eslintConfigPath)).toBe(true);
     expect(existsSync(prettierrcPath)).toBe(true);
     expect(existsSync(vscodeSettingsPath)).toBe(true);
     expect(existsSync(huskyPreCommitPath)).toBe(true);
+    expect(existsSync(huskyCommitMsgPath)).toBe(true);
 
     const eslintConfigContent = readFileSync(eslintConfigPath, 'utf8');
     expect(eslintConfigContent).toContain("'@typescript-eslint/no-explicit-any': 'error'");
@@ -406,6 +408,8 @@ describe('Clean Architecture & Code Quality Guardrails', () => {
 
     const preCommitHook = readFileSync(huskyPreCommitPath, 'utf8');
     expect(preCommitHook).toContain('npx lint-staged');
+    const commitMsgHook = readFileSync(huskyCommitMsgPath, 'utf8');
+    expect(commitMsgHook).toContain('openspec-task-commit-check.mjs');
 
     const pkgJson = JSON.parse(readFileSync(packageJsonPath, 'utf8')) as {
       'lint-staged'?: Record<string, ReadonlyArray<string>>;

@@ -25,7 +25,8 @@
     "verify:serial": "npm run format:check && npm run lint && npm run typecheck && npm run test:arch && npm run test:unit",
     "roadmap:next": "node scripts/project-status.mjs roadmap",
     "defects": "node scripts/project-status.mjs defects",
-    "change:archive": "node scripts/archive-change.mjs"
+    "change:archive": "node scripts/archive-change.mjs",
+    "apply:checkpoint": "node scripts/openspec-apply-checkpoint.mjs"
   },
   "lint-staged": {
     "*.{ts,mjs}": [

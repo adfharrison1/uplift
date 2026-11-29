@@ -18,6 +18,7 @@ When implementing an OpenSpec change under Uplift delivery gates (`openspec-appl
 | Owner said | Meaning |
 | ---------- | ------- |
 | “continue”, “move on”, “yes”, “go ahead” after a **pause-for-approval** | Usually: approve **the pending task commit only**, then stop again. |
+| “commit then …” or “commit and …” | Approves **only** the pending commit if the prior assistant message contained **`## Task approval package`**. Does **not** authorize implementing the next task in the same turn. |
 | “do tasks 3–5” or “keep going through the list” | Batch only when task numbers or an explicit multi-task scope are named. |
 | Silence after implementation | **Stop.** Do not commit. |
 
@@ -28,10 +29,43 @@ When in doubt: **pause** and ask whether to commit the current task only, or to 
 1. Implement **only** the active task scope.
 2. `npm run verify` and `npm run defects -- reconcile --check` (when the task lists them).
 3. **Two** independent task reviews ([subagent-reviewer-models.md](.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md)).
-4. Adjudicate findings; present proposed Conventional Commit message and evidence.
-5. **Stop.** Wait for owner approval.
-6. **After approval only:** `git commit` (one task), mark `[x]` in `tasks.md`, refresh apply progress.
-7. Announce next task; **do not** implement it until the owner agrees to start (default after a single-task approval: wait).
+4. Adjudicate findings; run `npm run apply:checkpoint -- <change-id> [task-id]` and include its output in the package.
+5. Send **`## Task approval package`** (template below) and **stop**.
+6. **After approval only:** `git commit` with subject matching tasks.md **Commit:** line; mark `[x]` in `tasks.md` in that commit; refresh apply progress.
+7. Announce the next task; **do not** implement it until the owner agrees to start (default after a single-task approval: wait).
+
+## Task approval package (mandatory before commit)
+
+The assistant message immediately before any OpenSpec task commit **must** include this heading and sections:
+
+```markdown
+## Task approval package
+
+**Change:** <change-id>
+**Task:** <id> — <one-line summary from tasks.md>
+**Proposed commit subject:** <exact **Commit:** line from tasks.md>
+
+### Scope
+- <file>: <what changed>
+
+### Verify
+- npm run verify: PASS|FAIL
+- npm run defects -- reconcile --check: PASS|FAIL (when required)
+- apply:checkpoint: <paste CLI output>
+
+### Reviews
+- Slot A (<model>): PASS|FAIL — <one line>
+- Slot B (<model>): PASS|FAIL — <one line>
+- Adjudication: <fixes taken or none>
+
+Reply with the exact commit subject or `approve commit` to commit. To start the next task, say so in a **later** message after the commit exists.
+```
+
+## Tooling guardrails (agents)
+
+- **Forbidden:** `git commit` or staging task work in the **same assistant turn** as the last implementation edit for that task, unless the owner’s message quotes the **exact proposed commit subject** from a prior **Task approval package** in the same thread.
+- **Forbidden:** marking `[x]` in `tasks.md` before the matching commit exists.
+- Husky **commit-msg** enforces: at most one new `[x]` per commit and subject match (`scripts/openspec-task-commit-check.mjs`). Escape hatch: `UPLIFT_SKIP_OPENSPEC_TASK_COMMIT=1` (owner only).
 
 ## Forbidden
 
