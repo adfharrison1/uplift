@@ -5,7 +5,8 @@
  * Advances entity positions and yaw rotations along waypoint paths at realistic speeds (`m/s`, `rad/s`),
  * snaps to exact waypoint coordinates, emits `WaypointArrivalEvent`s in path order, advances
  * human-paced cognitive timers (`deliberating -> moving -> performing_dwell -> cooldown -> idle|awaiting_trigger`),
- * carries leftover intra-frame time across phase transitions, waterfalls zero-duration phases in a single pass
+ * carries leftover intra-frame time across phase transitions, waterfalls zero-duration phases in a single pass,
+ * and advances each moving hop through commit (snap/arrival), steer (integration/yaw), and presence (separation)
  * under `FAST_EVAL_PACING_CONFIG`, and freezes when `paused`. Moving embodied
  * entities also take a same-space XZ separation slide from start-of-step positions.
  */
@@ -60,6 +61,31 @@ interface SeparationContext {
   readonly grid: SpatialHashGrid;
   readonly entities: WorldState['entities'];
   readonly frameDtSeconds: number;
+}
+
+/** Per-entity path integration scratch for commit / steer / presence hooks. */
+interface EntityPathIntegrationState {
+  readonly entityId: string;
+  pos0: number;
+  pos1: number;
+  pos2: number;
+  yaw: number;
+  currentSpaceId: string;
+  currentWaypointId: string;
+  pathIndex: number;
+  remainingDt: number;
+  readonly path: EntitySimulationState['activePath'];
+  readonly speed: number;
+  readonly yawSpeed: number;
+  readonly separationSample: SeparationSample;
+}
+
+/** Shared frame context for one entity path step (internal to this module). */
+interface KinematicsStepContext {
+  readonly deliberationScale: number;
+  readonly separation: SeparationContext;
+  readonly arrivals: WaypointArrivalEvent[];
+  readonly transitions: CognitivePhaseTransitionEvent[];
 }
 
 const NO_SEPARATION: SeparationSample = {
@@ -330,155 +356,182 @@ function separationSlide(
   return { x: offsetX * scale, z: offsetZ * scale };
 }
 
+function commitArrivalAtWaypoint(
+  integration: EntityPathIntegrationState,
+  target: (typeof integration.path)[number],
+  ctx: KinematicsStepContext,
+  residualDt: number | undefined,
+): void {
+  integration.pos0 = target.position[0];
+  integration.pos1 = target.position[1];
+  integration.pos2 = target.position[2];
+  integration.currentSpaceId = target.spaceId;
+  integration.currentWaypointId = target.waypointId;
+  if (residualDt !== undefined) {
+    integration.remainingDt = residualDt;
+  }
+  integration.pathIndex += 1;
+  ctx.arrivals.push({
+    entityId: integration.entityId,
+    waypointId: target.waypointId,
+    spaceId: target.spaceId,
+    position: [integration.pos0, integration.pos1, integration.pos2],
+    terminalArrival: integration.pathIndex >= integration.path.length,
+  });
+}
+
+function steerYawTowardSegment(
+  integration: EntityPathIntegrationState,
+  dx: number,
+  dz: number,
+  dt: number,
+): void {
+  if (integration.yawSpeed > 0 && dt > 0) {
+    integration.yaw = stepYawTowards(
+      integration.yaw,
+      Math.atan2(dx, dz),
+      integration.yawSpeed * dt,
+    );
+  }
+}
+
+function presenceAdjustPartialMove(
+  integration: EntityPathIntegrationState,
+  ctx: KinematicsStepContext,
+  dx: number,
+  dz: number,
+  ratio: number,
+  target: (typeof integration.path)[number],
+): { readonly snapToTarget: boolean; readonly nextX: number; readonly nextZ: number } {
+  const xzRemaining = Math.hypot(dx, dz);
+  const walkedX = integration.pos0 + dx * ratio;
+  const walkedZ = integration.pos2 + dz * ratio;
+  const slide = separationSlide(
+    integration.separationSample,
+    ctx.separation.frameDtSeconds,
+    dx,
+    dz,
+    walkedX,
+    walkedZ,
+    target.position[0],
+    target.position[2],
+    xzRemaining,
+  );
+  const nextX = walkedX + slide.x;
+  const nextZ = walkedZ + slide.z;
+  const snapCloseNeighbor =
+    xzRemaining <= SEPARATION_SNAP_RADIUS_METERS &&
+    integration.separationSample.hasNeighbor &&
+    integration.separationSample.weight > 0;
+  const landedOnTarget =
+    Math.hypot(target.position[0] - nextX, target.position[2] - nextZ) <=
+    ZERO_SEGMENT_EPSILON_METERS;
+  return { snapToTarget: snapCloseNeighbor || landedOnTarget, nextX, nextZ };
+}
+
 function advanceEntityPath(
   entity: EntitySimulationState,
   dtSeconds: number,
-  deliberationScale: number,
-  arrivals: WaypointArrivalEvent[],
-  transitions: CognitivePhaseTransitionEvent[],
-  separation: SeparationContext,
+  ctx: KinematicsStepContext,
 ): PhaseStepOutcome {
   if (entity.cognitivePhase !== 'moving') {
     return { entity, leftoverDt: 0 };
   }
   if (entity.activePath.length === 0) {
-    return enterPerformingDwell(entity, dtSeconds, deliberationScale, transitions);
+    return enterPerformingDwell(entity, dtSeconds, ctx.deliberationScale, ctx.transitions);
   }
 
-  let pos0 = entity.position[0];
-  let pos1 = entity.position[1];
-  let pos2 = entity.position[2];
-  let yaw = entity.yawRadians;
-  let currentSpaceId = entity.spaceId;
-  let currentWaypointId = entity.waypointId;
-  let pathIndex = 0;
-  let remainingDt = dtSeconds;
-  const path = entity.activePath;
-  const speed = entity.walkSpeedMetersPerSec;
-  const yawSpeed = entity.yawSpeedRadiansPerSec;
-  const sample = separationSample(entity, separation);
+  const integration: EntityPathIntegrationState = {
+    entityId: entity.entityId,
+    pos0: entity.position[0],
+    pos1: entity.position[1],
+    pos2: entity.position[2],
+    yaw: entity.yawRadians,
+    currentSpaceId: entity.spaceId,
+    currentWaypointId: entity.waypointId,
+    pathIndex: 0,
+    remainingDt: dtSeconds,
+    path: entity.activePath,
+    speed: entity.walkSpeedMetersPerSec,
+    yawSpeed: entity.yawSpeedRadiansPerSec,
+    separationSample: separationSample(entity, ctx.separation),
+  };
 
-  while (pathIndex < path.length && remainingDt > TIME_EPSILON_SECONDS) {
-    const target = path[pathIndex];
+  while (
+    integration.pathIndex < integration.path.length &&
+    integration.remainingDt > TIME_EPSILON_SECONDS
+  ) {
+    const target = integration.path[integration.pathIndex];
     if (target === undefined) {
       break;
     }
 
-    const dx = target.position[0] - pos0;
-    const dy = target.position[1] - pos1;
-    const dz = target.position[2] - pos2;
+    const dx = target.position[0] - integration.pos0;
+    const dy = target.position[1] - integration.pos1;
+    const dz = target.position[2] - integration.pos2;
     const dist = Math.hypot(dx, dy, dz);
 
     if (dist <= ZERO_SEGMENT_EPSILON_METERS) {
-      pos0 = target.position[0];
-      pos1 = target.position[1];
-      pos2 = target.position[2];
-      currentSpaceId = target.spaceId;
-      currentWaypointId = target.waypointId;
-      pathIndex += 1;
-      arrivals.push({
-        entityId: entity.entityId,
-        waypointId: target.waypointId,
-        spaceId: target.spaceId,
-        position: [pos0, pos1, pos2],
-        terminalArrival: pathIndex >= path.length,
-      });
+      commitArrivalAtWaypoint(integration, target, ctx, undefined);
       continue;
     }
 
-    if (speed <= 0) {
-      if (yawSpeed > 0) {
-        yaw = stepYawTowards(yaw, Math.atan2(dx, dz), yawSpeed * remainingDt);
-      }
-      remainingDt = 0;
+    if (integration.speed <= 0) {
+      steerYawTowardSegment(integration, dx, dz, integration.remainingDt);
+      integration.remainingDt = 0;
       break;
     }
 
-    const timeToArrive = dist / speed;
-    const timeSpent = Math.min(remainingDt, timeToArrive);
-    if (yawSpeed > 0 && timeSpent > 0) {
-      yaw = stepYawTowards(yaw, Math.atan2(dx, dz), yawSpeed * timeSpent);
-    }
+    const timeToArrive = dist / integration.speed;
+    const timeSpent = Math.min(integration.remainingDt, timeToArrive);
+    steerYawTowardSegment(integration, dx, dz, timeSpent);
 
-    if (timeToArrive <= remainingDt + TIME_EPSILON_SECONDS) {
-      pos0 = target.position[0];
-      pos1 = target.position[1];
-      pos2 = target.position[2];
-      currentSpaceId = target.spaceId;
-      currentWaypointId = target.waypointId;
-      remainingDt = Math.max(0, remainingDt - timeToArrive);
-      pathIndex += 1;
-      arrivals.push({
-        entityId: entity.entityId,
-        waypointId: target.waypointId,
-        spaceId: target.spaceId,
-        position: [pos0, pos1, pos2],
-        terminalArrival: pathIndex >= path.length,
-      });
+    if (timeToArrive <= integration.remainingDt + TIME_EPSILON_SECONDS) {
+      commitArrivalAtWaypoint(
+        integration,
+        target,
+        ctx,
+        Math.max(0, integration.remainingDt - timeToArrive),
+      );
       continue;
     }
 
-    const ratio = (speed * timeSpent) / dist;
-    const xzRemaining = Math.hypot(dx, dz);
-    const walkedX = pos0 + dx * ratio;
-    const walkedZ = pos2 + dz * ratio;
-    const slide = separationSlide(
-      sample,
-      separation.frameDtSeconds,
-      dx,
-      dz,
-      walkedX,
-      walkedZ,
-      target.position[0],
-      target.position[2],
-      xzRemaining,
-    );
-    const nextX = walkedX + slide.x;
-    const nextZ = walkedZ + slide.z;
-    const snapCloseNeighbor =
-      xzRemaining <= SEPARATION_SNAP_RADIUS_METERS && sample.hasNeighbor && sample.weight > 0;
-    const landedOnTarget =
-      Math.hypot(target.position[0] - nextX, target.position[2] - nextZ) <=
-      ZERO_SEGMENT_EPSILON_METERS;
-    if (snapCloseNeighbor || landedOnTarget) {
-      pos0 = target.position[0];
-      pos1 = target.position[1];
-      pos2 = target.position[2];
-      currentSpaceId = target.spaceId;
-      currentWaypointId = target.waypointId;
-      remainingDt = 0;
-      pathIndex += 1;
-      arrivals.push({
-        entityId: entity.entityId,
-        waypointId: target.waypointId,
-        spaceId: target.spaceId,
-        position: [pos0, pos1, pos2],
-        terminalArrival: pathIndex >= path.length,
-      });
+    const ratio = (integration.speed * timeSpent) / dist;
+    const presence = presenceAdjustPartialMove(integration, ctx, dx, dz, ratio, target);
+    if (presence.snapToTarget) {
+      commitArrivalAtWaypoint(integration, target, ctx, 0);
       continue;
     }
-    pos0 = nextX;
-    pos1 += dy * ratio;
-    pos2 = nextZ;
-    remainingDt = 0;
+    integration.pos0 = presence.nextX;
+    integration.pos1 += dy * ratio;
+    integration.pos2 = presence.nextZ;
+    integration.remainingDt = 0;
     break;
   }
 
-  if (remainingDt <= TIME_EPSILON_SECONDS) {
-    remainingDt = 0;
+  if (integration.remainingDt <= TIME_EPSILON_SECONDS) {
+    integration.remainingDt = 0;
   }
 
   const updated: EntitySimulationState = {
     ...entity,
-    spaceId: currentSpaceId,
-    waypointId: currentWaypointId,
-    position: [pos0, pos1, pos2],
-    yawRadians: yaw,
-    activePath: pathIndex === 0 ? entity.activePath : path.slice(pathIndex),
+    spaceId: integration.currentSpaceId,
+    waypointId: integration.currentWaypointId,
+    position: [integration.pos0, integration.pos1, integration.pos2],
+    yawRadians: integration.yaw,
+    activePath:
+      integration.pathIndex === 0
+        ? entity.activePath
+        : integration.path.slice(integration.pathIndex),
   };
 
-  if (pathIndex >= path.length) {
-    return enterPerformingDwell(updated, remainingDt, deliberationScale, transitions);
+  if (integration.pathIndex >= integration.path.length) {
+    return enterPerformingDwell(
+      updated,
+      integration.remainingDt,
+      ctx.deliberationScale,
+      ctx.transitions,
+    );
   }
   return { entity: updated, leftoverDt: 0 };
 }
@@ -503,14 +556,12 @@ function stepSingleEntity(
       if (remainingDt <= TIME_EPSILON_SECONDS && current.activePath.length > 0) {
         break;
       }
-      const motion = advanceEntityPath(
-        current,
-        remainingDt,
+      const motion = advanceEntityPath(current, remainingDt, {
         deliberationScale,
+        separation,
         arrivals,
         transitions,
-        separation,
-      );
+      });
       current = motion.entity;
       remainingDt = motion.leftoverDt;
       if (

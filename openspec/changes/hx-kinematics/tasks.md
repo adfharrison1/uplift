@@ -8,7 +8,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 2. Kinematics mode context
 
-- [ ] 2.1 Introduce internal step mode context and split `advanceEntityPath` into commit, steer, and presence hooks without changing golden digests on the existing proving-slice baseline. **Verify:** `npx vitest run tests/golden tests/unit/domain/Kinematics.test.ts`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `refactor(domain): split kinematics step modes`
+- [x] 2.1 Introduce internal step mode context and split `advanceEntityPath` into commit, steer, and presence hooks without changing golden digests on the existing proving-slice baseline. **Verify:** `npx vitest run tests/golden tests/unit/domain/Kinematics.test.ts`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `refactor(domain): split kinematics step modes`
 
 ## 3. Phase helper and schema prune
 
