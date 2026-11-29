@@ -274,6 +274,32 @@ export function waypointRegistryTarget(
   return toTarget(waypointId, node);
 }
 
+/** Fills straight-line segment lengths from a prior anchor position through each hop. */
+export function withHopMetersOnPath(
+  anchor: readonly [number, number, number],
+  path: ReadonlyArray<WaypointTarget>,
+): ReadonlyArray<WaypointTarget> {
+  let ax = anchor[0];
+  let ay = anchor[1];
+  let az = anchor[2];
+  return path.map((waypoint) => {
+    const hopMeters = Math.hypot(
+      waypoint.position[0] - ax,
+      waypoint.position[1] - ay,
+      waypoint.position[2] - az,
+    );
+    ax = waypoint.position[0];
+    ay = waypoint.position[1];
+    az = waypoint.position[2];
+    return {
+      waypointId: waypoint.waypointId,
+      spaceId: waypoint.spaceId,
+      position: [waypoint.position[0], waypoint.position[1], waypoint.position[2]],
+      hopMeters,
+    };
+  });
+}
+
 /** Replaces the first path target position with the live body when it is off the registry point. */
 export function withLivePositionOnFirstHop(
   path: ReadonlyArray<WaypointTarget>,

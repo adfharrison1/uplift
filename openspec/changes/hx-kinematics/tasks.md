@@ -32,7 +32,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 8. Hop metres and portal space
 
-- [ ] 8.1 Add `hopMeters` on path targets, flip `spaceId` at portal commit boundaries, set `teleportEntityIds` when `spaceId` changes, and extend domain tests for mid-hop edges (**S3-17-hop**). **Verify:** `npx vitest run tests/unit/domain/Kinematics.test.ts tests/golden tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(domain): add hop metres and portal space flip`
+- [x] 8.1 Add `hopMeters` on path targets, flip `spaceId` at portal commit boundaries, set `teleportEntityIds` when `spaceId` changes, and extend domain tests for mid-hop edges (**S3-17-hop**). **Verify:** `npx vitest run tests/unit/domain/Kinematics.test.ts tests/golden tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(domain): add hop metres and portal space flip`
 
 ## 9. Closing evidence
 

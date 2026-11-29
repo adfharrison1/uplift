@@ -46,6 +46,7 @@ const WaypointTargetSnapshotSchema = z.strictObject({
   waypointId: NonEmptyString,
   spaceId: NonEmptyString,
   position: z.tuple([z.number(), z.number(), z.number()]),
+  hopMeters: z.number().nonnegative().optional(),
 });
 
 const PendingStimulusSnapshotSchema = z.strictObject({

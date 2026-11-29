@@ -9,6 +9,7 @@
 import { defineStateSlice } from '../core/StateSliceRegistry.js';
 import type { DiscoveryLayer } from '../registries/EpochBlueprints.js';
 import { phaseRemainingForTarget, withCognitivePhase } from './cognitivePhaseTransitions.js';
+import { withHopMetersOnPath } from './WaypointNavigator.js';
 import {
   type EntitySimulationState,
   type PendingStimulus,
@@ -121,11 +122,7 @@ function applySingleWorldEffect(
       }
       const toPhase = entity.cognitivePhase === 'deliberating' ? 'deliberating' : 'moving';
       const updatedEntity = withCognitivePhase(entity, toPhase, {
-        activePath: effect.path.map((wp) => ({
-          waypointId: wp.waypointId,
-          spaceId: wp.spaceId,
-          position: [wp.position[0], wp.position[1], wp.position[2]],
-        })),
+        activePath: withHopMetersOnPath(entity.position, effect.path),
       });
       return appliedState({
         ...state,

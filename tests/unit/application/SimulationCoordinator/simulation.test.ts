@@ -458,6 +458,31 @@ describe('waypoint requests and portal truncation', () => {
     expect(path.map((entry) => entry.waypointId)).toEqual(['wp_lane']);
   });
 
+  it('adds teleportEntityIds only when a waypoint arrival crosses spaceId', () => {
+    const coordinator = doorCoordinator({ portalState: 'open', startWaypointId: 'wp_lane' });
+    expect(coordinator.requestWaypointMove('char_walker', 'wp_inside')).toBe('path');
+    const path = coordinator.getWorldState().entities['char_walker']?.activePath ?? [];
+    expect(path[0]?.hopMeters).toBeCloseTo(4, 5);
+    expect(path[1]?.hopMeters).toBeCloseTo(4, 5);
+
+    let sawDoorArrival = false;
+    let crossed: ReturnType<SimulationCoordinator['tick']> | undefined;
+    for (let frame = 0; frame < 500; frame += 1) {
+      const step = coordinator.tick(1 / 60);
+      if (step.arrivals.some((event) => event.waypointId === 'wp_door')) {
+        sawDoorArrival = true;
+        expect(step.teleportEntityIds).not.toContain('char_walker');
+      }
+      if (step.teleportEntityIds.includes('char_walker')) {
+        crossed = step;
+        break;
+      }
+    }
+    expect(sawDoorArrival).toBe(true);
+    expect(crossed?.teleportEntityIds).toContain('char_walker');
+    expect(crossed?.state.entities['char_walker']?.spaceId).toBe('space_room');
+  });
+
   it('drops the far side when the door bars before a large step', () => {
     const fromLane = doorCoordinator({ portalState: 'open', startWaypointId: 'wp_lane' });
     expect(fromLane.requestWaypointMove('char_walker', 'wp_inside')).toBe('path');

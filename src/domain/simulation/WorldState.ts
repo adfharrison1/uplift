@@ -59,6 +59,7 @@ export const WaypointTargetSchema = z.object({
   waypointId: z.string().trim().min(1),
   spaceId: z.string().trim().min(1),
   position: z.tuple([z.number(), z.number(), z.number()]).readonly(),
+  hopMeters: z.number().nonnegative().optional(),
 });
 export type WaypointTarget = z.infer<typeof WaypointTargetSchema>;
 

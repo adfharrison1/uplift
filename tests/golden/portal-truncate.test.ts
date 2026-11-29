@@ -1,4 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { SimulationCoordinator } from '../../src/application/index.js';
+import {
+  InMemorySaveSlotRepository,
+  InMemorySessionTelemetry,
+} from '../../src/infrastructure/index.js';
+import { createClock } from '../unit/application/SimulationCoordinator/fixtures.js';
 import {
   makePortalGoldenRegistry,
   readGoldenJson,
@@ -19,7 +25,29 @@ describe('golden portal truncation', () => {
     expect(fixture.fixtureId).toBe(expectation.fixtureId);
     expect(fixture.digestSchemaVersion).toBe(expectation.digestSchemaVersion);
 
-    const result = runGoldenFixture(fixture, makePortalGoldenRegistry());
+    const registry = makePortalGoldenRegistry();
+    const result = runGoldenFixture(fixture, registry);
+
+    const hopProbe = new SimulationCoordinator({
+      epochId: fixture.epochId,
+      registry,
+      telemetry: new InMemorySessionTelemetry('golden_hop_probe', createClock()),
+      saveRepository: new InMemorySaveSlotRepository(),
+      clock: createClock(),
+    });
+    hopProbe.dispatchEffects([
+      {
+        type: 'move_entity_to_waypoint',
+        entityId: 'char_walker',
+        path: [
+          { waypointId: 'wp_door', spaceId: 'space_yard', position: [4, 0, 0] },
+          { waypointId: 'wp_inside', spaceId: 'space_room', position: [8, 0, 0] },
+        ],
+      },
+    ]);
+    const activePath = hopProbe.getWorldState().entities['char_walker']?.activePath ?? [];
+    expect(activePath[0]?.hopMeters).toBeCloseTo(4, 5);
+    expect(activePath[1]?.hopMeters).toBeCloseTo(4, 5);
 
     for (const [frameKey, expectedDigest] of Object.entries(expectation.checkpointDigests)) {
       const frameIndex = Number(frameKey);

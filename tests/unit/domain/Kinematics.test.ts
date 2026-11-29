@@ -177,6 +177,32 @@ describe('stepKinematics and applyWorldEffects', () => {
     expect(arrivalStep.state.entities['npc_alpha']?.phaseRemainingSeconds).toBeCloseTo(9.5);
   });
 
+  it('records hopMeters on path assignment from anchors and flips spaceId at portal commit', () => {
+    const entity = makeWorldEntity('npc_alpha', { position: [0, 0, 0] });
+    const { state: withPath } = applyWorldEffects(
+      makeWorldState({ entities: { npc_alpha: entity } }),
+      [
+        {
+          type: 'move_entity_to_waypoint',
+          entityId: 'npc_alpha',
+          path: [
+            { waypointId: 'wp_door', spaceId: 'space_alpha', position: [3, 0, 0] },
+            { waypointId: 'wp_inside', spaceId: 'space_beta', position: [7, 0, 0] },
+          ],
+        },
+      ],
+    );
+    const path = withPath.entities['npc_alpha']?.activePath ?? [];
+    expect(path[0]?.hopMeters).toBeCloseTo(3, 5);
+    expect(path[1]?.hopMeters).toBeCloseTo(4, 5);
+
+    const crossStep = stepKinematics(withPath, 10);
+    expect(crossStep.state.entities['npc_alpha']?.spaceId).toBe('space_beta');
+    expect(crossStep.arrivals.find((event) => event.waypointId === 'wp_inside')?.spaceId).toBe(
+      'space_beta',
+    );
+  });
+
   it('handles zero-length segments, multi-waypoint traversal, pause freeze, and invalid dtSeconds rejection', () => {
     const state = makeWorldState({
       epochId: 'epoch_test',

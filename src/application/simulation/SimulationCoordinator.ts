@@ -597,11 +597,21 @@ export class SimulationCoordinator {
         kinematicsSteps < catchupCap
       ) {
         this.fixedStepAccumulatorSeconds -= FIXED_SIMULATION_STEP_SECONDS;
+        const spaceBeforeSubstep = new Map<string, string>();
+        for (const arrivalEntityId of Object.keys(this.state.entities)) {
+          const entity = this.state.entities[arrivalEntityId];
+          if (entity !== undefined) {
+            spaceBeforeSubstep.set(arrivalEntityId, entity.spaceId);
+          }
+        }
         const substep = this.runKinematicsIntegration(FIXED_SIMULATION_STEP_SECONDS);
         kinematicsSteps += 1;
         for (const arrival of substep.arrivals) {
           arrivals.push(arrival);
-          teleportEntityIds.add(arrival.entityId);
+          const beforeSpaceId = spaceBeforeSubstep.get(arrival.entityId);
+          if (beforeSpaceId !== undefined && beforeSpaceId !== arrival.spaceId) {
+            teleportEntityIds.add(arrival.entityId);
+          }
         }
         for (const transition of substep.cognitiveTransitions) {
           cognitiveTransitions.push(transition);
