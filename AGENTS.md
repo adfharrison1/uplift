@@ -12,7 +12,7 @@ Read the target section's AGENTS before editing. Update both its README and AGEN
 
 ## Quick Verify
 
-Run `npm run verify` after every task. It runs format checking, lint, typechecking and one architecture/unit Vitest process concurrently, prints four PASS/FAIL summaries and waits for every check. Failure diagnostics stay grouped. The runner caps captured output at 1 MiB per check and terminates each process tree on overflow or interruption, with forced escalation after 500 ms. The reference-Mac target is under five seconds; record measurements instead of asserting wall-clock timing in tests. HTTP tests need loopback socket access.
+Run `npm run verify` after every task. It runs format checking, lint, typechecking and one architecture/unit Vitest process concurrently, prints four PASS/FAIL summaries and waits for every check. Failure diagnostics stay grouped. The runner caps captured output at 1 MiB per check and terminates each process tree on overflow or interruption, with forced escalation after 500 ms. Record measurements instead of asserting wall-clock timing in tests. HTTP tests need loopback socket access.
 
 Architecture checks validate documentation references, budgets, roadmap and defect reconciliation against their canonical sources. Pending moved archives require retained main-spec outcome proof before repair; completed receipts permit later spec edits. The read-only builder's compatibility pin lives in `scripts/archive-spec-proof.mjs`.
 

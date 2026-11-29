@@ -45,7 +45,7 @@ npm run verify
 | `npm run dev`           | Starts the local Vite server (`/api/telemetry`, `/api/saves`, `/api/scene-blueprints`, `/api/character-visuals`)       |
 | `npm run build`         | Typechecks and builds the local bundle                                                                                 |
 
-Verification buffers each check’s output and prints failure diagnostics together. Output over 1 MiB per check fails that check and stops its process tree. Interrupts stop all check trees, escalating after 500 ms. The under-five-second target applies to the 2019 Intel reference Mac; actual timings depend on host and cache state. The test suite needs permission to open ephemeral loopback sockets.
+Verification buffers each check’s output and prints failure diagnostics together. Output over 1 MiB per check fails that check and stops its process tree. Interrupts stop all check trees, escalating after 500 ms. Timings depend on host and cache state. The test suite needs permission to open ephemeral loopback sockets.
 
 ### Editor Format-on-Save & Pre-Commit Hooks
 

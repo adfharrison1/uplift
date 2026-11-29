@@ -105,7 +105,7 @@ Every git commit SHALL run lint-staged on staged files. Staged formatting or lin
 
 ### Requirement: Recorded verification timing
 
-Verification performance evidence SHALL name the hardware, OS, Node version, dependency state, cache condition and test count. Delivery SHALL record a cold run and five comparable warm runs of parallel and serial verification, reporting warm median and maximum. The warm parallel median SHALL not exceed the serial median. Under five seconds remains the target on the 2019 Intel reference machine, not an unconditional assertion for every host.
+Verification performance evidence SHALL name the hardware, OS, Node version, dependency state, cache condition and test count. Delivery SHALL record a cold run and five comparable warm runs of parallel and serial verification, reporting warm median and maximum. The warm parallel median SHALL not exceed the serial median. Wall-clock timing SHALL be recorded as evidence, not asserted in tests.
 
 #### Scenario: Comparable timings accompany delivery
 
