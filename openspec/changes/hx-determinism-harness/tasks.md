@@ -4,11 +4,11 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 1. World state hash
 
-- [ ] 1.1 Add domain `hashWorldState` with sorted keys, float quantisation, slice snapshot inclusion, and explicit exclusion of non-persisted and render-only fields. Add domain unit tests for insertion-order independence, quantisation stability, and render-only non-influence. Update domain README/AGENTS. **Verify:** `npx vitest run tests/unit/domain`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(domain): add canonical world state hash`
+- [x] 1.1 Add domain `hashWorldState` with sorted keys, float quantisation, slice snapshot inclusion, and explicit exclusion of non-persisted and render-only fields. Add domain unit tests for insertion-order independence, quantisation stability, and render-only non-influence. Update domain README/AGENTS. **Verify:** `npx vitest run tests/unit/domain`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(domain): add canonical world state hash`
 
 ## 2. Headless runner
 
-- [ ] 2.1 Add `src/application/headless/runScenario` (versioned script fixture, seed, pacing) driving `SimulationCoordinator.tick` with in-memory save repo, deterministic clock, and checkpoint digests (world hash plus RNG envelope fields). Export types from application index. Add unit tests for scripted ticks. Update application README/AGENTS. **Verify:** `npx vitest run tests/unit/application`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(application): add headless scenario runner`
+- [x] 2.1 Add `src/application/headless/runScenario` (versioned script fixture, seed, pacing) driving `SimulationCoordinator.tick` with in-memory save repo, deterministic clock, and checkpoint digests (world hash plus RNG envelope fields). Export types from application index. Add unit tests for scripted ticks. Update application README/AGENTS. **Verify:** `npx vitest run tests/unit/application`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(application): add headless scenario runner`
 
 ## 3. Golden baseline
 

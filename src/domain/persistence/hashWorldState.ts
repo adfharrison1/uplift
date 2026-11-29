@@ -1,5 +1,6 @@
 import type { StateSliceStore } from '../core/StateSliceRegistry.js';
 import type { WorldState } from '../simulation/WorldState.js';
+import { RngStateSchema } from './SaveSlotRepositoryPort.js';
 import { encodeWorldState, type SerializedWorldStateSnapshot } from './WorldStateCodec.js';
 
 /**
@@ -89,4 +90,13 @@ export function worldStateHashPayload(
 
 export function hashWorldState(world: WorldState, options: HashWorldStateOptions = {}): string {
   return fnv1a64Hex(worldStateHashPayload(world, options));
+}
+
+/**
+ * Checkpoint digest combining world hash with persisted RNG state for golden save/load trails.
+ */
+export function hashScenarioCheckpoint(world: WorldState, rngState: number): string {
+  const rng = RngStateSchema.parse(rngState);
+  const payload = { rngState: rng, worldHash: hashWorldState(world) };
+  return fnv1a64Hex(stableStringify(payload));
 }

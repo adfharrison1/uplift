@@ -15,7 +15,7 @@
 
 ## Adding New Application Use Cases or Coordinators
 
-1. Place application coordinators, the play session, and pure frame builders in dedicated subdirectories (e.g., `src/application/simulation/`, `src/application/shell/`, `src/application/rendering/`).
+1. Place application coordinators, the play session, headless harnesses, and pure frame builders in dedicated subdirectories (e.g., `src/application/simulation/`, `src/application/headless/`, `src/application/shell/`, `src/application/rendering/`). Use `runScenario` for golden scripts; advance simulation with `tick` only, combine checkpoint digests with persisted RNG, and reject non-finite scripted `dtSeconds`.
 2. Re-export public classes, interfaces, schemas, and constants from `src/application/index.ts`.
 3. Add deterministic unit tests in `tests/unit/application/<UseCaseName>.test.ts`.
 4. Update both `src/application/README.md` and `src/application/AGENTS.md` and run `npm run verify`.

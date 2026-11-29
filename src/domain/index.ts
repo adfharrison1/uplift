@@ -60,6 +60,7 @@ export {
 export {
   hashWorldState,
   type HashWorldStateOptions,
+  hashScenarioCheckpoint,
   WORLD_STATE_HASH_QUANTIZE_EPSILON,
   WORLD_STATE_HASH_SURFACE,
   worldStateHashPayload,

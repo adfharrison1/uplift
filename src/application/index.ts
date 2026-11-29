@@ -75,6 +75,17 @@ export {
   WallSurfaceZoneSchema,
 } from './rendering/SceneVisualBlueprints.js';
 export {
+  parseScenarioScript,
+  runScenario,
+  type RunScenarioConfig,
+  type RunScenarioResult,
+  SCENARIO_SCRIPT_VERSION,
+  type ScenarioScript,
+  ScenarioScriptSchema,
+  type ScenarioScriptStep,
+  ScenarioScriptStepSchema,
+} from './headless/runScenario.js';
+export {
   type CognitivePulseOptions,
   type CognitivePulseResult,
   type ConsumedStimulusRecord,
