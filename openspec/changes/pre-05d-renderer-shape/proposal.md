@@ -6,7 +6,7 @@ Direct locomotion (`05d-locomotion-footprint`) needs prop footprints that match 
 
 - It builds a body group for every character visual in the launch, then hides the ones in other spaces.
 - It allocates fresh geometry and materials for every stage.
-- It disposes the old stage before building the next one. That releases the shared toon shader program and every buffer, so the first render of the new room recompiles and re-uploads them on the main thread. This is the expected room-change hitch; task 1 records a measured baseline.
+- It disposes the old stage before building the next one. That releases the shared toon shader program and every buffer, so the first render of the new room recompiles and re-uploads them on the main thread. This is the expected room-change hitch. It has not yet been seen in the browser: the dev page offers no room change and no frame readout. Task 1.2 adds both and records a measured baseline.
 
 `DESIGN_NOTES.md` (Direct floor locomotion → Contracts) gives this residency work to this change, not to a later one, and the roadmap orders it directly before `05d-input-and-control-frame`.
 
@@ -19,6 +19,7 @@ Direct locomotion (`05d-locomotion-footprint`) needs prop footprints that match 
 - **Props drawn from descriptors (modified).** Prop meshes come from the resolved descriptor. The hard-coded door/crate branch is removed. Portal hinge behaviour is unchanged.
 - **Resident-space poses (modified).** Render frames carry entity poses only for the drawn space. The renderer creates a body group when a pose with a matching visual first appears, detaches it when the pose leaves, and never builds groups for absent characters.
 - **Geometry and material cache (new).** Stage geometry and materials are shared through a reference-counted cache, keyed by shape, appearance and theme. Each graph holds one lease. Releasing a stage never disposes a resource another live graph still holds, and a build that throws rolls back its lease. Selection and hover highlight use per-object variants, so highlighting one prop never lights up every prop that shares its material. Desaturation updates walk the cached materials only when the desaturation value changes.
+- **Dev room-change instrument (modified, dev HUD only).** The dev HUD waypoint commands also list the waypoints of rooms connected to the focus room, so a room change can be triggered from the page. A dev readout shows the longest frame in the last `5` s, the peak since a reset, and the renderer's program count, as text.
 - **Warm room change (modified).** At boot and on every room change, the shell does this in order:
   1. Releases the old graph.
   2. Builds the new one from the cache.
@@ -43,13 +44,13 @@ Direct locomotion (`05d-locomotion-footprint`) needs prop footprints that match 
 
 ### Modified Capabilities
 
-- `play-shell`: the launch payload carries the shape library; resident-stage replacement builds from shared resources, warms before drawing and sweeps afterwards; render frames carry resident-space poses only; bodies are created and detached as poses appear and leave.
+- `play-shell`: dev HUD waypoint commands include connected rooms, and a dev frame readout reports frame intervals and the program count; the launch payload carries the shape library; resident-stage replacement builds from shared resources, warms before drawing and sweeps afterwards; render frames carry resident-space poses only; bodies are created and detached as poses appear and leave.
 - `chiaroscuro-stage-and-kitbash-renderer`: props are drawn from shape descriptors; stage graphs borrow geometry and materials from a shared cache; disposal releases references instead of destroying shared resources; highlight is per object.
 
 ## Impact
 
 - **Layers:** application (shape schema and resolver, interim check, `PlaySession` launch, `RenderFrameBuilder` resident filter), content (`src/content/scene/` shape library, starter-hold door `kitbashId`), and interfaces (kitbash builders, stage renderer, resource cache, stage residency in composition). Domain is unchanged. That is three runtime layers, the cap.
-- **Code:** `src/application/rendering/`, `src/application/shell/PlaySession.ts`, `src/content/scene/`, `src/interfaces/three/`, `src/interfaces/composition/browserMain.ts` plus a new residency module, and their tests and fixtures.
+- **Code:** `src/application/rendering/`, `src/application/shell/PlaySession.ts`, `src/content/scene/`, `src/interfaces/three/`, `src/interfaces/composition/browserMain.ts` and `residentPlayLists.ts` plus new residency and frame-readout modules, and their tests and fixtures.
 - **Dependencies:** Depends on archived `hx-kinematics`. Uses the pinned `three` renderer's existing async compile; no new dependency. Read versions from `package.json`.
 - **Downstream:** `05d-input-and-control-frame` builds on the warm resident stage. `05d-locomotion-footprint` builds the footprint rectangles from the resolver. `audio-minimal` reads the resolved surface. `pre-05b-launch-validation` absorbs the interim check. `cm-presence-render-crowd` extends the pose-driven body add and remove with pooling.
 - **Offline:** Runtime and tests use no external API keys or cloud inference. Tests run headless, without WebGL: the warm-up is an injected port faked in Vitest, and the browser `compileAsync` path is checked manually.

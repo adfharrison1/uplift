@@ -40,3 +40,7 @@ Every finding's disposition is in [finding-inventory.md](finding-inventory.md).
 ## Outcome
 
 The artifacts were revised: proposal, all three spec deltas, design, and a tasks re-split. `npx openspec validate pre-05d-renderer-shape --strict` passes on the revised change. The owner then chose multi-part library entries (`{ surface, parts }`), folded into the artifacts.
+
+## Revision: dev room-change instrument (owner-approved)
+
+During task 1.1 the owner found that the dev page could not trigger a room change: waypoint and focus commands list only the focus character's room. It also had no frame or program readout, so the manual baseline could not be captured. The owner approved inserting task 1.2, accepting a ninth task as a justified exception to the eight-task cap. The task adds connected-room waypoint commands and a dev frame readout (design D11), with a MODIFIED play-shell requirement "Play input stays on authored targets" and an ADDED "Dev frame readout". The task stays in interfaces, so the layer count is unchanged. No new proposal audit ran; task 1.2's two task reviewers cover the revised artifacts as part of their briefs.

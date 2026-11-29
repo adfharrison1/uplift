@@ -1,6 +1,6 @@
 # Tasks
 
-Use the default checkout. Each task is one green Conventional Commit. It touches at most three source or tooling files plus tests and the related section README/AGENTS. Seven implementation tasks plus closing evidence make eight. The change spans exactly three runtime layers (application, content, interfaces), the cap.
+Use the default checkout. Each task is one green Conventional Commit. It touches at most three source or tooling files plus tests and the related section README/AGENTS. Eight implementation tasks plus closing evidence make nine. The ninth task (1.2) is an owner-approved exception to the eight-task cap: it builds the dev room-change controls and frame readout without which the D9 acceptance bar cannot be measured. It stays in interfaces, so the change still spans exactly three runtime layers (application, content, interfaces), the cap.
 
 At every checkpoint:
 
@@ -18,9 +18,36 @@ At every checkpoint:
     - Export `IdentifierTokenSchema` from `SceneVisualBlueprints.ts`.
     - Export the new module from `src/application/index.ts`.
   - **Tests (`tests/unit/application/ShapeDescriptor.test.ts`), for every vocabulary, library and resolver scenario:** each primitive; unknown primitive; non-positive and non-finite dimensions; the inclusive `200` ceiling; offset bounds, NaN and length; cross-primitive dimensions; bad surface; multi-part entry order; empty parts; the inclusive `16`-part cap; entry without surface; bad key; prop surface fallback and override; part surface override; typed miss; `constructor` miss; input immutability.
-  - **Manual baseline evidence (reference Mac, current `main`):** longest frame during a yard↔chambers room change, and `renderer.info.programs` before and after a round trip.
+  - **Manual baseline evidence:** moved to task 1.2 by owner decision, because the page offered no room change and no readout.
   - **Docs:** update `src/application/README.md` and `AGENTS.md`.
   - **Verify:** `npx vitest run tests/unit/application/ShapeDescriptor.test.ts`, `npm run verify`.
+
+- [ ] 1.2 Dev room-change instrument. **Commit:** `feat(interfaces): add dev room-change controls and frame readout`
+  - **Files:**
+    - `src/interfaces/composition/residentPlayLists.ts`: `waypointIds()` lists the focus space's waypoints, then the waypoints of each space in its `connectedSpaceIds`, in authored order, without duplicates and cached per focus space. The list source gains `connectedSpaceIds(spaceId)`.
+    - Add `src/interfaces/composition/frameReadout.ts`: a pure tracker of frame intervals with the longest interval in the last `5` s, a peak since the last reset, `resetPeak`, a text formatter that includes the program count, and a publish throttle of at most one text change per `250` ms.
+    - In `browserMain.ts`:
+      - pass `connectedSpaceIds` from the registry;
+      - feed each frame interval to the readout;
+      - write its text to a `data-dev-readout="frame"` element in the dev HUD stage panel, only when the text changes, with `renderer.info.programs?.length ?? 0`;
+      - add a reset-peak command.
+  - **Tests:**
+    - `ResidentPlayLists.test.ts`:
+      - a yard focus lists yard then chambers waypoints;
+      - an unknown connected space adds nothing;
+      - the list is cached per focus space and changes when the focus space changes.
+    - Proving-pack consumer (`PlayInput.test.ts`): with the operative in the chambers and the door open, activating the yard gate command returns `path`. After frames, the resident stage becomes the yard stage. The existing barred-door scenario stays `blocked`.
+    - `FrameReadout.test.ts`:
+      - intervals older than `5` s leave the window;
+      - the peak outlives the window and clears on reset;
+      - the throttle allows at most one publish per `250` ms;
+      - the text names both intervals in milliseconds and the program count;
+      - non-finite or negative intervals are ignored.
+  - **Manual baseline evidence (reference Mac, before task 4 lands):** record the following in `measurements.md` in this change:
+    - the readout's longest frame for chambers→yard and for yard→chambers, peak reset before each trip;
+    - the program count at load, after A→B and after A→B→A.
+  - **Docs:** update `src/interfaces/README.md` and `AGENTS.md` (connected-room commands, the dev readout).
+  - **Verify:** `npx vitest run tests/unit/interfaces/ResidentPlayLists.test.ts tests/unit/interfaces/FrameReadout.test.ts tests/unit/interfaces/PlayInput.test.ts`, `npm run verify`, manual room change on the reference Mac.
 
 ## 2. Required shape ids and proving shapes
 
@@ -150,8 +177,8 @@ At every checkpoint:
     - Raycasts inert while holding.
     - The stage status kept separate from `data-play-status`.
   - **Manual evidence (reference Mac):**
-    - Longest room-change frame against the task 1 baseline.
-    - `renderer.info.programs` across an A→B→A round trip, with no new program on the return.
+    - Longest room-change frame from the dev readout, against the task 1.2 baseline in `measurements.md`.
+    - The readout's program count across an A→B→A round trip, with no new program on the return.
     - The typical hold.
     - The proving-slice page load with its shape library.
   - **Docs:**

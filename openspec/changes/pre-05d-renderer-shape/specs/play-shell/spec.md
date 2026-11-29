@@ -104,7 +104,105 @@ The renderer SHALL create an entity mesh only when a `CharacterVisualBlueprint.c
 - **WHEN** a stage graph is built with visuals for two characters and the first render frame carries a pose for only one of them
 - **THEN** the stage graph SHALL contain a body group for the posed character only
 
+### Requirement: Play input stays on authored targets
+
+The shell SHALL route play input through authored waypoint and portal requests, display their statuses as text, and keep pause and free-cam controls separate from entity positions.
+
+#### Scenario: Authored movement and portal requests
+
+- **WHEN** input is unpaused
+- **THEN** Unpaused input SHALL be able to issue `requestWaypointMove` for the focus entity to an authored waypoint in the active space or in a space connected to it, and `requestSetPortalState` for a portal prop. A floor click SHALL select the nearest waypoint in the active space only when the hit is within `1.5` meters of that waypoint on XZ. A farther floor click SHALL NOT move the entity.
+
+#### Scenario: Waypoint commands and status vocabulary
+
+- **WHEN** the dev HUD presents movement and portal controls
+- **THEN** The dev HUD SHALL list every waypoint in the active space, followed by every waypoint in each space connected to it in authored order, as a command that issues the same move. The waypoint status (`path`, `already_there`, `blocked`, `unknown_waypoint`, `unknown_entity`, `paused`) or the portal status (`updated`, `unknown_prop`, `paused`) SHALL be shown as text.
+
+#### Scenario: A connected-room command changes the stage
+
+- **WHEN** the focus entity is in the chambers with the door open and the player activates the yard gate command
+- **THEN** the status SHALL be `path`, and after the entity crosses the portal the resident stage SHALL be the yard stage
+
+#### Scenario: Paused commands and raycast gating
+
+- **WHEN** waypoint commands or raycasts are handled
+- **THEN** A waypoint command SHALL call `requestWaypointMove` while paused and while unpaused. While paused, that call returns `paused` and SHALL NOT dispatch. Floor and portal raycasts SHALL run only while unpaused.
+
+#### Scenario: Pause and free-cam controls
+
+- **WHEN** pause or free-cam input is handled
+- **THEN** `F3` SHALL toggle player pause on the domain freeze bit without entering lab mode. Backtick SHALL toggle lab mode, which SHALL also hold the freeze bit while active and SHALL gate free-cam movement keys. Free-cam SHALL change `freeCamOffset` and SHALL NOT write an entity position.
+
+#### Scenario: A barred door does not change space
+
+- **WHEN** the chambers door is barred and the focus entity requests the yard gate
+- **THEN** the status SHALL be `blocked` and the active stage SHALL remain the chambers stage
+
+#### Scenario: A paused click does not move
+
+- **WHEN** the simulation is paused and the player activates a waypoint command
+- **THEN** the entity position SHALL be unchanged and the status SHALL be `paused`
+
+#### Scenario: A distant floor click is not a move
+
+- **WHEN** the simulation is unpaused and a floor click is more than `1.5` meters from every waypoint in the active space
+- **THEN** the focus entity's path SHALL be unchanged
+
+#### Scenario: A nearby floor click selects the waypoint
+
+- **WHEN** the simulation is unpaused and a floor click is within `1.5` meters on XZ of one waypoint in the active space
+- **THEN** the dev HUD SHALL show a text command for every waypoint in that space and its connected spaces, and the click SHALL call `requestWaypointMove` for the nearest waypoint in the active space
+
+#### Scenario: A portal click requests a state
+
+- **WHEN** the simulation is unpaused and the player activates a portal prop
+- **THEN** the session SHALL call `requestSetPortalState` and the dev HUD SHALL show the returned status as text
+
+#### Scenario: An unknown prop is not a portal change
+
+- **WHEN** the player requests a portal state for a prop id that is not in the world
+- **THEN** the status SHALL be `unknown_prop` and no prop state SHALL change
+
+#### Scenario: Pause de-anchors without moving the body
+
+- **WHEN** the player enters lab mode and then changes the free-cam offset
+- **THEN** the domain freeze bit SHALL be true, the camera SHALL be de-anchored while lab mode is active, `freeCamOffset` SHALL change, and the focus entity position SHALL be unchanged
+
+#### Scenario: Status is text
+
+- **WHEN** a waypoint or portal request returns a status
+- **THEN** the dev HUD SHALL show that status as text and SHALL NOT use color as the only signal
+
+#### Scenario: Request status is recomputed per call
+
+- **WHEN** a waypoint request returns `blocked`, then a later portal request on a known prop succeeds while the world is otherwise unchanged
+- **THEN** the visible play status text SHALL show the portal result without retaining `blocked`
+
 ## ADDED Requirements
+
+### Requirement: Dev frame readout
+
+The dev HUD SHALL show, as text, the longest frame interval in the last `5` s, the longest interval since the last reset, and the renderer's live program count. A reset command SHALL clear the peak. The text SHALL change at most once per `250` ms and SHALL NOT be rewritten when unchanged.
+
+#### Scenario: Old intervals leave the window
+
+- **WHEN** a `40` ms interval is recorded and then `5` s of `16` ms intervals follow
+- **THEN** the window's longest interval SHALL be `16` ms and the peak SHALL still be `40` ms
+
+#### Scenario: Reset clears the peak
+
+- **WHEN** the reset command runs after a `40` ms interval and a `16` ms interval follows
+- **THEN** the peak SHALL be `16` ms
+
+#### Scenario: The readout is text and throttled
+
+- **WHEN** frames are recorded every `16` ms for one second with the program count unchanged
+- **THEN** the readout text SHALL name both intervals in milliseconds and the program count, and SHALL change at most four times
+
+#### Scenario: Invalid intervals are ignored
+
+- **WHEN** a non-finite or negative interval is recorded
+- **THEN** neither the window's longest interval nor the peak SHALL change
 
 ### Requirement: Render frames carry resident-space poses only
 

@@ -15,7 +15,7 @@ See proposal.md → Why. The current state that shapes the approach:
   - The program cache key includes the point-light and directional-light counts.
   - `compileAsync` runs `compile()` synchronously, then returns a promise that only ever resolves, after polling program readiness every 10 ms. Without `KHR_parallel_shader_compile`, readiness is immediate. Compile failures therefore surface as synchronous throws, not as rejections.
   - `Material.clone` keeps `gradientMap` by reference and hits the same program key.
-- **Proving-slice rooms.** They have no point lights, so they share one toon program today. The hitch on that path comes from the program release plus buffer re-upload when the old stage is disposed before the new one draws. No baseline frame time has been measured yet; task 1 records one.
+- **Proving-slice rooms.** They have no point lights, so they share one toon program today. The hitch on that path comes from the program release plus buffer re-upload when the old stage is disposed before the new one draws. No baseline frame time has been measured yet. The dev page cannot trigger a room change, because its waypoint and focus commands list only the focus character's room, and it has no frame or program readout. Task 1.2 adds both (D11) and records the baseline.
 - **Floor surface.** The domain `SpaceNodeBlueprint` carries the floor's `surfaceMaterial`. A shape's surface is the prop's own (door, crate), used for its colour and later for door and bump sounds. Footsteps read the floor surface.
 - **Vitest.** Runs in Node without WebGL.
 
@@ -208,7 +208,7 @@ Tests drive `stepCampaignFrame` and the residency with fakes for the session, bu
 
 Manual evidence on the reference Mac records:
 
-- the baseline (task 1) and post-change (task 7) longest frame during a room change;
+- the baseline (task 1.2) and post-change (task 7) longest frame during a room change, read from the D11 readout;
 - `renderer.info.programs` before and after an A→B→A round trip;
 - the typical hold.
 
@@ -220,11 +220,21 @@ Acceptance: no new program on the return leg, and a longest room-change frame no
 | --- | --- |
 | `src/application/README.md`, `AGENTS.md` | Shape contract, launch check, resident poses. |
 | `src/content/README.md`, `AGENTS.md` | The add-a-shape recipe; required `kitbashId`. |
-| `src/interfaces/README.md`, `AGENTS.md` | Launch fields; cache leases; highlight variants; release → build → warm → sweep, replacing "call `disposeSceneGraph` before reloading"; the stage status region. |
+| `src/interfaces/README.md`, `AGENTS.md` | Connected-room waypoint commands and the dev frame readout (task 1.2); launch fields; cache leases; highlight variants; release → build → warm → sweep, replacing "call `disposeSceneGraph` before reloading"; the stage status region. |
 | `DESIGN_NOTES.md` | Mark the shape-descriptor and residency Contracts bullets shipped. Update the Play shell Session bullet ("calls `disposeSceneGraph` and builds that space's stage"). Status index rows unchanged. |
 | `openspec/roadmap.yaml` | Add `chiaroscuro-stage-and-kitbash-renderer` to this row's `specs_modified`. Add a `05d-locomotion-footprint` note: footprints come from `resolvePropShape` and the tessellation constants. Add a `05d-input-and-control-frame` note: steer waits on `canDraw()`. |
 
 These are edits, not moves or cuts. Each task still runs the document-integrity procedure: placement, status and navigation checks, with "unchanged" recorded where true. The two required fidelity and coherence lenses are folded into that task's two reviewer briefs, as the procedure permits.
+
+### D11. Dev room-change instrument
+
+The D9 acceptance bar needs a room change the owner can trigger and numbers the page can show. The pathfinder already plans portal-gated routes across rooms, so only the command list and a readout are missing.
+
+- **Connected-room commands.** `createResidentPlayLists` lists the focus space's waypoints, then the waypoints of each space in its registry `connectedSpaceIds`, in authored order. Portal state is not consulted; a closed or barred door keeps returning `blocked` from the existing request. The list stays cached per focus space, so the dev HUD rebuilds its buttons only when the focus space changes.
+- **Frame readout.** `frameReadout.ts` is pure and headless-tested. It keeps the frame intervals of the last `5` s in a ring, the longest of them, and a peak since the last reset. The page reads `renderer.info.programs?.length` when it formats the text, and writes the text into the dev HUD stage panel at most every `250` ms and only on change, so the frame loop does no per-frame DOM write. A reset command clears the peak, so a reading excludes boot.
+- **Cost.** O(1) amortised per frame, no allocation in steady state, one string format per publish.
+
+*Alternatives.* DevTools profiling cannot read the program count and depends on the observer. A separate change for about forty lines would need a full proposal cycle. The owner chose a ninth task in this change.
 
 ## Risks / Trade-offs
 
