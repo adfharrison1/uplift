@@ -1,0 +1,9 @@
+{
+  "fixtureId": "proving-slice-portal-truncate",
+  "digestSchemaVersion": 1,
+  "checkpointDigests": {
+    "2": "c3c062859d0783ce",
+    "8": "2496c10ba71b8030",
+    "20": "8c7290867e3bccb0"
+  }
+}

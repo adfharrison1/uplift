@@ -1,0 +1,65 @@
+{
+  "fixtureId": "proving-slice-portal-truncate",
+  "digestSchemaVersion": 1,
+  "epochId": "epoch_sim_test",
+  "seed": 2026112912,
+  "pacingProfile": "fast_eval",
+  "checkpoints": [2, 8, 20],
+  "script": {
+    "version": 1,
+    "steps": [
+      {
+        "type": "dispatch",
+        "effects": [
+          {
+            "type": "move_entity_to_waypoint",
+            "entityId": "char_walker",
+            "path": [
+              {
+                "waypointId": "wp_door",
+                "spaceId": "space_yard",
+                "position": [4, 0, 0]
+              },
+              {
+                "waypointId": "wp_inside",
+                "spaceId": "space_room",
+                "position": [8, 0, 0]
+              }
+            ]
+          }
+        ]
+      },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      {
+        "type": "dispatch",
+        "effects": [
+          {
+            "type": "update_prop_state",
+            "propId": "prop_door",
+            "patch": {},
+            "portalState": "barred"
+          }
+        ]
+      },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 }
+    ]
+  }
+}

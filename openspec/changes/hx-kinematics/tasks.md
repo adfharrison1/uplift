@@ -4,7 +4,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 1. Golden portal oracle
 
-- [ ] 1.1 Add a committed golden fixture and expectation digests for proving-slice portal move plus mid-frame portal bar/truncation, run through `runScenario` fixed-step ticks, before kinematics refactors. **Verify:** `npx vitest run tests/golden`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `test(golden): add portal truncation kinematics oracle`
+- [x] 1.1 Add a committed golden fixture and expectation digests for proving-slice portal move plus mid-frame portal bar/truncation, run through `runScenario` fixed-step ticks, before kinematics refactors. **Verify:** `npx vitest run tests/golden`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `test(golden): add portal truncation kinematics oracle`
 
 ## 2. Kinematics mode context
 

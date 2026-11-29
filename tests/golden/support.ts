@@ -63,3 +63,65 @@ export function makeRegistryReversedCharacters(): EpochModuleRegistry {
   const forward = makeRegistry();
   return makeRegistry({ characters: [...forward.getAllCharacters()].reverse() });
 }
+
+/** Two-space pack with an open portal for portal truncation golden scripts. */
+export function makePortalGoldenRegistry(): EpochModuleRegistry {
+  return makeRegistry({
+    spaces: [
+      {
+        id: 'space_yard',
+        name: 'Yard',
+        kind: 'outdoor_area',
+        earshotRadiusMeters: 12,
+        surfaceMaterial: 'mud',
+        acousticClass: 'open_court',
+        ambientMaskLoudness: 0.2,
+        connectedSpaceIds: ['space_room'],
+        waypoints: [
+          { id: 'wp_lane', position: [0, 0, 0] },
+          { id: 'wp_door', position: [4, 0, 0] },
+        ],
+      },
+      {
+        id: 'space_room',
+        name: 'Room',
+        kind: 'indoor_room',
+        earshotRadiusMeters: 6,
+        surfaceMaterial: 'stone',
+        acousticClass: 'tight_interior',
+        ambientMaskLoudness: 0.1,
+        connectedSpaceIds: ['space_yard'],
+        waypoints: [{ id: 'wp_inside', position: [8, 0, 0] }],
+      },
+    ],
+    props: [
+      {
+        id: 'prop_door',
+        name: 'Door',
+        spaceId: 'space_yard',
+        waypointId: 'wp_door',
+        tier: 'interactive',
+        initialState: {},
+        portalState: 'open',
+        portalTargetSpaceId: 'space_room',
+        portalTargetWaypointId: 'wp_inside',
+      },
+    ],
+    characters: [
+      {
+        id: 'char_walker',
+        name: 'Walker',
+        lineageId: 'lineage_walker',
+        tier: 'role_routine',
+        startingSpaceId: 'space_yard',
+        startingWaypointId: 'wp_lane',
+        walkSpeedMetersPerSec: 1.4,
+        yawSpeedRadiansPerSec: 6,
+        listenerThreshold: 0.2,
+        drives: { duty: 0.4 },
+        emergencyVice: 'duty',
+        inertiaPillars: [],
+      },
+    ],
+  });
+}
