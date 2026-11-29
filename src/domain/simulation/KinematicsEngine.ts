@@ -40,10 +40,24 @@ export interface WaypointArrivalEvent {
 
 export type { CognitivePhaseTransitionEvent } from './cognitivePhaseTransitions.js';
 
+export type LocomotionOutcome = 'Arrived' | 'Blocked' | 'Interrupted';
+
+export interface LocomotionTransitionEvent {
+  readonly entityId: string;
+  readonly behaviourId?: string;
+  readonly outcome: LocomotionOutcome;
+  readonly residualDtSeconds: number;
+}
+
+export interface StepKinematicsOptions {
+  readonly interruptedEntityIds?: ReadonlySet<string>;
+}
+
 export interface KinematicsStepResult {
   readonly state: WorldState;
   readonly arrivals: ReadonlyArray<WaypointArrivalEvent>;
   readonly cognitiveTransitions: ReadonlyArray<CognitivePhaseTransitionEvent>;
+  readonly locomotionTransitions: ReadonlyArray<LocomotionTransitionEvent>;
 }
 
 interface PhaseStepOutcome {
@@ -87,6 +101,22 @@ interface KinematicsStepContext {
   readonly separation: SeparationContext;
   readonly arrivals: WaypointArrivalEvent[];
   readonly transitions: CognitivePhaseTransitionEvent[];
+  readonly locomotionTransitions: LocomotionTransitionEvent[];
+  readonly interruptedEntityIds?: ReadonlySet<string>;
+}
+
+function recordLocomotionTransition(
+  ctx: KinematicsStepContext,
+  entity: EntitySimulationState,
+  outcome: LocomotionOutcome,
+  residualDtSeconds: number,
+): void {
+  ctx.locomotionTransitions.push({
+    entityId: entity.entityId,
+    outcome,
+    residualDtSeconds,
+    ...(entity.activeBehaviorId !== undefined ? { behaviourId: entity.activeBehaviorId } : {}),
+  });
 }
 
 const NO_SEPARATION: SeparationSample = {
@@ -338,6 +368,7 @@ function commitArrivalAtWaypoint(
   target: (typeof integration.path)[number],
   ctx: KinematicsStepContext,
   residualDt: number | undefined,
+  entity: EntitySimulationState,
 ): void {
   integration.pos0 = target.position[0];
   integration.pos1 = target.position[1];
@@ -348,13 +379,17 @@ function commitArrivalAtWaypoint(
     integration.remainingDt = residualDt;
   }
   integration.pathIndex += 1;
+  const terminalArrival = integration.pathIndex >= integration.path.length;
   ctx.arrivals.push({
     entityId: integration.entityId,
     waypointId: target.waypointId,
     spaceId: target.spaceId,
     position: [integration.pos0, integration.pos1, integration.pos2],
-    terminalArrival: integration.pathIndex >= integration.path.length,
+    terminalArrival,
   });
+  if (terminalArrival) {
+    recordLocomotionTransition(ctx, entity, 'Arrived', residualDt ?? 0);
+  }
 }
 
 function steerYawTowardSegment(
@@ -414,7 +449,15 @@ function advanceEntityPath(
   if (entity.cognitivePhase !== 'moving') {
     return { entity, leftoverDt: 0 };
   }
+  let pathOutcomeEmitted = false;
+  if (ctx.interruptedEntityIds?.has(entity.entityId)) {
+    recordLocomotionTransition(ctx, entity, 'Interrupted', dtSeconds);
+    pathOutcomeEmitted = true;
+  }
   if (entity.activePath.length === 0) {
+    if (!pathOutcomeEmitted) {
+      recordLocomotionTransition(ctx, entity, 'Blocked', dtSeconds);
+    }
     return enterPerformingDwell(entity, dtSeconds, ctx.deliberationScale, ctx.transitions);
   }
 
@@ -449,11 +492,14 @@ function advanceEntityPath(
     const dist = Math.hypot(dx, dy, dz);
 
     if (dist <= ZERO_SEGMENT_EPSILON_METERS) {
-      commitArrivalAtWaypoint(integration, target, ctx, undefined);
+      commitArrivalAtWaypoint(integration, target, ctx, undefined, entity);
       continue;
     }
 
     if (integration.speed <= 0) {
+      if (!pathOutcomeEmitted) {
+        recordLocomotionTransition(ctx, entity, 'Blocked', integration.remainingDt);
+      }
       steerYawTowardSegment(integration, dx, dz, integration.remainingDt);
       integration.remainingDt = 0;
       break;
@@ -469,6 +515,7 @@ function advanceEntityPath(
         target,
         ctx,
         Math.max(0, integration.remainingDt - timeToArrive),
+        entity,
       );
       continue;
     }
@@ -476,7 +523,7 @@ function advanceEntityPath(
     const ratio = (integration.speed * timeSpent) / dist;
     const presence = presenceAdjustPartialMove(integration, ctx, dx, dz, ratio, target);
     if (presence.snapToTarget) {
-      commitArrivalAtWaypoint(integration, target, ctx, 0);
+      commitArrivalAtWaypoint(integration, target, ctx, 0, entity);
       continue;
     }
     integration.pos0 = presence.nextX;
@@ -519,6 +566,8 @@ function stepSingleEntity(
   deliberationScale: number,
   arrivals: WaypointArrivalEvent[],
   transitions: CognitivePhaseTransitionEvent[],
+  locomotionTransitions: LocomotionTransitionEvent[],
+  interruptedEntityIds: ReadonlySet<string> | undefined,
   separation: SeparationContext,
 ): EntitySimulationState {
   let current = entity;
@@ -538,6 +587,8 @@ function stepSingleEntity(
         separation,
         arrivals,
         transitions,
+        locomotionTransitions,
+        ...(interruptedEntityIds !== undefined ? { interruptedEntityIds } : {}),
       });
       current = motion.entity;
       remainingDt = motion.leftoverDt;
@@ -585,6 +636,7 @@ export function stepKinematics(
   state: WorldState,
   dtSeconds: number,
   spaceKinds?: ReadonlyMap<string, SpaceKind> | undefined,
+  options?: StepKinematicsOptions,
 ): KinematicsStepResult {
   if (!Number.isFinite(dtSeconds) || dtSeconds < 0) {
     throw new RangeError(
@@ -596,13 +648,16 @@ export function stepKinematics(
       state,
       arrivals: [],
       cognitiveTransitions: [],
+      locomotionTransitions: [],
     };
   }
 
+  const interruptedEntityIds = options?.interruptedEntityIds;
   const sortedEntityIds = Object.keys(state.entities).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const nextEntities: Record<string, EntitySimulationState> = {};
   const arrivals: WaypointArrivalEvent[] = [];
   const cognitiveTransitions: CognitivePhaseTransitionEvent[] = [];
+  const locomotionTransitions: LocomotionTransitionEvent[] = [];
   const deliberationScale = state.pacingConfig.deliberationScale;
   const hashedBodies: EmbodiedHashBody[] = [];
   for (const id of sortedEntityIds) {
@@ -634,6 +689,8 @@ export function stepKinematics(
       deliberationScale,
       arrivals,
       cognitiveTransitions,
+      locomotionTransitions,
+      interruptedEntityIds,
       separation,
     );
   }
@@ -646,5 +703,6 @@ export function stepKinematics(
     },
     arrivals,
     cognitiveTransitions,
+    locomotionTransitions,
   };
 }

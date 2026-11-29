@@ -16,7 +16,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 4. Locomotion transition events
 
-- [ ] 4.1 Add `LocomotionTransitionEvent` to `KinematicsStepResult`, emit on arrive/block/interrupt paths, and record coordinator telemetry. **Verify:** `npx vitest run tests/unit/domain/Kinematics.test.ts tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(domain): add locomotion transition outcomes`
+- [x] 4.1 Add `LocomotionTransitionEvent` to `KinematicsStepResult`, emit on arrive/block/interrupt paths, and record coordinator telemetry. **Verify:** `npx vitest run tests/unit/domain/Kinematics.test.ts tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `feat(domain): add locomotion transition outcomes`
 
 ## 5. Retarget anchor
 

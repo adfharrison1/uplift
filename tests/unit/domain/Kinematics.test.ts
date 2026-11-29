@@ -67,6 +67,76 @@ describe('stepKinematics and applyWorldEffects', () => {
     expect(current.entities['npc_alpha']?.position).toEqual([1.4, 0, 0]);
     expect(current.entities['npc_alpha']?.cognitivePhase).toBe('performing_dwell');
     expect(current.entities['npc_alpha']?.phaseRemainingSeconds).toBe(10);
+    expect(finalStep.locomotionTransitions).toEqual([
+      {
+        entityId: 'npc_alpha',
+        outcome: 'Arrived',
+        residualDtSeconds: expect.any(Number),
+      },
+    ]);
+    expect(finalStep.locomotionTransitions[0]?.residualDtSeconds).toBeGreaterThanOrEqual(0);
+    expect(finalStep.locomotionTransitions[0]?.residualDtSeconds).toBeLessThanOrEqual(1 / 60);
+  });
+
+  it('emits locomotion outcomes for replan interrupt, empty path block, and zero-speed block', () => {
+    const moving = applyWorldEffects(
+      makeWorldState({
+        entities: { npc_alpha: makeWorldEntity('npc_alpha') },
+      }),
+      [
+        {
+          type: 'move_entity_to_waypoint',
+          entityId: 'npc_alpha',
+          path: [{ waypointId: 'wp_far', spaceId: 'space_alpha', position: [5, 0, 0] }],
+        },
+      ],
+    ).state;
+
+    const interrupted = stepKinematics(moving, 1 / 60, undefined, {
+      interruptedEntityIds: new Set(['npc_alpha']),
+    });
+    expect(interrupted.locomotionTransitions).toEqual([
+      {
+        entityId: 'npc_alpha',
+        outcome: 'Interrupted',
+        residualDtSeconds: 1 / 60,
+      },
+    ]);
+
+    const blockedPath = makeWorldState({
+      entities: {
+        npc_alpha: makeWorldEntity('npc_alpha', {
+          cognitivePhase: 'moving',
+          activePath: [],
+        }),
+      },
+    });
+    const blocked = stepKinematics(blockedPath, 0.5);
+    expect(blocked.locomotionTransitions).toEqual([
+      {
+        entityId: 'npc_alpha',
+        outcome: 'Blocked',
+        residualDtSeconds: 0.5,
+      },
+    ]);
+
+    const stalled = makeWorldState({
+      entities: {
+        npc_alpha: makeWorldEntity('npc_alpha', {
+          cognitivePhase: 'moving',
+          walkSpeedMetersPerSec: 0,
+          activePath: [{ waypointId: 'wp_far', spaceId: 'space_alpha', position: [2, 0, 0] }],
+        }),
+      },
+    });
+    const zeroSpeed = stepKinematics(stalled, 0.25);
+    expect(zeroSpeed.locomotionTransitions).toEqual([
+      {
+        entityId: 'npc_alpha',
+        outcome: 'Blocked',
+        residualDtSeconds: 0.25,
+      },
+    ]);
   });
 
   it('carries leftover intra-frame time accurately across deliberating -> moving -> performing_dwell transitions', () => {

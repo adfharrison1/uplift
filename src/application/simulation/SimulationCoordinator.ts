@@ -273,6 +273,7 @@ export class SimulationCoordinator {
   private readonly spaceKinds: ReadonlyMap<string, SpaceKind>;
   private readonly portalEdges: readonly PortalEdge[];
   private fixedStepAccumulatorSeconds = 0;
+  private readonly pendingLocomotionInterrupts = new Set<string>();
 
   public constructor(options: SimulationCoordinatorOptions) {
     const trimmedEpochId = options.epochId.trim();
@@ -447,7 +448,17 @@ export class SimulationCoordinator {
 
   private runKinematicsIntegration(dtSeconds: number): KinematicsStepResult {
     this.state = truncateEntityPaths(this.state, this.portalGates());
-    const result = stepKinematics(this.state, dtSeconds, this.spaceKinds);
+    const interruptedEntityIds =
+      this.pendingLocomotionInterrupts.size > 0
+        ? new Set(this.pendingLocomotionInterrupts)
+        : undefined;
+    this.pendingLocomotionInterrupts.clear();
+    const result = stepKinematics(
+      this.state,
+      dtSeconds,
+      this.spaceKinds,
+      interruptedEntityIds !== undefined ? { interruptedEntityIds } : undefined,
+    );
     this.state = result.state;
 
     for (const arrival of result.arrivals) {
@@ -483,6 +494,23 @@ export class SimulationCoordinator {
       });
     }
 
+    for (const locomotion of result.locomotionTransitions) {
+      this.telemetry.record({
+        epochId: this.state.epochId,
+        worldTick: this.state.worldTick,
+        level: 'info',
+        category: 'kinematics',
+        actorId: locomotion.entityId,
+        action: 'locomotion_transition',
+        inputs: {
+          outcome: locomotion.outcome,
+          residualDtSeconds: locomotion.residualDtSeconds,
+          ...(locomotion.behaviourId !== undefined ? { behaviourId: locomotion.behaviourId } : {}),
+        },
+        message: `Entity '${locomotion.entityId}' locomotion outcome '${locomotion.outcome}'`,
+      });
+    }
+
     return result;
   }
 
@@ -509,6 +537,7 @@ export class SimulationCoordinator {
         state: this.state,
         arrivals: [],
         cognitiveTransitions: [],
+        locomotionTransitions: [],
       };
     }
 
@@ -664,6 +693,20 @@ export class SimulationCoordinator {
         appliedEffects: [],
         rejectedEffects: [],
       };
+    }
+
+    for (const effect of effects) {
+      if (effect.type !== 'move_entity_to_waypoint') {
+        continue;
+      }
+      const before = this.state.entities[effect.entityId];
+      if (
+        before !== undefined &&
+        before.cognitivePhase === 'moving' &&
+        before.activePath.length > 0
+      ) {
+        this.pendingLocomotionInterrupts.add(effect.entityId);
+      }
     }
 
     const result = applyWorldEffects(this.state, effects);

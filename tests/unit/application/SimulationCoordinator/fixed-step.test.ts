@@ -30,6 +30,58 @@ const walkAlphaPath = [
 ] as const;
 
 describe('SimulationCoordinator fixed-step tick', () => {
+  it('records locomotion_transition telemetry on terminal arrival', () => {
+    const telemetry = new InMemorySessionTelemetry('locomotion_arrived', createClock());
+    const subject = new SimulationCoordinator({
+      epochId: 'epoch_sim_test',
+      registry: makeRegistry(),
+      telemetry,
+      saveRepository: new InMemorySaveSlotRepository(),
+      clock: createClock(),
+    });
+    subject.dispatchEffects(walkAlphaPath);
+    for (let frame = 0; frame < 70; frame += 1) {
+      subject.stepFrame(1 / 60);
+    }
+    const arrived = telemetry.query({ category: 'kinematics', action: 'locomotion_transition' });
+    expect(arrived).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          inputs: expect.objectContaining({ outcome: 'Arrived' }),
+        }),
+      ]),
+    );
+  });
+
+  it('records locomotion_transition telemetry when a move replans an active path', () => {
+    const telemetry = new InMemorySessionTelemetry('locomotion_interrupt', createClock());
+    const subject = new SimulationCoordinator({
+      epochId: 'epoch_sim_test',
+      registry: makeRegistry(),
+      telemetry,
+      saveRepository: new InMemorySaveSlotRepository(),
+      clock: createClock(),
+    });
+    subject.dispatchEffects(walkAlphaPath);
+    subject.stepFrame(1 / 60);
+    subject.dispatchEffects([
+      {
+        type: 'move_entity_to_waypoint',
+        entityId: 'char_alpha',
+        path: [{ waypointId: 'wp_a3', spaceId: 'space_alpha', position: [0, 0, 2.8] }],
+      },
+    ]);
+    subject.stepFrame(1 / 60);
+    const records = telemetry.query({ category: 'kinematics', action: 'locomotion_transition' });
+    expect(records).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          inputs: expect.objectContaining({ outcome: 'Interrupted' }),
+        }),
+      ]),
+    );
+  });
+
   it('rejects non-finite frame dt', () => {
     const subject = coordinator();
     expect(() => subject.tick(Number.NaN)).toThrow(RangeError);

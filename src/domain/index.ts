@@ -158,6 +158,9 @@ export {
 export {
   type CognitivePhaseTransitionEvent,
   type KinematicsStepResult,
+  type LocomotionOutcome,
+  type LocomotionTransitionEvent,
+  type StepKinematicsOptions,
   stepKinematics,
   type WaypointArrivalEvent,
 } from './simulation/KinematicsEngine.js';
