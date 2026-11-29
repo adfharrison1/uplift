@@ -186,9 +186,11 @@ before archiving. You can archive this change with `$openspec-archive-change (Co
 What would you like to do?
 ```
 
+**Uplift task boundary (overrides generic loop):** For each checkbox task, run implement → verify → defects reconcile → **two task reviews** → adjudicate → **pause for owner approval** → **one commit** (task commit message) → mark `[x]` → then stop or announce the next task only. User phrases such as “continue”, “move on”, or “go ahead” after a pause mean **approve the pending commit**, not “implement and commit the rest of the list.” Do **not** start task N+1 before task N’s approved commit. See [.cursor/rules/openspec-apply-task-gates.mdc](../../../.cursor/rules/openspec-apply-task-gates.mdc).
+
 **Guardrails**
 
-- Keep going through tasks until done or blocked
+- Keep going through tasks until done or blocked **only at the planning/implementation loop**; **never** use this to chain commits or skip the Uplift task boundary above
 - Always read context files before starting (from the apply instructions output)
 - If task is ambiguous, pause and ask before implementing
 - If implementation reveals issues, pause and suggest artifact updates

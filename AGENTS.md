@@ -18,6 +18,8 @@ Architecture checks validate documentation references, budgets, roadmap and defe
 
 `npm run verify:serial` keeps sequential checks; `npm run test:arch` and `npm run test:unit` remain callable separately. Commits run lint-staged only—run `npm run verify` before commit. The hook does not stage unrelated files. The owner approves each task before commit. Never push without an explicit request.
 
+**OpenSpec apply:** One `tasks.md` task per cycle—two task reviews, pause, owner-approved commit, then `[x]`. “Continue” does not mean batch tasks or commits. See [.cursor/rules/openspec-apply-task-gates.mdc](.cursor/rules/openspec-apply-task-gates.mdc) and [openspec-apply-change](.agents/skills/openspec-apply-change/SKILL.md).
+
 Read dependency versions and scripts from [package.json](package.json), the Node pin from [.nvmrc](.nvmrc), compiler settings from [tsconfig.json](tsconfig.json), and verification behavior from [scripts/verify.mjs](scripts/verify.mjs). Do not duplicate version or CVE tables.
 
 ## Local project status

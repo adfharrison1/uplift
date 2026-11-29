@@ -1,0 +1,41 @@
+---
+description: OpenSpec apply — one task, reviews, owner approval before each commit (Uplift)
+alwaysApply: true
+---
+
+# OpenSpec apply — task boundary (Uplift)
+
+When implementing an OpenSpec change under Uplift delivery gates (`openspec-apply-change`, `/opsx-apply`, uplift-review-gates), **generic “keep implementing until done” does not authorize extra commits.**
+
+## One active task
+
+- At most **one** `tasks.md` checkbox task in **implement → verify → review → pause** at a time.
+- Do **not** start task **N+1** until task **N** is committed with **explicit owner approval** for that commit message.
+- Do **not** batch multiple tasks into one commit unless the owner explicitly requests a batch in that turn.
+
+## User phrases (do not over-read)
+
+| Owner said | Meaning |
+| ---------- | ------- |
+| “continue”, “move on”, “yes”, “go ahead” after a **pause-for-approval** | Usually: approve **the pending task commit only**, then stop again. |
+| “do tasks 3–5” or “keep going through the list” | Batch only when task numbers or an explicit multi-task scope are named. |
+| Silence after implementation | **Stop.** Do not commit. |
+
+When in doubt: **pause** and ask whether to commit the current task only, or to begin the next task without committing yet.
+
+## Required sequence per task (no shortcuts)
+
+1. Implement **only** the active task scope.
+2. `npm run verify` and `npm run defects -- reconcile --check` (when the task lists them).
+3. **Two** independent task reviews ([subagent-reviewer-models.md](.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md)).
+4. Adjudicate findings; present proposed Conventional Commit message and evidence.
+5. **Stop.** Wait for owner approval.
+6. **After approval only:** `git commit` (one task), mark `[x]` in `tasks.md`, refresh apply progress.
+7. Announce next task; **do not** implement it until the owner agrees to start (default after a single-task approval: wait).
+
+## Forbidden
+
+- Committing task **N+1** work in the same turn as task **N** approval (unless owner explicitly approved a batch).
+- Marking `[x]` before the approved commit exists.
+- Skipping either task review slot.
+- Interpreting momentum (“great, next”) as skipping the approval pause between tasks.
