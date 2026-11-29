@@ -8,6 +8,7 @@
  */
 import { defineStateSlice } from '../core/StateSliceRegistry.js';
 import type { DiscoveryLayer } from '../registries/EpochBlueprints.js';
+import { phaseRemainingForTarget, withCognitivePhase } from './cognitivePhaseTransitions.js';
 import {
   type EntitySimulationState,
   type PendingStimulus,
@@ -114,15 +115,14 @@ function applySingleWorldEffect(
       if (entity === undefined) {
         return rejectEffect('unknown_entity');
       }
-      const updatedEntity: EntitySimulationState = {
-        ...entity,
+      const toPhase = entity.cognitivePhase === 'deliberating' ? 'deliberating' : 'moving';
+      const updatedEntity = withCognitivePhase(entity, toPhase, {
         activePath: effect.path.map((wp) => ({
           waypointId: wp.waypointId,
           spaceId: wp.spaceId,
           position: [wp.position[0], wp.position[1], wp.position[2]],
         })),
-        cognitivePhase: entity.cognitivePhase === 'deliberating' ? 'deliberating' : 'moving',
-      };
+      });
       return appliedState({
         ...state,
         entities: {
@@ -144,19 +144,24 @@ function applySingleWorldEffect(
       const scaledDuration = isTimedPhase
         ? effect.durationSeconds * state.pacingConfig.deliberationScale
         : 0;
-      const updatedEntity: EntitySimulationState = {
-        ...entity,
-        cognitivePhase: effect.phase,
-        phaseRemainingSeconds: scaledDuration,
-        ...(effect.behaviorId !== undefined ? { activeBehaviorId: effect.behaviorId } : {}),
-        ...(effect.dwellSeconds !== undefined ? { pendingDwellSeconds: effect.dwellSeconds } : {}),
-        ...(effect.cooldownSeconds !== undefined
-          ? { pendingCooldownSeconds: effect.cooldownSeconds }
-          : {}),
+      const toPhase = effect.phase;
+      const isTimedBehaviorPhase =
+        toPhase === 'deliberating' || toPhase === 'performing_dwell' || toPhase === 'cooldown';
+      const updatedEntity = withCognitivePhase(entity, toPhase, {
+        phaseRemainingSeconds: phaseRemainingForTarget(toPhase, scaledDuration),
         ...(effect.requiresExternalTrigger !== undefined
           ? { requiresExternalTrigger: effect.requiresExternalTrigger }
           : {}),
-      };
+        ...(isTimedBehaviorPhase && effect.behaviorId !== undefined
+          ? { activeBehaviorId: effect.behaviorId }
+          : {}),
+        ...(isTimedBehaviorPhase && effect.dwellSeconds !== undefined
+          ? { pendingDwellSeconds: effect.dwellSeconds }
+          : {}),
+        ...(isTimedBehaviorPhase && effect.cooldownSeconds !== undefined
+          ? { pendingCooldownSeconds: effect.cooldownSeconds }
+          : {}),
+      });
       return appliedState({
         ...state,
         entities: {

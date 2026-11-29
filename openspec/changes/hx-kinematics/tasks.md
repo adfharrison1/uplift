@@ -12,7 +12,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 3. Phase helper and schema prune
 
-- [ ] 3.1 Extract shared cognitive phase transition helper and remove stale `EntitySimulationState` fields blocked by **S3-10**, with save-codec round-trip tests. **Verify:** `npx vitest run tests/unit/domain`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `refactor(domain): unify cognitive phase transitions`
+- [x] 3.1 Extract shared cognitive phase transition helper and remove stale `EntitySimulationState` fields blocked by **S3-10**, with save-codec round-trip tests. **Verify:** `npx vitest run tests/unit/domain`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `refactor(domain): unify cognitive phase transitions`
 
 ## 4. Locomotion transition events
 

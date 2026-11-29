@@ -11,6 +11,11 @@
  * entities also take a same-space XZ separation slide from start-of-step positions.
  */
 import type { SpaceKind } from '../registries/EpochBlueprints.js';
+import {
+  type CognitivePhaseTransitionEvent,
+  recordCognitivePhaseTransition,
+  withCognitivePhase,
+} from './cognitivePhaseTransitions.js';
 import type { CognitivePhase, EntitySimulationState, WorldState } from './WorldState.js';
 import {
   type EmbodiedHashBody,
@@ -33,11 +38,7 @@ export interface WaypointArrivalEvent {
   readonly terminalArrival: boolean;
 }
 
-export interface CognitivePhaseTransitionEvent {
-  readonly entityId: string;
-  readonly fromPhase: CognitivePhase;
-  readonly toPhase: CognitivePhase;
-}
+export type { CognitivePhaseTransitionEvent } from './cognitivePhaseTransitions.js';
 
 export interface KinematicsStepResult {
   readonly state: WorldState;
@@ -147,32 +148,23 @@ function advanceTimedCognitivePhases(
 
     if (phase === 'deliberating') {
       if (current.activePath.length > 0) {
-        transitions.push({
-          entityId: current.entityId,
-          fromPhase: 'deliberating',
-          toPhase: 'moving',
-        });
+        recordCognitivePhaseTransition(transitions, current.entityId, 'deliberating', 'moving');
         return {
-          entity: {
-            ...current,
-            cognitivePhase: 'moving',
-            phaseRemainingSeconds: 0,
-          },
+          entity: withCognitivePhase(current, 'moving', { phaseRemainingSeconds: 0 }),
           leftoverDt: remainingDt,
         };
       }
 
       const dwellDuration = current.pendingDwellSeconds * deliberationScale;
-      transitions.push({
-        entityId: current.entityId,
-        fromPhase: 'deliberating',
-        toPhase: 'performing_dwell',
-      });
-      current = {
-        ...current,
-        cognitivePhase: 'performing_dwell',
+      recordCognitivePhaseTransition(
+        transitions,
+        current.entityId,
+        'deliberating',
+        'performing_dwell',
+      );
+      current = withCognitivePhase(current, 'performing_dwell', {
         phaseRemainingSeconds: dwellDuration,
-      };
+      });
       if (dwellDuration > 0 && remainingDt <= TIME_EPSILON_SECONDS) {
         return { entity: current, leftoverDt: 0 };
       }
@@ -181,16 +173,10 @@ function advanceTimedCognitivePhases(
 
     if (phase === 'performing_dwell') {
       const cooldownDuration = current.pendingCooldownSeconds * deliberationScale;
-      transitions.push({
-        entityId: current.entityId,
-        fromPhase: 'performing_dwell',
-        toPhase: 'cooldown',
-      });
-      current = {
-        ...current,
-        cognitivePhase: 'cooldown',
+      recordCognitivePhaseTransition(transitions, current.entityId, 'performing_dwell', 'cooldown');
+      current = withCognitivePhase(current, 'cooldown', {
         phaseRemainingSeconds: cooldownDuration,
-      };
+      });
       if (cooldownDuration > 0 && remainingDt <= TIME_EPSILON_SECONDS) {
         return { entity: current, leftoverDt: 0 };
       }
@@ -201,17 +187,9 @@ function advanceTimedCognitivePhases(
     const terminalPhase: CognitivePhase = current.requiresExternalTrigger
       ? 'awaiting_trigger'
       : 'idle';
-    transitions.push({
-      entityId: current.entityId,
-      fromPhase: 'cooldown',
-      toPhase: terminalPhase,
-    });
+    recordCognitivePhaseTransition(transitions, current.entityId, 'cooldown', terminalPhase);
     return {
-      entity: {
-        ...current,
-        cognitivePhase: terminalPhase,
-        phaseRemainingSeconds: 0,
-      },
+      entity: withCognitivePhase(current, terminalPhase),
       leftoverDt: 0,
     };
   }
@@ -226,18 +204,17 @@ function enterPerformingDwell(
   transitions: CognitivePhaseTransitionEvent[],
 ): PhaseStepOutcome {
   const dwellDuration = entity.pendingDwellSeconds * deliberationScale;
-  transitions.push({
-    entityId: entity.entityId,
-    fromPhase: entity.cognitivePhase,
-    toPhase: 'performing_dwell',
-  });
+  recordCognitivePhaseTransition(
+    transitions,
+    entity.entityId,
+    entity.cognitivePhase,
+    'performing_dwell',
+  );
   return {
-    entity: {
-      ...entity,
-      cognitivePhase: 'performing_dwell',
+    entity: withCognitivePhase(entity, 'performing_dwell', {
       phaseRemainingSeconds: dwellDuration,
       activePath: [],
-    },
+    }),
     leftoverDt,
   };
 }

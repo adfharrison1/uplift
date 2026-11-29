@@ -199,6 +199,77 @@ describe('applyWorldEffects', () => {
     expect(result.state.pressureStocks.subsistence_pressure).toBeCloseTo(0.1);
   });
 
+  it('keeps deliberating phase and timers when move arrives during deliberation', () => {
+    const entity = makeWorldEntity('npc_alpha', {
+      cognitivePhase: 'deliberating',
+      phaseRemainingSeconds: 8,
+      activeBehaviorId: 'behavior_keep',
+      pendingDwellSeconds: 10,
+      activePath: [],
+    });
+    const { state } = applyWorldEffects(makeWorldState({ entities: { npc_alpha: entity } }), [
+      {
+        type: 'move_entity_to_waypoint',
+        entityId: 'npc_alpha',
+        path: [{ waypointId: 'wp_near', spaceId: 'space_alpha', position: [1, 0, 0] }],
+      },
+    ]);
+    const moved = state.entities['npc_alpha'];
+    expect(moved?.cognitivePhase).toBe('deliberating');
+    expect(moved?.phaseRemainingSeconds).toBe(8);
+    expect(moved?.activeBehaviorId).toBe('behavior_keep');
+    expect(moved?.activePath).toHaveLength(1);
+  });
+
+  it('clears stale cognitive binding when forcing move from performing_dwell', () => {
+    const entity = makeWorldEntity('npc_alpha', {
+      cognitivePhase: 'performing_dwell',
+      phaseRemainingSeconds: 10,
+      activeBehaviorId: 'behavior_stale',
+      pendingDwellSeconds: 10,
+      activePath: [],
+    });
+    const { state } = applyWorldEffects(makeWorldState({ entities: { npc_alpha: entity } }), [
+      {
+        type: 'move_entity_to_waypoint',
+        entityId: 'npc_alpha',
+        path: [{ waypointId: 'wp_near', spaceId: 'space_alpha', position: [1, 0, 0] }],
+      },
+    ]);
+    const moved = state.entities['npc_alpha'];
+    expect(moved?.cognitivePhase).toBe('moving');
+    expect(moved?.phaseRemainingSeconds).toBe(0);
+    expect(moved?.activeBehaviorId).toBeUndefined();
+    expect(moved?.pendingDwellSeconds).toBe(10);
+  });
+
+  it('clears binding fields when set_cognitive_phase targets idle', () => {
+    const entity = makeWorldEntity('npc_alpha', {
+      cognitivePhase: 'cooldown',
+      phaseRemainingSeconds: 2,
+      activeBehaviorId: 'behavior_done',
+      pendingDwellSeconds: 5,
+      pendingCooldownSeconds: 2,
+    });
+    const { state } = applyWorldEffects(makeWorldState({ entities: { npc_alpha: entity } }), [
+      {
+        type: 'set_cognitive_phase',
+        entityId: 'npc_alpha',
+        phase: 'idle',
+        durationSeconds: 0,
+        behaviorId: 'ignored_on_idle',
+        dwellSeconds: 99,
+        cooldownSeconds: 99,
+      },
+    ]);
+    const idle = state.entities['npc_alpha'];
+    expect(idle?.cognitivePhase).toBe('idle');
+    expect(idle?.phaseRemainingSeconds).toBe(0);
+    expect(idle?.activeBehaviorId).toBeUndefined();
+    expect(idle?.pendingDwellSeconds).toBe(0);
+    expect(idle?.pendingCooldownSeconds).toBe(0);
+  });
+
   it('applies a prefix and rejects unknown ids without aborting the batch', () => {
     const state = makeWorldState();
     const result = applyWorldEffects(state, [

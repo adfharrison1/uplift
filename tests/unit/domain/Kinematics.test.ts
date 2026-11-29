@@ -259,7 +259,12 @@ describe('stepKinematics and applyWorldEffects', () => {
     expect(fastDelib.entities['npc_alpha']?.phaseRemainingSeconds).toBe(0);
 
     const fastStep = stepKinematics(fastDelib, 0.016);
-    expect(fastStep.state.entities['npc_alpha']?.cognitivePhase).toBe('idle');
+    const fastIdle = fastStep.state.entities['npc_alpha'];
+    expect(fastIdle?.cognitivePhase).toBe('idle');
+    expect(fastIdle?.phaseRemainingSeconds).toBe(0);
+    expect(fastIdle?.pendingDwellSeconds).toBe(0);
+    expect(fastIdle?.pendingCooldownSeconds).toBe(0);
+    expect(fastIdle?.activeBehaviorId).toBeUndefined();
     expect(fastStep.cognitiveTransitions.map((t) => t.toPhase)).toEqual([
       'performing_dwell',
       'cooldown',

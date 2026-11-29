@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as domain from '../../../src/domain/index.js';
+import { applyWorldEffects } from '../../../src/domain/simulation/WorldEffectReducer.js';
 import type { WorldState } from '../../../src/domain/simulation/WorldState.js';
 import { makeWorldEntity, makeWorldState } from '../../support/makeWorldState.js';
 
@@ -363,6 +364,27 @@ describe('WorldStateCodec', () => {
         },
       }),
     ).toThrow(/orbitalPass|availableDelta/);
+  });
+
+  it('round-trips idle entities after cognitive phase binding is cleared', () => {
+    const stale = makeWorldEntity('npc_alpha', {
+      cognitivePhase: 'performing_dwell',
+      phaseRemainingSeconds: 10,
+      activeBehaviorId: 'behavior_old',
+      pendingDwellSeconds: 10,
+      pendingCooldownSeconds: 5,
+    });
+    const { state } = applyWorldEffects(makeWorldState({ entities: { npc_alpha: stale } }), [
+      { type: 'set_cognitive_phase', entityId: 'npc_alpha', phase: 'idle', durationSeconds: 0 },
+    ]);
+    const snapshot = encode(state);
+    const roundTrip = decode(snapshot, state.epochId, state.worldTick);
+    const encodedEntity = record(record(roundTrip['entities'])['npc_alpha']);
+    expect(encodedEntity['cognitivePhase']).toBe('idle');
+    expect(encodedEntity['phaseRemainingSeconds']).toBe(0);
+    expect(encodedEntity['pendingDwellSeconds']).toBe(0);
+    expect(encodedEntity['pendingCooldownSeconds']).toBe(0);
+    expect(encodedEntity['activeBehaviorId']).toBeUndefined();
   });
 
   it('exposes the future entity-ID token validator without yet applying it to snapshots', () => {
