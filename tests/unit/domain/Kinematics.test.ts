@@ -139,6 +139,8 @@ describe('stepKinematics and applyWorldEffects', () => {
         residualDtSeconds: 0.25,
       },
     ]);
+    expect(zeroSpeed.state.entities['npc_alpha']?.cognitivePhase).toBe('idle');
+    expect(zeroSpeed.state.entities['npc_alpha']?.activePath).toEqual([]);
   });
 
   it('carries leftover intra-frame time accurately across deliberating -> moving -> performing_dwell transitions', () => {

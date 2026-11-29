@@ -175,6 +175,7 @@ function doorCoordinator(options: {
   readonly separationWeight?: number;
   readonly witness?: boolean;
   readonly telemetry?: InMemorySessionTelemetry;
+  readonly walkSpeedMetersPerSec?: number;
 }): SimulationCoordinator {
   const registry = new EpochModuleRegistry();
   registry.registerPack({
@@ -230,7 +231,7 @@ function doorCoordinator(options: {
         tier: 'role_routine',
         startingSpaceId: 'space_yard',
         startingWaypointId: options.startWaypointId,
-        walkSpeedMetersPerSec: 1.4,
+        walkSpeedMetersPerSec: options.walkSpeedMetersPerSec ?? 1.4,
         yawSpeedRadiansPerSec: 6,
         listenerThreshold: 0.2,
         drives: { duty: 0.4 },
@@ -479,6 +480,17 @@ describe('waypoint requests and portal truncation', () => {
     expect(doorStep.state.entities['char_walker']?.position).toEqual([4, 0, 0]);
     expect(doorStep.state.entities['char_walker']?.activePath).toEqual([]);
     expect(doorStep.state.entities['char_walker']?.cognitivePhase).toBe('idle');
+  });
+
+  it('returns zero_speed without mutating state or dispatching a path', () => {
+    const coordinator = doorCoordinator({
+      portalState: 'open',
+      startWaypointId: 'wp_lane',
+      walkSpeedMetersPerSec: 0,
+    });
+    const entityBefore = coordinator.getWorldState().entities['char_walker'];
+    expect(coordinator.requestWaypointMove('char_walker', 'wp_inside')).toBe('zero_speed');
+    expect(coordinator.getWorldState().entities['char_walker']).toEqual(entityBefore);
   });
 
   it('records blocked locomotion telemetry when a barred portal truncates the path empty', () => {

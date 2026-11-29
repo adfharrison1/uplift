@@ -503,9 +503,10 @@ function advanceEntityPath(
       if (!pathOutcomeEmitted) {
         recordLocomotionTransition(ctx, entity, 'Blocked', integration.remainingDt);
       }
-      steerYawTowardSegment(integration, dx, dz, integration.remainingDt);
-      integration.remainingDt = 0;
-      break;
+      return {
+        entity: withCognitivePhase({ ...entity, activePath: [] }, 'idle'),
+        leftoverDt: 0,
+      };
     }
 
     const timeToArrive = dist / integration.speed;

@@ -199,6 +199,22 @@ describe('applyWorldEffects', () => {
     expect(result.state.pressureStocks.subsistence_pressure).toBeCloseTo(0.1);
   });
 
+  it('rejects move_entity_to_waypoint when walk speed is zero', () => {
+    const entity = makeWorldEntity('npc_alpha', { walkSpeedMetersPerSec: 0 });
+    const state = makeWorldState({ entities: { npc_alpha: entity } });
+    const result = applyWorldEffects(state, [
+      {
+        type: 'move_entity_to_waypoint',
+        entityId: 'npc_alpha',
+        path: [{ waypointId: 'wp_near', spaceId: 'space_alpha', position: [1, 0, 0] }],
+      },
+    ]);
+    expect(result.appliedEffects).toHaveLength(0);
+    expect(result.rejectedEffects[0]?.reasonCode).toBe('zero_speed_locomotion');
+    expect(result.state.entities['npc_alpha']?.activePath).toEqual([]);
+    expect(result.state.entities['npc_alpha']?.cognitivePhase).toBe('idle');
+  });
+
   it('keeps deliberating phase and timers when move arrives during deliberation', () => {
     const entity = makeWorldEntity('npc_alpha', {
       cognitivePhase: 'deliberating',

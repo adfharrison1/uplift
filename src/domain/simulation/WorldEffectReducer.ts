@@ -40,6 +40,7 @@ export const WORLD_EFFECT_REJECTION_REASON_CODES = [
   'invalid_effect',
   'orbital_phase_invalid',
   'orbital_delta_insufficient',
+  'zero_speed_locomotion',
 ] as const;
 
 export type WorldEffectRejectionReasonCode = (typeof WORLD_EFFECT_REJECTION_REASON_CODES)[number];
@@ -114,6 +115,9 @@ function applySingleWorldEffect(
       const entity = state.entities[effect.entityId];
       if (entity === undefined) {
         return rejectEffect('unknown_entity');
+      }
+      if (!(entity.walkSpeedMetersPerSec > 0)) {
+        return rejectEffect('zero_speed_locomotion');
       }
       const toPhase = entity.cognitivePhase === 'deliberating' ? 'deliberating' : 'moving';
       const updatedEntity = withCognitivePhase(entity, toPhase, {

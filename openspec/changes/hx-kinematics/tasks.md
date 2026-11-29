@@ -28,7 +28,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 7. Zero-speed rejection
 
-- [ ] 7.1 Reject zero-speed moves at dispatch and kinematics guard (**S3-15**) without stalling mid-path. **Verify:** `npx vitest run tests/unit/domain/Kinematics.test.ts tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `fix(domain): reject zero-speed waypoint moves`
+- [x] 7.1 Reject zero-speed moves at dispatch and kinematics guard (**S3-15**) without stalling mid-path. **Verify:** `npx vitest run tests/unit/domain/Kinematics.test.ts tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `fix(domain): reject zero-speed waypoint moves`
 
 ## 8. Hop metres and portal space
 

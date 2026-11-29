@@ -130,7 +130,13 @@ export interface ConsumedStimulusRecord {
 }
 
 export type WaypointMoveRequestStatus =
-  'path' | 'already_there' | 'blocked' | 'unknown_waypoint' | 'unknown_entity' | 'paused';
+  | 'path'
+  | 'already_there'
+  | 'blocked'
+  | 'unknown_waypoint'
+  | 'unknown_entity'
+  | 'paused'
+  | 'zero_speed';
 
 export type PortalStateRequestStatus = 'updated' | 'unknown_prop' | 'paused';
 
@@ -641,6 +647,9 @@ export class SimulationCoordinator {
     const entity = this.state.entities[entityId];
     if (entity === undefined) {
       return 'unknown_entity';
+    }
+    if (!(entity.walkSpeedMetersPerSec > 0)) {
+      return 'zero_speed';
     }
     const anchorWaypointId = resolveWaypointReplanAnchor(
       this.spaces,
