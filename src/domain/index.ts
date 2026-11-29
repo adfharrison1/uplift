@@ -58,6 +58,13 @@ export {
   type SerializedWorldStateSnapshot,
 } from './persistence/WorldStateCodec.js';
 export {
+  hashWorldState,
+  type HashWorldStateOptions,
+  WORLD_STATE_HASH_QUANTIZE_EPSILON,
+  WORLD_STATE_HASH_SURFACE,
+  worldStateHashPayload,
+} from './persistence/hashWorldState.js';
+export {
   type AcousticBias,
   AcousticBiasSchema,
   type AcousticClass,
