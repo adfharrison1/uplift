@@ -1,0 +1,45 @@
+# Finding inventory
+
+Bootstrap G5 record for the proposal audits (see [proposal-reviews.md](proposal-reviews.md)). Every finding is a process or document finding against planning artifacts; no code exists yet, so none is a runtime defect and none enters the defect ledger. "Accepted" means the artifacts were revised; the fix reference is the artifact section. Duplicates across auditors share one disposition.
+
+Bootstrap inventory checked at the proposal checkpoint. `npm run defects -- reconcile --check` is not applicable until code tasks begin.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| A1-01, A3-01 | major | Per-graph `Set` releases once per entry, while acquires count every call, so shared entries leak. | accepted | D5 leases (one reference per entry per lease, idempotent release); spec "Repeated use in one graph is released fully". |
+| A1-02, A2-05, A3-14 | major | A build that throws leaks acquired refs, and the page retries it every frame. | accepted | D4 validate-first, D5 lease rollback, D8 build-failure latch; specs "A throwing build leaves the cache unchanged" and "A failing stage build is not retried every frame". |
+| A1-03 | major | `compileAsync` never rejects; failures throw synchronously, and timeout plus late settlement could sweep twice. | accepted | D8 sync-throw guard, token invalidated on timeout, one report per swap; specs "A failed warm-up still draws" and "A late settlement after a timeout is ignored". |
+| A1-04, A3-05 | major | Input and raycasts during the hold act on an undrawn graph; the 1000 ms hold allows blind walking and outlasts the 0.4 s hop lockout. | accepted | Hold cut to 400 ms; raycasts gated on `canDraw()`; frames still applied; roadmap note that 05d steer reads `canDraw()`; spec "Pointer raycasts do nothing while holding". |
+| A1-05, A2-08, A3-03 | major | Plain-object lookup accepts `constructor` as a valid shape. | accepted | D1 `Object.hasOwn` and null-prototype library; spec "An inherited property name is a miss". |
+| A1-06, A2-04 | major | The legacy `disposeSceneGraph(root)` destroys shared resources, and task 5 ships with `browserMain` still on it. | accepted | D5 `WeakMap` root-to-lease link makes the legacy call release, not destroy; spec "The legacy root dispose path does not destroy shared resources". |
+| A1-07 | minor | Lazily built bodies miss the current desaturation. | accepted | D6 colour at acquire; spec "A body that first appears while desaturated matches the stage". |
+| A1-08, A2-10, A3-08 | minor/major | The descendant highlight walk changes today's nearest-id rule; cone, stale ids and variant lifetime are unspecified. | accepted | D6 nearest-id rule, non-toon skip, stale-id no-op, variant entries; new highlight requirement and scenarios. |
+| A1-09, A3-02 | minor/major | The material key ignores the theme; fixed-precision geometry keys can merge shapes. | accepted | D5 theme id in material key, exact `String(n)` dimensions; spec "A different theme does not reuse materials". |
+| A1-10 | minor | The hitch rationale is overstated and unmeasured; light counts split programs; boot is not warmed. | accepted | Proposal Why reworded; task 1 baseline; D9 acceptance bar; boot warmed (spec "The boot stage is warmed too"). |
+| A1-11, A2-10 | minor | The kept build scenario contradicts lazy bodies; tests that break are not listed. | accepted | Scenario now applies a frame; tasks 2, 4 and 6 list the files. |
+| A1-12, A3-20 | nit | Offsets are unbounded; scale versus dimensions is unstated; tessellation is not shared. | accepted | Offset `[-200, 200]`, pre-scale wording, `SHAPE_RADIAL_SEGMENTS` and `SHAPE_ICOSAHEDRON_DETAIL` (new requirement). Minimum dimension: rejected, positive finite suffices. |
+| A1-13 | nit | The stripped-text arch scan misses strings, and a two-id denylist is brittle. | accepted | Raw-text scan for every `STARTER_HOLD_SHAPES` key. |
+| A2-01 | blocker | Task 2 breaks typecheck (optional surface) and exceeds the file cap. | accepted | Task 2 re-scoped with an interim `?? 'wood'` in the builder; content barrel moved to task 3. |
+| A2-02 | major | Task 2's fixture list and Verify are incomplete; `makeStageBlueprint` has no props; `stageFor` hard-codes `wood`. | accepted | Task 2 names the files and drops the hard-coded surface. |
+| A2-03 | major | Task 1 needs the private token schema. | accepted | Task 1 exports `IdentifierTokenSchema` (3 files). |
+| A2-06 | major | The draw gate and tick-while-holding cannot be tested headless. | accepted | D8 `stepCampaignFrame` seam tested with fakes. |
+| A2-07 | minor | Timeout, late settle, build throw, first boot, hold-time apply and status ownership have no scenarios. | accepted | Scenarios added to "Room change warms before drawing". |
+| A2-09 | minor | The startup check's observable is unclear; interfaces README is missing from task 3. | accepted | D3 records the console exception as the accepted observable; task 3 updates the README. |
+| A2-11 | minor | God-ray resources are outside the cache. | accepted | D5 routes god-rays; spec "God-ray resources are cached and released". |
+| A2-12 | minor | D5's rejection rationale contradicts D8's deferred sweep. | accepted | D5 alternatives reworded. |
+| A2-13, A3-21 | minor/nit | The roadmap row omits the renderer spec; the Session bullet would go stale; integrity procedure skipped. | accepted | D10 and task 7 roadmap and DESIGN_NOTES edits; integrity lenses folded into task reviews. |
+| A2-14 | minor | Some scenarios have no named test; the inventory file is missing. | accepted | Task test lists expanded; this file created. The full G6 matrix is task 8. |
+| A2-15 | nit | Task 7 sits at the cap and carries manual risk. | accepted | Noted; two source files plus docs. |
+| A3-04 | major | The library is never schema-checked at launch. | accepted | D2 content parse plus D3 constructor parse; spec "An invalid library rejects the launch". |
+| A3-06 | major | Light-count program variants and neighbour pre-warm are not addressed. | accepted (partial) | Round-trip `renderer.info.programs` evidence and revisit trigger added. Neighbour pre-warm deferred: the proving rooms share one program. |
+| A3-07 | minor | No pass criterion for the hitch fix. | accepted | D9 acceptance: no new program on the return leg; longest frame no worse than baseline. |
+| A3-09 | minor | Detached bodies stay indexed. | accepted | D7 removes and restores index entries; spec "A departing body is detached". |
+| A3-10 | major | Descriptor dimensions are not the drawn extents for radial and icosahedron shapes. | accepted (partial) | The contract owns tessellation so extents are derivable. The extent helper is deferred to 05d, its only consumer (roadmap note). |
+| A3-11 | major | One shape per kitbash id is a structural dead end; no variants. | accepted (owner decision, parts only); variants deferred | Owner chose multi-part entries now: `ShapeEntrySchema` `{ surface, parts }` with 1–16 parts (D1, D4; shape-descriptor "Shape entries hold one or more parts"; renderer "A multi-part prop draws one mesh per part"). State variants stay deferred to 05e, addable as an explicit entry field. |
+| A3-12 | minor | No `blocksMovement` flag. | deferred | 05d owns blocking rules; additive later. Revisit in `05d-locomotion-footprint`. |
+| A3-13 | minor | Surface semantics are muddled for footsteps. | accepted | Proposal Why says footsteps read the floor surface and prop surface serves doors and bumps. |
+| A3-15 | minor | Warm-up status sits in fragile, non-live `data-play-status`. | accepted | Dedicated `data-stage-status` live region; spec "Stage status is a dedicated live region". |
+| A3-16 | minor | A resize during the hold blanks the canvas. | accepted (documented) | Risks: bounded by the 400 ms hold. |
+| A3-17 | minor | The cyan highlight conflicts with the readability rule. | rejected for this change | Dev-lab only; the move off cyan is owned by the readability work (05d/05e). Recorded in design non-goals. |
+| A3-18 | nit | `userData` holds a Material reference. | accepted | D6 uses a `WeakMap<Mesh, Material>`. |
+| A3-19 | minor | Library lifetime across a multi-epoch swap is undefined. | accepted | D3: shapes, stages and theme are replaced together; ids are unique per launch. |
