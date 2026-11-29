@@ -73,6 +73,32 @@ describe('SimulationCoordinator fixed-step tick', () => {
     );
   });
 
+  it('clears fixed-step accumulator on loadFromSlot', () => {
+    const partialDt = FIXED_SIMULATION_STEP_SECONDS / 2;
+    const subject = coordinator();
+    subject.dispatchEffects(walkAlphaPath);
+    subject.tick(partialDt);
+    subject.saveToSlot('slot_acc');
+    subject.tick(1);
+    subject.loadFromSlot('slot_acc');
+    subject.tick(partialDt);
+    const afterLoad = subject.tick(partialDt);
+
+    const uninterrupted = coordinator();
+    uninterrupted.dispatchEffects(walkAlphaPath);
+    uninterrupted.tick(partialDt);
+    uninterrupted.tick(partialDt);
+    const expectedTail = uninterrupted.tick(partialDt);
+
+    expect(afterLoad.state.elapsedSimulationSeconds).toBeCloseTo(
+      uninterrupted.getWorldState().elapsedSimulationSeconds,
+      10,
+    );
+    expect(afterLoad.state.entities['char_alpha']?.position).toEqual(
+      expectedTail.state.entities['char_alpha']?.position,
+    );
+  });
+
   it('runs cognitive pulse once after kinematic substeps', () => {
     const subject = coordinator();
     subject.dispatchEffects([

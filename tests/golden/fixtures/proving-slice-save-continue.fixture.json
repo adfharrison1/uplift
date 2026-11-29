@@ -1,0 +1,66 @@
+{
+  "fixtureId": "proving-slice-save-continue",
+  "digestSchemaVersion": 1,
+  "epochId": "epoch_sim_test",
+  "seed": 2026112912,
+  "pacingProfile": "fast_eval",
+  "checkpoints": [6],
+  "script": {
+    "version": 1,
+    "steps": [
+      {
+        "type": "dispatch",
+        "effects": [
+          {
+            "type": "move_entity_to_waypoint",
+            "entityId": "char_alpha",
+            "path": [
+              {
+                "waypointId": "wp_a2",
+                "spaceId": "space_alpha",
+                "position": [1.4, 0, 0]
+              }
+            ]
+          }
+        ]
+      },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "draw_rng" },
+      { "type": "save", "slotId": "golden_continue" },
+      { "type": "load", "slotId": "golden_continue" },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 }
+    ]
+  },
+  "referenceScript": {
+    "version": 1,
+    "steps": [
+      {
+        "type": "dispatch",
+        "effects": [
+          {
+            "type": "move_entity_to_waypoint",
+            "entityId": "char_alpha",
+            "path": [
+              {
+                "waypointId": "wp_a2",
+                "spaceId": "space_alpha",
+                "position": [1.4, 0, 0]
+              }
+            ]
+          }
+        ]
+      },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "draw_rng" },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 },
+      { "type": "tick", "dtSeconds": 0.016666666666666666 }
+    ]
+  }
+}

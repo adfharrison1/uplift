@@ -993,6 +993,7 @@ export class SimulationCoordinator {
     this.resolvedCharacters = nextResolution.characters;
     this.legacyClampNotes = nextClampNotes;
     this.state = nextState;
+    this.fixedStepAccumulatorSeconds = 0;
     this.recordLegacyClampWarnings(
       nextClampNotes,
       'load',

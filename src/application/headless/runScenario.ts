@@ -38,12 +38,17 @@ const ScenarioPauseStepSchema = z.strictObject({
   paused: z.boolean(),
 });
 
+const ScenarioDrawRngStepSchema = z.strictObject({
+  type: z.literal('draw_rng'),
+});
+
 export const ScenarioScriptStepSchema = z.discriminatedUnion('type', [
   ScenarioTickStepSchema,
   ScenarioDispatchStepSchema,
   ScenarioSaveStepSchema,
   ScenarioLoadStepSchema,
   ScenarioPauseStepSchema,
+  ScenarioDrawRngStepSchema,
 ]);
 
 export type ScenarioScriptStep = z.infer<typeof ScenarioScriptStepSchema>;
@@ -136,6 +141,9 @@ export function runScenario(config: RunScenarioConfig): RunScenarioResult {
         break;
       case 'pause':
         coordinator.setPaused(step.paused);
+        break;
+      case 'draw_rng':
+        coordinator.getRng().nextUint32();
         break;
       default: {
         const unreachable: never = step;

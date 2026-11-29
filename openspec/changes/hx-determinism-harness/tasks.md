@@ -20,7 +20,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 5. Save load and accumulator
 
-- [ ] 5.1 Reset `fixedStepAccumulatorSeconds` on `loadFromSlot`; add golden save/load continuation with RNG-inclusive checkpoint digests, including a script that dispatches past reload with an RNG-consuming effect, and coordinator unit coverage. **Verify:** `npx vitest run tests/golden tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `fix(application): reset fixed-step accumulator on load`
+- [x] 5.1 Reset `fixedStepAccumulatorSeconds` on `loadFromSlot`; add golden save/load continuation with RNG-inclusive checkpoint digests, including a script that dispatches past reload with an RNG-consuming effect, and coordinator unit coverage. **Verify:** `npx vitest run tests/golden tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `fix(application): reset fixed-step accumulator on load`
 
 ## 6. Slice round trip and phase order
 
