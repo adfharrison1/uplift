@@ -458,7 +458,10 @@ function advanceEntityPath(
     if (!pathOutcomeEmitted) {
       recordLocomotionTransition(ctx, entity, 'Blocked', dtSeconds);
     }
-    return enterPerformingDwell(entity, dtSeconds, ctx.deliberationScale, ctx.transitions);
+    return {
+      entity: withCognitivePhase(entity, 'idle'),
+      leftoverDt: 0,
+    };
   }
 
   const integration: EntityPathIntegrationState = {

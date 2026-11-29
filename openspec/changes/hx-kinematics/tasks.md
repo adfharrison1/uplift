@@ -24,7 +24,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 6. Truncation dwell
 
-- [ ] 6.1 When truncation clears a blocked portal hop, emit `Blocked` locomotion outcomes from `stepKinematics` and exit silent doorway dwell (**S3-11**); refresh golden portal fixture expectations if spec-backed. **Verify:** `npx vitest run tests/golden tests/unit/domain/Kinematics.test.ts tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `fix(domain): emit blocked outcome on portal truncation`
+- [x] 6.1 When truncation clears a blocked portal hop, emit `Blocked` locomotion outcomes from `stepKinematics` and exit silent doorway dwell (**S3-11**); refresh golden portal fixture expectations if spec-backed. **Verify:** `npx vitest run tests/golden tests/unit/domain/Kinematics.test.ts tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `fix(domain): emit blocked outcome on portal truncation`
 
 ## 7. Zero-speed rejection
 

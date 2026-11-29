@@ -174,6 +174,7 @@ function doorCoordinator(options: {
   readonly startWaypointId: 'wp_lane' | 'wp_door';
   readonly separationWeight?: number;
   readonly witness?: boolean;
+  readonly telemetry?: InMemorySessionTelemetry;
 }): SimulationCoordinator {
   const registry = new EpochModuleRegistry();
   registry.registerPack({
@@ -263,7 +264,7 @@ function doorCoordinator(options: {
   return new SimulationCoordinator({
     epochId: 'epoch_door',
     registry,
-    telemetry: new InMemorySessionTelemetry('session_door', createClock()),
+    telemetry: options.telemetry ?? new InMemorySessionTelemetry('session_door', createClock()),
     saveRepository: new InMemorySaveSlotRepository(),
     clock: createClock(),
     pacingConfig: FAST_EVAL_PACING_CONFIG,
@@ -477,6 +478,28 @@ describe('waypoint requests and portal truncation', () => {
     expect(doorStep.state.entities['char_walker']?.spaceId).toBe('space_yard');
     expect(doorStep.state.entities['char_walker']?.position).toEqual([4, 0, 0]);
     expect(doorStep.state.entities['char_walker']?.activePath).toEqual([]);
+    expect(doorStep.state.entities['char_walker']?.cognitivePhase).toBe('idle');
+  });
+
+  it('records blocked locomotion telemetry when a barred portal truncates the path empty', () => {
+    const telemetry = new InMemorySessionTelemetry('portal_path_blocked', createClock());
+    const atDoor = doorCoordinator({
+      portalState: 'open',
+      startWaypointId: 'wp_door',
+      telemetry,
+    });
+    atDoor.requestWaypointMove('char_walker', 'wp_inside');
+    atDoor.requestSetPortalState('prop_door', 'barred');
+    atDoor.stepFrame(10);
+    const blocked = telemetry.query({ category: 'kinematics', action: 'locomotion_transition' });
+    expect(blocked).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          inputs: expect.objectContaining({ outcome: 'Blocked' }),
+        }),
+      ]),
+    );
+    expect(atDoor.getWorldState().entities['char_walker']?.cognitivePhase).toBe('idle');
   });
 
   it('keeps an off-stage pair on its path when stepFrame supplies space kinds', () => {

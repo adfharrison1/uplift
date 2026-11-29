@@ -119,6 +119,8 @@ describe('stepKinematics and applyWorldEffects', () => {
         residualDtSeconds: 0.5,
       },
     ]);
+    expect(blocked.state.entities['npc_alpha']?.cognitivePhase).toBe('idle');
+    expect(blocked.state.entities['npc_alpha']?.phaseRemainingSeconds).toBe(0);
 
     const stalled = makeWorldState({
       entities: {
