@@ -75,6 +75,26 @@ export {
   WallSurfaceZoneSchema,
 } from './rendering/SceneVisualBlueprints.js';
 export {
+  checkStageShapes,
+  type PropShapeResolution,
+  resolvePropShape,
+  type ResolvedShapePart,
+  SHAPE_ICOSAHEDRON_DETAIL,
+  SHAPE_MAX_DIMENSION_METERS,
+  SHAPE_MAX_OFFSET_METERS,
+  SHAPE_MAX_PARTS,
+  SHAPE_RADIAL_SEGMENTS,
+  type ShapedProp,
+  type ShapeEntry,
+  ShapeEntrySchema,
+  type ShapeLibrary,
+  ShapeLibrarySchema,
+  type ShapePart,
+  ShapePartSchema,
+  type ShapePrimitive,
+  type StageShapeMiss,
+} from './rendering/ShapeDescriptor.js';
+export {
   parseScenarioScript,
   runScenario,
   type RunScenarioConfig,

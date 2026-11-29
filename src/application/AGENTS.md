@@ -13,6 +13,12 @@
    Use domain `validateEntityId` in character root and part semantic-ID formatting. Registration and snapshot decoding reject malformed IDs before a frame; keep the frame builder's existing defensive formatting without adding new frame-path validation.
 6. **Zero `any`**: Implicit and explicit `any` are forbidden.
 
+## Shape descriptors
+
+- Keep the shape schema, tessellation constants and `resolvePropShape` in `rendering/ShapeDescriptor.ts`. Shape tables and exemplar shape ids belong in content and arrive through the launch payload.
+- Look up library keys only with `Object.hasOwn`, so inherited names such as `constructor` are misses. Keep entry and part objects strict; add later entry fields explicitly. Library keys are matched untrimmed, and an own `__proto__` key is rejected.
+- The resolver does not mutate its inputs. Its prop surface is `prop.surfaceMaterial ?? entry.surface`, and each part's surface is `part.surface ?? prop surface`.
+
 ## Adding New Application Use Cases or Coordinators
 
 1. Place application coordinators, the play session, headless harnesses, and pure frame builders in dedicated subdirectories (e.g., `src/application/simulation/`, `src/application/headless/`, `src/application/shell/`, `src/application/rendering/`). Use `runScenario` for golden scripts; advance simulation with `tick` only, combine checkpoint digests with persisted RNG, and reject non-finite scripted `dtSeconds`.

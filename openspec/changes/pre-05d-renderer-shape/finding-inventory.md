@@ -43,3 +43,23 @@ Bootstrap inventory checked at the proposal checkpoint. `npm run defects -- reco
 | A3-17 | minor | The cyan highlight conflicts with the readability rule. | rejected for this change | Dev-lab only; the move off cyan is owned by the readability work (05d/05e). Recorded in design non-goals. |
 | A3-18 | nit | `userData` holds a Material reference. | accepted | D6 uses a `WeakMap<Mesh, Material>`. |
 | A3-19 | minor | Library lifetime across a multi-epoch swap is undefined. | accepted | D3: shapes, stages and theme are replaced together; ids are unique per launch. |
+
+## Task 1.1 reviews
+
+Two independent task reviews, both run in Claude Code on `sonnet` (Claude list step 1, first run): T1A covered correctness, edges and performance; T1B covered architecture, spec, types, coverage and documentation integrity. Neither saw the other's report. The primary agent reproduced T1A-01 and T1A-02 with a throwaway probe before fixing them.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T1A-01 | minor | Zod's record parser silently drops an own `__proto__` key, so an invalid entry vanishes instead of rejecting. | accepted | `ShapeLibrarySchema` rejects an own `__proto__` key before the record parse; test "rejects an own __proto__ key instead of dropping it". |
+| T1A-02 | minor | Library keys are trimmed, so `' crate '` and `crate` merge silently. | accepted | `ShapeKeySchema` requires untrimmed keys, then pipes to `IdentifierTokenSchema`; test "rejects padded keys instead of merging them". |
+| T1A-03 | minor | The resolver returns the unfrozen library entry by reference. | rejected | The types are `readonly` throughout, and content deep-freezes its library (D2, task 2). A schema-level freeze adds nothing for compiled-in data. |
+| T1A-04, T1B-04 | nit | Inherited-name checks are vacuous on the null-prototype library. | accepted | Resolver and `checkStageShapes` tests also run on a plain-object library, and the resolver test also covers `toString` and `__proto__`. |
+| T1A-05, T1B-02 | nit/minor | No `-1` dimension, non-box ceiling, `-200` offset or `Infinity` offset assertions. | accepted | Added to the dimension and offset tests. |
+| T1A-06 | nit | The two 200 m constants are equal. | no change | They bound different things and may diverge. |
+| T1B-01 | minor | The AGENTS phrase "part variants" does not describe the code. | accepted | Reworded to "entry and part objects strict". |
+| T1B-03 | nit | The `checkStageShapes` fixture uses an `as unknown as` cast. | no change | A full prop fixture adds noise; the function reads only `stageId`, `propId` and `kitbashId`. |
+| T1B-05, T1A (noted) | nit | `entry === undefined` after `hasOwn` looks dead. | no change | Required by `noUncheckedIndexedAccess`. |
+
+Defect ledger: none of these is a runtime defect in shipped code (all were fixed or rejected before commit), so nothing entered the ledger. `npm run defects -- reconcile --check` passed.
+
+**Manual baseline moved (owner decision).** Task 1.1's manual baseline could not be captured. The page offers no room change, because waypoint and focus buttons list only the focus character's room, and it exposes no frame-time or `renderer.info.programs` readout. The baseline moves to a new dev-instrument task inserted before task 2. Task 1.1's code does not touch rendering, so a baseline taken before task 4 lands still measures pre-change behaviour.

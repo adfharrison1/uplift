@@ -12,7 +12,7 @@ At every checkpoint:
 
 ## 1. Shape descriptor contract
 
-- [ ] 1.1 Shape descriptor contract.
+- [x] 1.1 Shape descriptor contract. **Commit:** `feat(application): add shape descriptor and prop resolver`
   - **Files:**
     - Add `src/application/rendering/ShapeDescriptor.ts`: strict discriminated `ShapePartSchema` with bounded dimensions and offsets, strict `ShapeEntrySchema` (`surface` plus `1`–`16` parts), `SHAPE_RADIAL_SEGMENTS` and `SHAPE_ICOSAHEDRON_DETAIL`, `ShapeLibrarySchema` with a null-prototype output, the `Object.hasOwn` `resolvePropShape`, and `checkStageShapes`.
     - Export `IdentifierTokenSchema` from `SceneVisualBlueprints.ts`.
@@ -21,11 +21,10 @@ At every checkpoint:
   - **Manual baseline evidence (reference Mac, current `main`):** longest frame during a yard↔chambers room change, and `renderer.info.programs` before and after a round trip.
   - **Docs:** update `src/application/README.md` and `AGENTS.md`.
   - **Verify:** `npx vitest run tests/unit/application/ShapeDescriptor.test.ts`, `npm run verify`.
-  - **Commit:** `feat(application): add shape descriptor and prop resolver`
 
 ## 2. Required shape ids and proving shapes
 
-- [ ] 2.1 Required shape ids and proving shapes.
+- [ ] 2.1 Required shape ids and proving shapes. **Commit:** `feat(content): require prop shape ids and add proving shapes`
   - **Files:**
     - In `SceneVisualBlueprints.ts`, make `kitbashId` required and prop `surfaceMaterial` optional with no default.
     - In `StageKitbashBuilders.ts`, re-export the shape contract for scene content and use the interim `prop.surfaceMaterial ?? 'wood'` in `buildStagePropGroup`.
@@ -39,11 +38,10 @@ At every checkpoint:
     - Add a raw-text architecture scan that application source contains no key of `STARTER_HOLD_SHAPES`.
   - **Docs:** update `src/content/README.md` and `AGENTS.md` (the add-a-shape recipe).
   - **Verify:** `npx vitest run tests/unit/application tests/unit/content tests/unit/interfaces/PlayInput.test.ts tests/unit/interfaces/ChiaroscuroStageRenderer.test.ts tests/architecture`, `npm run verify`.
-  - **Commit:** `feat(content): require prop shape ids and add proving shapes`
 
 ## 3. Launch carries shapes and rejects bad ones
 
-- [ ] 3.1 Launch carries shapes and rejects bad ones.
+- [ ] 3.1 Launch carries shapes and rejects bad ones. **Commit:** `feat(application): check launch shapes before play`
   - **Files:**
     - Add `shapes` to `PlaySessionLaunch`. In the `PlaySession` constructor, parse the library and run `checkStageShapes` before `resolveResident`, throwing one error that lists every miss or the bad library key.
     - Add `shapes` to `CampaignLaunch` in `browserMain.ts` and pass `STARTER_HOLD_SHAPES` at startup.
@@ -58,11 +56,10 @@ At every checkpoint:
     - Update every `new PlaySession` site: `PlaySessionFixtures.ts`, `PlaySessionControls.test.ts`, `PlaySessionStage.test.ts`, `PlayInput.test.ts`.
   - **Docs:** update `src/application/README.md` and `AGENTS.md`, plus the launch bullets in `src/interfaces/README.md` and `AGENTS.md`.
   - **Verify:** `npx vitest run tests/unit/application tests/unit/interfaces/PlayInput.test.ts`, `npm run verify`.
-  - **Commit:** `feat(application): check launch shapes before play`
 
 ## 4. Props drawn from descriptors
 
-- [ ] 4.1 Props drawn from descriptors.
+- [ ] 4.1 Props drawn from descriptors. **Commit:** `feat(interfaces): draw stage props from shape descriptors`
   - **Files:**
     - `buildStagePropGroup` builds one mesh per resolved part: the four primitives with the contract tessellation, each at its part's offset, coloured by the part's effective surface. It drops the `isPortal` geometry branch and the interim surface fallback.
     - `buildStageSceneGraph` takes `shapes`, resolves every prop before building anything, and throws on a miss naming stage, prop and `kitbashId`.
@@ -77,11 +74,10 @@ At every checkpoint:
     - Add `shapes` to `ChiaroscuroStageRenderer.test.ts` and `StageInspectorDomMirror.test.ts`.
   - **Docs:** update `src/interfaces/README.md` and `AGENTS.md`.
   - **Verify:** `npx vitest run tests/unit/interfaces`, `npm run verify`.
-  - **Commit:** `feat(interfaces): draw stage props from shape descriptors`
 
 ## 5. Counted cache, leases and per-object highlight
 
-- [ ] 5.1 Counted cache, leases and per-object highlight.
+- [ ] 5.1 Counted cache, leases and per-object highlight. **Commit:** `feat(interfaces): share stage resources through counted leases`
   - **Files:**
     - Add `src/interfaces/three/StageResourceCache.ts`: leases with at most one reference per entry, idempotent `releaseAll`, `sweep`, theme-keyed materials, exact geometry keys, `highlightVariant`, `materials`, `size`.
     - Route floor, wall, motif, prop, god-ray and character resources in `StageKitbashBuilders.ts` and `ChiaroscuroStageRenderer.ts` through one lease per graph, with rollback on a throwing build.
@@ -106,11 +102,10 @@ At every checkpoint:
     - The ramp surviving.
   - **Docs:** update `src/interfaces/README.md` and `AGENTS.md`.
   - **Verify:** `npx vitest run tests/unit/interfaces/ChiaroscuroStageRenderer.test.ts tests/unit/interfaces/StageResourceCache.test.ts tests/unit/interfaces/StageInspectorDomMirror.test.ts`, `npm run verify`.
-  - **Commit:** `feat(interfaces): share stage resources through counted leases`
 
 ## 6. Resident-space poses and pose-driven bodies
 
-- [ ] 6.1 Resident-space poses and pose-driven bodies.
+- [ ] 6.1 Resident-space poses and pose-driven bodies. **Commit:** `feat(interfaces): build bodies only for resident poses`
   - **Files:**
     - `RenderFrameBuilder.buildFrame` emits poses only for the drawn stage's space, in id order.
     - `buildStageSceneGraph` builds no bodies up front.
@@ -128,11 +123,10 @@ At every checkpoint:
     - Update the pre-frame body assertions in `StageInspectorDomMirror.test.ts:77` and `ChiaroscuroStageRenderer.test.ts`, and check `SimulationCoordinator/save-codec.test.ts`.
   - **Docs:** update `src/application/README.md`, `src/interfaces/README.md` and both AGENTS.
   - **Verify:** `npx vitest run tests/unit/application tests/unit/interfaces`, `npm run verify`.
-  - **Commit:** `feat(interfaces): build bodies only for resident poses`
 
 ## 7. Warm room change
 
-- [ ] 7.1 Warm room change.
+- [ ] 7.1 Warm room change. **Commit:** `feat(interfaces): warm resident stages before drawing`
   - **Files:**
     - Add `src/interfaces/composition/stageResidency.ts`, exporting:
       - `createStageResidency`, a state machine (`empty`, `holding`, `ready`, `failed`) with a `400` ms hold, token invalidation on timeout, a synchronous-throw guard around `warm`, a build-failure latch, sweep after settlement, and one report per swap;
@@ -165,18 +159,16 @@ At every checkpoint:
     - In `DESIGN_NOTES.md`, mark the Contracts shape-descriptor and residency bullets shipped and update the Play shell Session bullet.
     - In `openspec/roadmap.yaml`: add `chiaroscuro-stage-and-kitbash-renderer` to this row's `specs_modified`, add the `05d-locomotion-footprint` resolver note, and add the `05d-input-and-control-frame` `canDraw()` note.
   - **Verify:** `npx vitest run tests/unit/interfaces`, `npm run verify`, manual browser room change.
-  - **Commit:** `feat(interfaces): warm resident stages before drawing`
 
 ## 8. Closing evidence
 
-- [ ] 8.1 Closing evidence.
+- [ ] 8.1 Closing evidence. **Commit:** `chore(renderer): close renderer shape evidence`
   - **Scope:**
     - Complete the G1–G6 scenario matrix: every spec scenario mapped to a named test or manual evidence, with its result.
     - Finalize `finding-inventory.md` dispositions.
     - Record any unplanned fixes from task or delivery reviews.
     - Obtain the six delivery reviews before archive.
   - **Verify:** `openspec validate pre-05d-renderer-shape --strict`, `npm run verify`, `npm run defects -- reconcile --check`, delivery review record, clean scoped diff.
-  - **Commit:** `chore(renderer): close renderer shape evidence`
 
 ## Workflow follow-up
 

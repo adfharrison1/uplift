@@ -12,7 +12,7 @@
 import { z } from 'zod';
 import { validateEntityId } from '../../domain/index.js';
 
-const IdentifierTokenSchema = z
+export const IdentifierTokenSchema = z
   .string()
   .trim()
   .regex(
