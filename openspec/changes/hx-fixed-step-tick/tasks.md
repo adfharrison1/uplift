@@ -20,7 +20,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 5. Closing evidence
 
-- [ ] 5.1 Complete G1–G6 scenario matrix, disposition owned defects (**S3-07-raw-dt**, **S3-09-order**, **S3-17-step**, **S5-04**) in bootstrap finding inventory, obtain six delivery reviews at archive time, and record any unplanned fixes. **Verify:** `openspec validate hx-fixed-step-tick --strict`, `npm run verify`, `npm run defects -- reconcile --check`, delivery review manifest, clean scoped diff. **Commit:** `chore(hardening): close fixed-step tick evidence`
+- [x] 5.1 Complete G1–G6 scenario matrix, disposition owned defects (**S3-07-raw-dt**, **S3-09-order**, **S3-17-step**, **S5-04**) in bootstrap finding inventory, obtain six delivery reviews at archive time, and record any unplanned fixes. **Verify:** `openspec validate hx-fixed-step-tick --strict`, `npm run verify`, `npm run defects -- reconcile --check`, delivery review manifest, clean scoped diff. **Commit:** `chore(hardening): close fixed-step tick evidence`
 
 ## Workflow follow-up
 

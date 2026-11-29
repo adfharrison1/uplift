@@ -1,0 +1,39 @@
+{
+  "fix_ref": { "kind": "git", "commit": "d9fb52c" },
+  "tests": [
+    {
+      "command": "npx vitest run tests/unit/application/SimulationCoordinator/fixed-step.test.ts",
+      "outcome": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "hx-fixed-step-tick",
+        "relative_path": "task-5-1-scenario-matrix.md",
+        "sha256": "7fac82fdb86d19890564deb5edd4471d4ef7d0c2c00785e1badd939496f61cf0"
+      }
+    }
+  ],
+  "reviews": [
+    {
+      "reviewer": "composer-hx-delivery-testing",
+      "brief": "G6 cap and split scenarios",
+      "disposition": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "hx-fixed-step-tick",
+        "relative_path": "task-5-1-reviews.md",
+        "sha256": "58fca6503fdb2d253b3638409bf753838015ec2db63c0c40cd289899b5f75b63"
+      }
+    },
+    {
+      "reviewer": "composer-hx-delivery-performance",
+      "brief": "G3 catch-up cap",
+      "disposition": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "hx-fixed-step-tick",
+        "relative_path": "task-5-1-reviews.md",
+        "sha256": "58fca6503fdb2d253b3638409bf753838015ec2db63c0c40cd289899b5f75b63"
+      }
+    }
+  ]
+}

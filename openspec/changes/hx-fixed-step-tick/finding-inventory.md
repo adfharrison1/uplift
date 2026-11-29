@@ -4,9 +4,9 @@ Bootstrap record until delivery transitions these rows on the active ledger. Dis
 
 | Defect | Fixing change | Disposition | Evidence |
 | --- | --- | --- | --- |
-| S3-07-raw-dt | hx-fixed-step-tick | open (planned) | proposal/design/play-shell delta; task 1.1 + 4.1 |
-| S3-09-order | hx-fixed-step-tick | open (planned) | design §2 phase order; task 1.1 + 2.1 |
-| S3-17-step | hx-fixed-step-tick | open (planned) | play-shell scenarios equivalent splits + catch-up cap; task 1.1 |
-| S5-04 | hx-fixed-step-tick | open (planned) | render interpolation ADDED requirements; task 3.1 |
+| S3-07-raw-dt | hx-fixed-step-tick | verified (task 5.1) | `d9fb52c`, `f87014d`, `8b417c1`; [task-5-1-scenario-matrix.md](task-5-1-scenario-matrix.md) |
+| S3-09-order | hx-fixed-step-tick | verified (task 5.1) | `d9fb52c`, `f87014d`; [task-5-1-reviews.md](task-5-1-reviews.md) |
+| S3-17-step | hx-fixed-step-tick | verified (task 5.1) | `d9fb52c`; `fixed-step.test.ts` rows in matrix |
+| S5-04 | hx-fixed-step-tick | verified (task 5.1) | `850d71b`, `f87014d`; `RenderFrameBuilder.test.ts` in matrix |
 
-Reconciliation result: **bootstrap inventory checked** — `npm run defects -- reconcile --check` at proposal freeze (read-only).
+Reconciliation result: **checked ledger transitions at task 5.1** — `npm run defects -- reconcile --check` after verified transitions; bootstrap rows mirror ledger for migration parity.
