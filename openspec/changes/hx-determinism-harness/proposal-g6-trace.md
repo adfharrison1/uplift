@@ -15,8 +15,8 @@ Maps ADDED delta scenarios to planned tasks and test consumers before apply. Ref
 | Save load continues digest trail | 5.1 | golden save/load + RNG digest; post-reload dispatch |
 | Phase list matches implementation | 5.1 | phase constant + integration test |
 | Cognitive pulse follows substeps | 5.1 | same |
-| Application Math.random fails lint | 6.1 | `npm run lint` |
-| Application node/require/import() fails lint | 6.1 | `npm run lint` |
-| Arch synthetic blind spots fail | 6.2 | `layer_boundaries` fixtures + sorted-iteration (**S4-07-order**) |
-| Production tree clean | 6.2 | full `npm run test:arch` |
-| Registered slices JSON round trip | 5.1 | harness walk registry |
+| Application Math.random fails lint | 7.1 | `npm run lint` |
+| Application node/require/import() fails lint | 7.1 | `npm run lint` |
+| Arch synthetic blind spots fail | 8.1 | `layer_boundaries` fixtures + sorted-iteration (**S4-07-order**) |
+| Production tree clean | 8.1 | full `npm run test:arch` |
+| Registered slices JSON round trip | 6.1 | `harness-contract.test.ts` slice walk |

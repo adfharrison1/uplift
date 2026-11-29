@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 241
+revision: 249
 legacy_archives:
   - 2026-10-29-01-clean-scaffold-and-verify
   - 2026-11-05-01a-eslint-prettier-and-hooks
@@ -275,13 +275,41 @@ entries:
           supersede earlier descriptive/imprecise code anchors; accepted scope,
           status and owner remain unchanged.
     severity: major
-    status: open
+    status: verified
     fixing_change: hx-determinism-harness
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: b4330b5
+      tests:
+        - command: npx vitest run tests/unit/domain/hashWorldState.test.ts tests/golden
+          outcome: passed
+          locator:
+            kind: change
+            change_id: hx-determinism-harness
+            relative_path: task-9-1-scenario-matrix.md
+            sha256: e86113790f322f13890ee0865488abb3a28dbb9ced9a8be951242604c580fe3b
+      reviews:
+        - reviewer: composer-hx-delivery-testing
+          brief: G6 golden and hash consumers
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-determinism-harness
+            relative_path: task-9-1-reviews.md
+            sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7
+        - reviewer: composer-hx-delivery-logic
+          brief: G1 runScenario checkpoint trail
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-determinism-harness
+            relative_path: task-9-1-reviews.md
+            sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 2
+    revision: 4
     history:
       - identity:
           id: S3-07-golden
@@ -356,6 +384,154 @@ entries:
           status: open
           fixing_change: hx-determinism-harness
           evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-07-golden
+          parent_id: S3-07
+        sequence: 3
+        operation: transition
+        reason: hx-determinism-harness task 9.1 delivery
+        before:
+          summary: State hash and seeded golden-run coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-07-golden
+              description: State hash and seeded golden-run coverage
+            - path: tests/unit/application/SimulationCoordinator.test.ts
+              anchor: coordinator coverage; no whole-world canonical golden hash
+              description: State hash and seeded golden-run coverage; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-07
+              description: Authoritative accepted provenance for S3-07-golden. This
+                parent/finding anchor supersedes any earlier nonexistent
+                child-ID anchor in that source.
+            - path: tests/unit/application/SimulationCoordinator.test.ts
+              anchor: "L128: describe('SimulationCoordinator', () => {"
+              description: State hash and seeded golden-run coverage. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: open
+          fixing_change: hx-determinism-harness
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: State hash and seeded golden-run coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-07-golden
+              description: State hash and seeded golden-run coverage
+            - path: tests/unit/application/SimulationCoordinator.test.ts
+              anchor: coordinator coverage; no whole-world canonical golden hash
+              description: State hash and seeded golden-run coverage; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-07
+              description: Authoritative accepted provenance for S3-07-golden. This
+                parent/finding anchor supersedes any earlier nonexistent
+                child-ID anchor in that source.
+            - path: tests/unit/application/SimulationCoordinator.test.ts
+              anchor: "L128: describe('SimulationCoordinator', () => {"
+              description: State hash and seeded golden-run coverage. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-determinism-harness
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S3-07-golden
+          parent_id: S3-07
+        sequence: 4
+        operation: transition
+        reason: Determinism harness evidence frozen
+        before:
+          summary: State hash and seeded golden-run coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-07-golden
+              description: State hash and seeded golden-run coverage
+            - path: tests/unit/application/SimulationCoordinator.test.ts
+              anchor: coordinator coverage; no whole-world canonical golden hash
+              description: State hash and seeded golden-run coverage; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-07
+              description: Authoritative accepted provenance for S3-07-golden. This
+                parent/finding anchor supersedes any earlier nonexistent
+                child-ID anchor in that source.
+            - path: tests/unit/application/SimulationCoordinator.test.ts
+              anchor: "L128: describe('SimulationCoordinator', () => {"
+              description: State hash and seeded golden-run coverage. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-determinism-harness
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: State hash and seeded golden-run coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-07-golden
+              description: State hash and seeded golden-run coverage
+            - path: tests/unit/application/SimulationCoordinator.test.ts
+              anchor: coordinator coverage; no whole-world canonical golden hash
+              description: State hash and seeded golden-run coverage; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S3-07
+              description: Authoritative accepted provenance for S3-07-golden. This
+                parent/finding anchor supersedes any earlier nonexistent
+                child-ID anchor in that source.
+            - path: tests/unit/application/SimulationCoordinator.test.ts
+              anchor: "L128: describe('SimulationCoordinator', () => {"
+              description: State hash and seeded golden-run coverage. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: verified
+          fixing_change: hx-determinism-harness
+          evidence:
+            fix_ref:
+              kind: git
+              commit: b4330b5
+            tests:
+              - command: npx vitest run tests/unit/domain/hashWorldState.test.ts tests/golden
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: hx-determinism-harness
+                  relative_path: task-9-1-scenario-matrix.md
+                  sha256: e86113790f322f13890ee0865488abb3a28dbb9ced9a8be951242604c580fe3b
+            reviews:
+              - reviewer: composer-hx-delivery-testing
+                brief: G6 golden and hash consumers
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-determinism-harness
+                  relative_path: task-9-1-reviews.md
+                  sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7
+              - reviewer: composer-hx-delivery-logic
+                brief: G1 runScenario checkpoint trail
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-determinism-harness
+                  relative_path: task-9-1-reviews.md
+                  sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7
           blocker: null
           revisit_when: null
           parked_reason: null
@@ -1711,13 +1887,33 @@ entries:
           Exact source excerpts supersede earlier descriptive/imprecise code
           anchors; accepted scope, status and owner remain unchanged.
     severity: major
-    status: open
+    status: verified
     fixing_change: hx-determinism-harness
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: d5dee27
+      tests:
+        - command: npm run lint
+          outcome: passed
+          locator:
+            kind: change
+            change_id: hx-determinism-harness
+            relative_path: task-9-1-scenario-matrix.md
+            sha256: e86113790f322f13890ee0865488abb3a28dbb9ced9a8be951242604c580fe3b
+      reviews:
+        - reviewer: composer-hx-delivery-architecture
+          brief: Application ESLint determinism block
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-determinism-harness
+            relative_path: task-9-1-reviews.md
+            sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 2
+    revision: 4
     history:
       - identity:
           id: S4-04
@@ -1796,6 +1992,148 @@ entries:
           blocker: null
           revisit_when: null
           parked_reason: null
+      - identity:
+          id: S4-04
+        sequence: 3
+        operation: transition
+        reason: hx-determinism-harness task 9.1 delivery
+        before:
+          summary: Literal-shape determinism guards and missing application coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-04
+              description: Literal-shape determinism guards and missing application coverage
+            - path: eslint.config.mjs
+              anchor: domain/content no-restricted-syntax literal member selectors
+              description: Literal-shape determinism guards and missing application coverage;
+                inspected against baseline 1c77ac7 without changing runtime
+                behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-04
+              description: Authoritative accepted provenance for S4-04. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: eslint.config.mjs
+              anchor: "L34: files: ['src/domain/**/*.ts', 'src/content/**/*.ts'],"
+              description: Literal-shape determinism guards and missing application coverage.
+                Exact source excerpts supersede earlier descriptive/imprecise
+                code anchors; accepted scope, status and owner remain unchanged.
+          severity: major
+          status: open
+          fixing_change: hx-determinism-harness
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Literal-shape determinism guards and missing application coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-04
+              description: Literal-shape determinism guards and missing application coverage
+            - path: eslint.config.mjs
+              anchor: domain/content no-restricted-syntax literal member selectors
+              description: Literal-shape determinism guards and missing application coverage;
+                inspected against baseline 1c77ac7 without changing runtime
+                behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-04
+              description: Authoritative accepted provenance for S4-04. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: eslint.config.mjs
+              anchor: "L34: files: ['src/domain/**/*.ts', 'src/content/**/*.ts'],"
+              description: Literal-shape determinism guards and missing application coverage.
+                Exact source excerpts supersede earlier descriptive/imprecise
+                code anchors; accepted scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-determinism-harness
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S4-04
+        sequence: 4
+        operation: transition
+        reason: Determinism harness evidence frozen
+        before:
+          summary: Literal-shape determinism guards and missing application coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-04
+              description: Literal-shape determinism guards and missing application coverage
+            - path: eslint.config.mjs
+              anchor: domain/content no-restricted-syntax literal member selectors
+              description: Literal-shape determinism guards and missing application coverage;
+                inspected against baseline 1c77ac7 without changing runtime
+                behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-04
+              description: Authoritative accepted provenance for S4-04. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: eslint.config.mjs
+              anchor: "L34: files: ['src/domain/**/*.ts', 'src/content/**/*.ts'],"
+              description: Literal-shape determinism guards and missing application coverage.
+                Exact source excerpts supersede earlier descriptive/imprecise
+                code anchors; accepted scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-determinism-harness
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Literal-shape determinism guards and missing application coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-04
+              description: Literal-shape determinism guards and missing application coverage
+            - path: eslint.config.mjs
+              anchor: domain/content no-restricted-syntax literal member selectors
+              description: Literal-shape determinism guards and missing application coverage;
+                inspected against baseline 1c77ac7 without changing runtime
+                behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-04
+              description: Authoritative accepted provenance for S4-04. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: eslint.config.mjs
+              anchor: "L34: files: ['src/domain/**/*.ts', 'src/content/**/*.ts'],"
+              description: Literal-shape determinism guards and missing application coverage.
+                Exact source excerpts supersede earlier descriptive/imprecise
+                code anchors; accepted scope, status and owner remain unchanged.
+          severity: major
+          status: verified
+          fixing_change: hx-determinism-harness
+          evidence:
+            fix_ref:
+              kind: git
+              commit: d5dee27
+            tests:
+              - command: npm run lint
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: hx-determinism-harness
+                  relative_path: task-9-1-scenario-matrix.md
+                  sha256: e86113790f322f13890ee0865488abb3a28dbb9ced9a8be951242604c580fe3b
+            reviews:
+              - reviewer: composer-hx-delivery-architecture
+                brief: Application ESLint determinism block
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-determinism-harness
+                  relative_path: task-9-1-reviews.md
+                  sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7
+          blocker: null
+          revisit_when: null
+          parked_reason: null
   - id: S4-05
     summary: Import/layer checker blind spots
     source:
@@ -1822,13 +2160,33 @@ entries:
           earlier descriptive/imprecise code anchors; accepted scope, status and
           owner remain unchanged.
     severity: major
-    status: open
+    status: verified
     fixing_change: hx-determinism-harness
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: ccfc769
+      tests:
+        - command: npx vitest run tests/architecture/layer_boundaries.test.ts
+          outcome: passed
+          locator:
+            kind: change
+            change_id: hx-determinism-harness
+            relative_path: task-9-1-scenario-matrix.md
+            sha256: e86113790f322f13890ee0865488abb3a28dbb9ced9a8be951242604c580fe3b
+      reviews:
+        - reviewer: composer-hx-delivery-architecture
+          brief: Import-shape arch synthetics
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-determinism-harness
+            relative_path: task-9-1-reviews.md
+            sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 3
+    revision: 5
     history:
       - identity:
           id: S4-05
@@ -1957,6 +2315,164 @@ entries:
           blocker: null
           revisit_when: null
           parked_reason: null
+      - identity:
+          id: S4-05
+        sequence: 4
+        operation: transition
+        reason: hx-determinism-harness task 9.1 delivery
+        before:
+          summary: Import/layer checker blind spots
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-05
+              description: Import/layer checker blind spots
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: extractImportSpecifiers
+              description: Import/layer checker blind spots; inspected against baseline
+                1c77ac7 without changing runtime behavior.
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: extractImports
+              description: The initial extractImportSpecifiers label was incorrect; the actual
+                import extractor is extractImports.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-05
+              description: Authoritative accepted provenance for S4-05. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: "L41: export function extractImports(source: string): ReadonlyArray<{
+                specifier: string; line: number }> {"
+              description: Import/layer checker blind spots. Exact source excerpts supersede
+                earlier descriptive/imprecise code anchors; accepted scope,
+                status and owner remain unchanged.
+          severity: major
+          status: open
+          fixing_change: hx-determinism-harness
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Import/layer checker blind spots
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-05
+              description: Import/layer checker blind spots
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: extractImportSpecifiers
+              description: Import/layer checker blind spots; inspected against baseline
+                1c77ac7 without changing runtime behavior.
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: extractImports
+              description: The initial extractImportSpecifiers label was incorrect; the actual
+                import extractor is extractImports.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-05
+              description: Authoritative accepted provenance for S4-05. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: "L41: export function extractImports(source: string): ReadonlyArray<{
+                specifier: string; line: number }> {"
+              description: Import/layer checker blind spots. Exact source excerpts supersede
+                earlier descriptive/imprecise code anchors; accepted scope,
+                status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-determinism-harness
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S4-05
+        sequence: 5
+        operation: transition
+        reason: Determinism harness evidence frozen
+        before:
+          summary: Import/layer checker blind spots
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-05
+              description: Import/layer checker blind spots
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: extractImportSpecifiers
+              description: Import/layer checker blind spots; inspected against baseline
+                1c77ac7 without changing runtime behavior.
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: extractImports
+              description: The initial extractImportSpecifiers label was incorrect; the actual
+                import extractor is extractImports.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-05
+              description: Authoritative accepted provenance for S4-05. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: "L41: export function extractImports(source: string): ReadonlyArray<{
+                specifier: string; line: number }> {"
+              description: Import/layer checker blind spots. Exact source excerpts supersede
+                earlier descriptive/imprecise code anchors; accepted scope,
+                status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-determinism-harness
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Import/layer checker blind spots
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-05
+              description: Import/layer checker blind spots
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: extractImportSpecifiers
+              description: Import/layer checker blind spots; inspected against baseline
+                1c77ac7 without changing runtime behavior.
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: extractImports
+              description: The initial extractImportSpecifiers label was incorrect; the actual
+                import extractor is extractImports.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-05
+              description: Authoritative accepted provenance for S4-05. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: "L41: export function extractImports(source: string): ReadonlyArray<{
+                specifier: string; line: number }> {"
+              description: Import/layer checker blind spots. Exact source excerpts supersede
+                earlier descriptive/imprecise code anchors; accepted scope,
+                status and owner remain unchanged.
+          severity: major
+          status: verified
+          fixing_change: hx-determinism-harness
+          evidence:
+            fix_ref:
+              kind: git
+              commit: ccfc769
+            tests:
+              - command: npx vitest run tests/architecture/layer_boundaries.test.ts
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: hx-determinism-harness
+                  relative_path: task-9-1-scenario-matrix.md
+                  sha256: e86113790f322f13890ee0865488abb3a28dbb9ced9a8be951242604c580fe3b
+            reviews:
+              - reviewer: composer-hx-delivery-architecture
+                brief: Import-shape arch synthetics
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-determinism-harness
+                  relative_path: task-9-1-reviews.md
+                  sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7
+          blocker: null
+          revisit_when: null
+          parked_reason: null
   - id: S4-06
     summary: Hand-maintained epoch-specific denylist
     source:
@@ -2082,13 +2598,34 @@ entries:
           supersede earlier descriptive/imprecise code anchors; accepted scope,
           status and owner remain unchanged.
     severity: major
-    status: open
+    status: verified
     fixing_change: hx-determinism-harness
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: 7b08524
+      tests:
+        - command: npx vitest run tests/golden/adversarial.test.ts
+            tests/architecture/layer_boundaries.test.ts
+          outcome: passed
+          locator:
+            kind: change
+            change_id: hx-determinism-harness
+            relative_path: task-9-1-scenario-matrix.md
+            sha256: e86113790f322f13890ee0865488abb3a28dbb9ced9a8be951242604c580fe3b
+      reviews:
+        - reviewer: composer-hx-delivery-testing
+          brief: Shuffled golden and sorted-iteration fixtures
+          disposition: passed
+          locator:
+            kind: change
+            change_id: hx-determinism-harness
+            relative_path: task-9-1-reviews.md
+            sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 2
+    revision: 4
     history:
       - identity:
           id: S4-07-order
@@ -2164,6 +2701,151 @@ entries:
           status: open
           fixing_change: hx-determinism-harness
           evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S4-07-order
+          parent_id: S4-07
+        sequence: 3
+        operation: transition
+        reason: hx-determinism-harness task 9.1 delivery
+        before:
+          summary: Sorted-iteration and determinism coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-07-order
+              description: Sorted-iteration and determinism coverage
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: determinism checking coverage
+              description: Sorted-iteration and determinism coverage; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-07
+              description: Authoritative accepted provenance for S4-07-order. This
+                parent/finding anchor supersedes any earlier nonexistent
+                child-ID anchor in that source.
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: "L116: export function findDeterminismViolations(filePath: string,
+                source: string): Violation[] {"
+              description: Sorted-iteration and determinism coverage. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: open
+          fixing_change: hx-determinism-harness
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Sorted-iteration and determinism coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-07-order
+              description: Sorted-iteration and determinism coverage
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: determinism checking coverage
+              description: Sorted-iteration and determinism coverage; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-07
+              description: Authoritative accepted provenance for S4-07-order. This
+                parent/finding anchor supersedes any earlier nonexistent
+                child-ID anchor in that source.
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: "L116: export function findDeterminismViolations(filePath: string,
+                source: string): Violation[] {"
+              description: Sorted-iteration and determinism coverage. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-determinism-harness
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S4-07-order
+          parent_id: S4-07
+        sequence: 4
+        operation: transition
+        reason: Determinism harness evidence frozen
+        before:
+          summary: Sorted-iteration and determinism coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-07-order
+              description: Sorted-iteration and determinism coverage
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: determinism checking coverage
+              description: Sorted-iteration and determinism coverage; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-07
+              description: Authoritative accepted provenance for S4-07-order. This
+                parent/finding anchor supersedes any earlier nonexistent
+                child-ID anchor in that source.
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: "L116: export function findDeterminismViolations(filePath: string,
+                source: string): Violation[] {"
+              description: Sorted-iteration and determinism coverage. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: hx-determinism-harness
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Sorted-iteration and determinism coverage
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-07-order
+              description: Sorted-iteration and determinism coverage
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: determinism checking coverage
+              description: Sorted-iteration and determinism coverage; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S4-07
+              description: Authoritative accepted provenance for S4-07-order. This
+                parent/finding anchor supersedes any earlier nonexistent
+                child-ID anchor in that source.
+            - path: tests/architecture/layer_boundaries.test.ts
+              anchor: "L116: export function findDeterminismViolations(filePath: string,
+                source: string): Violation[] {"
+              description: Sorted-iteration and determinism coverage. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: verified
+          fixing_change: hx-determinism-harness
+          evidence:
+            fix_ref:
+              kind: git
+              commit: 7b08524
+            tests:
+              - command: npx vitest run tests/golden/adversarial.test.ts
+                  tests/architecture/layer_boundaries.test.ts
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: hx-determinism-harness
+                  relative_path: task-9-1-scenario-matrix.md
+                  sha256: e86113790f322f13890ee0865488abb3a28dbb9ced9a8be951242604c580fe3b
+            reviews:
+              - reviewer: composer-hx-delivery-testing
+                brief: Shuffled golden and sorted-iteration fixtures
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: hx-determinism-harness
+                  relative_path: task-9-1-reviews.md
+                  sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7
           blocker: null
           revisit_when: null
           parked_reason: null

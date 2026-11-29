@@ -1,0 +1,28 @@
+{
+  "fix_ref": { "kind": "git", "commit": "7b08524" },
+  "tests": [
+    {
+      "command": "npx vitest run tests/golden/adversarial.test.ts tests/architecture/layer_boundaries.test.ts",
+      "outcome": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "hx-determinism-harness",
+        "relative_path": "task-9-1-scenario-matrix.md",
+        "sha256": "e86113790f322f13890ee0865488abb3a28dbb9ced9a8be951242604c580fe3b"
+      }
+    }
+  ],
+  "reviews": [
+    {
+      "reviewer": "composer-hx-delivery-testing",
+      "brief": "Shuffled golden and sorted-iteration fixtures",
+      "disposition": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "hx-determinism-harness",
+        "relative_path": "task-9-1-reviews.md",
+        "sha256": "8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7"
+      }
+    }
+  ]
+}

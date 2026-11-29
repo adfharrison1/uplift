@@ -1,0 +1,57 @@
+schema_version: 1
+change_id: hx-determinism-harness
+reviews:
+  - dimension: adversarial
+    reviewer: composer-hx-delivery-adversarial
+    brief: G2/G4 malformed inputs, throwing stubs, save/load containment
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-determinism-harness
+      relative_path: task-9-1-reviews.md
+      sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7
+  - dimension: architecture-adherence
+    reviewer: composer-hx-delivery-architecture
+    brief: Layer boundaries, application ESLint, README/AGENTS integrity
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-determinism-harness
+      relative_path: task-9-1-reviews.md
+      sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7
+  - dimension: performance
+    reviewer: composer-hx-delivery-performance
+    brief: G3 golden bounds, hash off hot path, arch scan scaling
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-determinism-harness
+      relative_path: task-9-1-reviews.md
+      sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7
+  - dimension: testing
+    reviewer: composer-hx-delivery-testing
+    brief: G6 sixteen delta scenarios and consumer assertions
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-determinism-harness
+      relative_path: task-9-1-reviews.md
+      sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7
+  - dimension: logic-integrity
+    reviewer: composer-hx-delivery-logic
+    brief: G1 hash, runScenario, save/load RNG checkpoints
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-determinism-harness
+      relative_path: task-9-1-reviews.md
+      sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7
+  - dimension: design-coherence
+    reviewer: composer-hx-delivery-design
+    brief: Owned defects vs roadmap scope and honest evidence limits
+    disposition: passed
+    locator:
+      kind: change
+      change_id: hx-determinism-harness
+      relative_path: task-9-1-reviews.md
+      sha256: 8f5ce4a8009d5e99398ca75a245325b9a6a98190efedc5ce1010d93f384434c7

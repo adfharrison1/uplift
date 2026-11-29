@@ -1,14 +1,12 @@
-# Finding inventory (bootstrap G5)
+# Finding inventory (delivery G5)
 
-Bootstrap record until delivery transitions these rows on the active ledger. Dispositions are proposal-time only unless noted.
+Delivery dispositions after tasks **1.1–8.1**. Ledger transitions recorded in `task-9-1-evidence/*.json` at task 9.1.
 
 | Defect | Fixing change | Disposition | Evidence |
 | --- | --- | --- | --- |
-| S3-07-golden | hx-determinism-harness | open (planned) | proposal/design; tasks 1.1, 3.1, 4.1 |
-| S4-04 | hx-determinism-harness | open (planned) | clean-architecture delta; task 6.1 |
-| S4-05 | hx-determinism-harness | open (planned) | design §7; task 6.1 |
-| S4-07-order | hx-determinism-harness | open (planned) | arch sorted-iteration fixtures + shuffled golden; tasks 6.1, 4.1 |
+| S3-07-golden | hx-determinism-harness | **verified** @ delivery | `c84b4d3`–`ec92953`; [matrix](task-9-1-scenario-matrix.md); golden + hash tests |
+| S4-04 | hx-determinism-harness | **verified** @ delivery | `d5dee27`; application ESLint block |
+| S4-05 | hx-determinism-harness | **verified** @ delivery | `ccfc769`; arch import-shape synthetics |
+| S4-07-order | hx-determinism-harness | **verified** @ delivery | `7b08524` shuffled golden; `ccfc769` iteration fixtures |
 
-Reconciliation result: **bootstrap inventory checked** — `npm run defects -- reconcile --check` at proposal freeze (read-only).
-
-Deferred from **hx-fixed-step-tick** delivery folded into this change where they are harness concerns: non-finite `tick` matrix, multi-frame catch-up hash equivalence, accumulator reset on load. Render teleport-marker breadth and reduce-motion lerp remain out of scope.
+Reconciliation: `npm run defects -- reconcile --check` at task 9.1 checkpoint.

@@ -36,7 +36,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 9. Closing evidence
 
-- [ ] 9.1 Complete G1–G6 scenario matrix, disposition owned defects (**S3-07-golden**, **S4-04**, **S4-05**, **S4-07-order**) in bootstrap finding inventory, obtain six delivery reviews at archive time, and record any unplanned fixes. **Verify:** `openspec validate hx-determinism-harness --strict`, `npm run verify`, `npm run defects -- reconcile --check`, delivery review manifest, clean scoped diff. **Commit:** `chore(hardening): close determinism harness evidence`
+- [x] 9.1 Complete G1–G6 scenario matrix, disposition owned defects (**S3-07-golden**, **S4-04**, **S4-05**, **S4-07-order**) in bootstrap finding inventory, obtain six delivery reviews at archive time, and record any unplanned fixes. **Verify:** `openspec validate hx-determinism-harness --strict`, `npm run verify`, `npm run defects -- reconcile --check`, delivery review manifest, clean scoped diff. **Commit:** `chore(hardening): close determinism harness evidence`
 
 ## Workflow follow-up
 
