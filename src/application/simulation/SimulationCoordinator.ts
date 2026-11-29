@@ -56,6 +56,19 @@ export const MAX_CATCHUP_STEPS_PER_FRAME = Math.round(
   MAX_FRAME_DT_SECONDS / FIXED_SIMULATION_STEP_SECONDS,
 );
 
+/** Documented order of `SimulationCoordinator.tick` phases (one list entry per display-frame `tick`). */
+export const SIMULATION_TICK_PHASES = [
+  'validate_frame_dt',
+  'snapshot_poses_before_kinematics',
+  'accumulate_wall_time',
+  'kinematic_substeps',
+  'cognitive_pulse',
+  'snapshot_poses_after_kinematics',
+  'compute_alpha',
+] as const;
+
+export type SimulationTickPhase = (typeof SIMULATION_TICK_PHASES)[number];
+
 export interface EntityPoseSnapshot {
   readonly position: readonly [number, number, number];
   readonly yawRadians: number;

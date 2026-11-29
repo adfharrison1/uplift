@@ -96,6 +96,8 @@ export {
   MAX_FRAME_DT_SECONDS,
   SimulationCoordinator,
   type SimulationCoordinatorOptions,
+  SIMULATION_TICK_PHASES,
+  type SimulationTickPhase,
   type SimulationTickResult,
   type TickPoseSnapshot,
 } from './simulation/SimulationCoordinator.js';

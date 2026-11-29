@@ -24,7 +24,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 6. Slice round trip and phase order
 
-- [ ] 6.1 Add harness test walking registered slices through JSON via save codec consumers. Export `SIMULATION_TICK_PHASES` and assert tick phase order once per frame including cognitive pulse after substeps. **Verify:** `npx vitest run tests/golden tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `test(harness): add slice round trip and tick phase order`
+- [x] 6.1 Add harness test walking registered slices through JSON via save codec consumers. Export `SIMULATION_TICK_PHASES` and assert tick phase order once per frame including cognitive pulse after substeps. **Verify:** `npx vitest run tests/golden tests/unit/application/SimulationCoordinator`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `test(harness): add slice round trip and tick phase order`
 
 ## 7. ESLint determinism block
 
