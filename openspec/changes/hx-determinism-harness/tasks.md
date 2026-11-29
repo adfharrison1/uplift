@@ -16,7 +16,7 @@ Use the default checkout. Each task is one green Conventional Commit touching at
 
 ## 4. Golden adversarial variants
 
-- [ ] 4.1 Extend golden suite with shuffled insertion order, throwing `Math.random`/`Date` stubs, multi-frame catch-up digest equivalence, and non-finite `tick` cases (`NaN`, `±Infinity`). **Verify:** `npx vitest run tests/golden`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `test(golden): add determinism adversarial variants`
+- [x] 4.1 Extend golden suite with shuffled insertion order, throwing `Math.random`/`Date` stubs, multi-frame catch-up digest equivalence, and non-finite `tick` cases (`NaN`, `±Infinity`). **Verify:** `npx vitest run tests/golden`, `npm run verify`, `npm run defects -- reconcile --check`, two task reviews, clean scoped diff. **Commit:** `test(golden): add determinism adversarial variants`
 
 ## 5. Save load and accumulator
 
