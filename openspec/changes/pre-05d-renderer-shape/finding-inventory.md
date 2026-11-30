@@ -255,3 +255,11 @@ Six independent delivery reviews, all run in Claude Code on `sonnet` (Claude lis
 | D6-07, D6-08 | nit | `tasks.md` task-count wording and task 1.2 bullet nesting. | accepted | Both fixed. `proposal-reviews.md` keeps its wording as the approval-time record. |
 
 Defect ledger: no runtime defect reached shipped code. `npm run defects -- reconcile --check` passed.
+
+## Archive correction
+
+| ID | Decision | Recorded in |
+| --- | --- | --- |
+| O-07 | The first archive run stopped because ledger defect S5-02 ("Frame and stage-build work scales with the whole cast", major) was owned by this change and open; the closing package had wrongly stated that no ledger defect was owned. The owner chose to reassign rather than verify it: tasks 6.1 and 7.1 shipped a partial fix, while the per-frame sort of every entity id remains and crowd-scale cost was not re-measured. S5-02 now belongs to `cm-presence-render-crowd`. | `openspec/defect-ledger.yaml` (S5-02 revision 3, ledger revision 262), `closing-evidence.md` G5 |
+| O-08 | S5-05 ("Renderer-owned shape literals and closed vocabulary", major) was also owned and open. Props now draw from the content shape library; wall motif, headgear, cloak, held-prop and drone-disguise shapes remain renderer switches (a declared non-goal). The owner chose to reassign it to `pre-05b-pack-source-of-truth`, whose scope makes kitbash recipes data. | `openspec/defect-ledger.yaml` (S5-05 revision 4, ledger revision 263) |
+| O-09 | S5-07 ("Per-part geometry/material allocation and caching", minor) was also owned and open. The owner chose to verify the caching half here, after an independent review, and split the Tier-3 draw-call merge into successor S5-07-merge, owned by `cm-presence-render-crowd`. | `s5-07-review.md`, `openspec/defect-ledger.yaml` |

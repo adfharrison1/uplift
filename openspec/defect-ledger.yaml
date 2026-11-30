@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 261
+revision: 263
 legacy_archives:
   - 2026-10-29-01-clean-scaffold-and-verify
   - 2026-11-05-01a-eslint-prettier-and-hooks
@@ -1865,14 +1865,25 @@ entries:
         description: Frame and stage-build work scales with the whole cast. Exact source
           excerpts supersede earlier descriptive/imprecise code anchors;
           accepted scope, status and owner remain unchanged.
+      - path: src/application/rendering/RenderFrameBuilder.ts
+        anchor: "L759: // Only the drawn stage's space is posed; other spaces skip pose
+          work but are still sorted."
+        description: "Partial fix shipped by pre-05d-renderer-shape: frames pose only
+          the drawn space, bodies are built only for present poses, the
+          per-frame stage traversal is gone and room changes build from a shared
+          cache (run 3: trip peak 17.8 ms on two proving rooms). Residual:
+          RenderFrameBuilder still sorts every entity id per frame, and
+          whole-cast scaling at 100 and 400 characters was not re-measured.
+          Reassigned by owner decision for the crowd renderer, which must
+          measure at crowd scale."
     severity: major
     status: open
-    fixing_change: pre-05d-renderer-shape
+    fixing_change: cm-presence-render-crowd
     evidence: null
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 2
+    revision: 3
     history:
       - identity:
           id: S5-02
@@ -1949,6 +1960,80 @@ entries:
           blocker: null
           revisit_when: null
           parked_reason: null
+      - identity:
+          id: S5-02
+        sequence: 3
+        operation: update
+        reason: "Owner decision at archive: partial fix shipped by
+          pre-05d-renderer-shape; residual whole-cast id sort and unmeasured
+          crowd-scale cost reassigned to cm-presence-render-crowd"
+        before:
+          summary: Frame and stage-build work scales with the whole cast
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-02
+              description: Frame and stage-build work scales with the whole cast
+            - path: src/application/rendering/RenderFrameBuilder.ts
+              anchor: sortedEntityIds whole-world traversal
+              description: Frame and stage-build work scales with the whole cast; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-02
+              description: Authoritative accepted provenance for S5-02. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/rendering/RenderFrameBuilder.ts
+              anchor: "L678: const sortedEntityIds = Object.keys(worldState.entities).sort((a,
+                b) =>"
+              description: Frame and stage-build work scales with the whole cast. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: open
+          fixing_change: pre-05d-renderer-shape
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Frame and stage-build work scales with the whole cast
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-02
+              description: Frame and stage-build work scales with the whole cast
+            - path: src/application/rendering/RenderFrameBuilder.ts
+              anchor: sortedEntityIds whole-world traversal
+              description: Frame and stage-build work scales with the whole cast; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-02
+              description: Authoritative accepted provenance for S5-02. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/rendering/RenderFrameBuilder.ts
+              anchor: "L678: const sortedEntityIds = Object.keys(worldState.entities).sort((a,
+                b) =>"
+              description: Frame and stage-build work scales with the whole cast. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+            - path: src/application/rendering/RenderFrameBuilder.ts
+              anchor: "L759: // Only the drawn stage's space is posed; other spaces skip pose
+                work but are still sorted."
+              description: "Partial fix shipped by pre-05d-renderer-shape: frames pose only
+                the drawn space, bodies are built only for present poses, the
+                per-frame stage traversal is gone and room changes build from a
+                shared cache (run 3: trip peak 17.8 ms on two proving rooms).
+                Residual: RenderFrameBuilder still sorts every entity id per
+                frame, and whole-cast scaling at 100 and 400 characters was not
+                re-measured. Reassigned by owner decision for the crowd
+                renderer, which must measure at crowd scale."
+          severity: major
+          status: open
+          fixing_change: cm-presence-render-crowd
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
   - id: S5-05
     summary: Renderer-owned shape literals and closed vocabulary
     source:
@@ -1974,14 +2059,24 @@ entries:
         description: Renderer-owned shape literals and closed vocabulary. Exact source
           excerpts supersede earlier descriptive/imprecise code anchors;
           accepted scope, status and owner remain unchanged.
+      - path: src/interfaces/three/StageKitbashBuilders.ts
+        anchor: "L409: export function buildStagePropGroup("
+        description: "Props half shipped by pre-05d-renderer-shape: stage props draw
+          from a content shape library keyed by kitbashId through
+          resolvePropShape, with no renderer prop literals or isPortal geometry
+          branch. Residual: wall motif, headgear, cloak, held-prop and
+          drone-disguise shapes are still renderer switches with silent
+          fallbacks (L237: function buildSingleMotifUnitGeometry(), a declared
+          non-goal of that change. Reassigned by owner decision to the change
+          whose scope makes kitbash recipes data with a resolve contract test."
     severity: major
     status: open
-    fixing_change: pre-05d-renderer-shape
+    fixing_change: pre-05b-pack-source-of-truth
     evidence: null
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 3
+    revision: 4
     history:
       - identity:
           id: S5-05
@@ -2108,6 +2203,88 @@ entries:
           severity: major
           status: open
           fixing_change: pre-05d-renderer-shape
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S5-05
+        sequence: 4
+        operation: update
+        reason: "Owner decision at archive: props half shipped by
+          pre-05d-renderer-shape; remaining motif and character kitbash literals
+          reassigned to pre-05b-pack-source-of-truth"
+        before:
+          summary: Renderer-owned shape literals and closed vocabulary
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-05
+              description: Renderer-owned shape literals and closed vocabulary
+            - path: src/interfaces/three/StageKitbashBuilders.ts
+              anchor: buildShapeGeometry/buildHeadGeometry shape switches
+              description: Renderer-owned shape literals and closed vocabulary; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: src/interfaces/three/StageKitbashBuilders.ts
+              anchor: buildSingleMotifUnitGeometry/buildHeadgearGeometry/buildCloakGeometry/buildHeldPropGeometry/buildDroneDisguiseGeometry
+              description: The initial buildShapeGeometry/buildHeadGeometry labels were
+                descriptive rather than actual names; these switches contain the
+                renderer-owned shape literals.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-05
+              description: Authoritative accepted provenance for S5-05. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/three/StageKitbashBuilders.ts
+              anchor: "L142: function buildSingleMotifUnitGeometry("
+              description: Renderer-owned shape literals and closed vocabulary. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: open
+          fixing_change: pre-05d-renderer-shape
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Renderer-owned shape literals and closed vocabulary
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-05
+              description: Renderer-owned shape literals and closed vocabulary
+            - path: src/interfaces/three/StageKitbashBuilders.ts
+              anchor: buildShapeGeometry/buildHeadGeometry shape switches
+              description: Renderer-owned shape literals and closed vocabulary; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: src/interfaces/three/StageKitbashBuilders.ts
+              anchor: buildSingleMotifUnitGeometry/buildHeadgearGeometry/buildCloakGeometry/buildHeldPropGeometry/buildDroneDisguiseGeometry
+              description: The initial buildShapeGeometry/buildHeadGeometry labels were
+                descriptive rather than actual names; these switches contain the
+                renderer-owned shape literals.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-05
+              description: Authoritative accepted provenance for S5-05. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/three/StageKitbashBuilders.ts
+              anchor: "L142: function buildSingleMotifUnitGeometry("
+              description: Renderer-owned shape literals and closed vocabulary. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+            - path: src/interfaces/three/StageKitbashBuilders.ts
+              anchor: "L409: export function buildStagePropGroup("
+              description: "Props half shipped by pre-05d-renderer-shape: stage props draw
+                from a content shape library keyed by kitbashId through
+                resolvePropShape, with no renderer prop literals or isPortal
+                geometry branch. Residual: wall motif, headgear, cloak,
+                held-prop and drone-disguise shapes are still renderer switches
+                with silent fallbacks (L237: function
+                buildSingleMotifUnitGeometry(), a declared non-goal of that
+                change. Reassigned by owner decision to the change whose scope
+                makes kitbash recipes data with a resolve contract test."
+          severity: major
+          status: open
+          fixing_change: pre-05b-pack-source-of-truth
           evidence: null
           blocker: null
           revisit_when: null
