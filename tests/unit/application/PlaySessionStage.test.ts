@@ -6,8 +6,18 @@ import {
   formatPropSemanticId,
   PlaySession,
   RenderFrameBuilder,
+  resolvePropShape,
+  type ShapeLibrary,
 } from '../../../src/application/index.js';
+import {
+  DEFAULT_HIGHGLASS_VISUAL_THEME,
+  STARTER_HOLD_CHARACTER_VISUALS,
+  STARTER_HOLD_PACK,
+  STARTER_HOLD_SHAPES,
+  STARTER_HOLD_STAGE_DIRECTORY,
+} from '../../../src/content/index.js';
 import { makeStageBlueprint } from '../../support/makeStageBlueprint.js';
+import { makeShapeLibrary } from '../../support/makeShapeLibrary.js';
 import { THEME, character, coordinatorFor, doorSession } from './PlaySessionFixtures.js';
 
 describe('PlaySession stage selection and rendering', () => {
@@ -23,6 +33,9 @@ describe('PlaySession stage selection and rendering', () => {
     expect(source).not.toContain('char_yard_walker');
     expect(source).not.toContain('space_glass_yard');
     expect(source).not.toContain('space_player_chambers');
+    for (const shapeId of Object.keys(STARTER_HOLD_SHAPES)) {
+      expect(source).not.toContain(shapeId);
+    }
     expect(source).not.toContain('src/content');
     expect(source).not.toContain("from 'three'");
   });
@@ -50,8 +63,19 @@ describe('PlaySession stage selection and rendering', () => {
       },
       'gameplay',
     );
+    const stage = makeStageBlueprint('space_other', {
+      props: [
+        {
+          propId: 'prop_lamp',
+          semanticId: formatPropSemanticId('space_other', 'prop_lamp'),
+          kitbashId: 'other_lamp',
+          position: [0, 0, 0],
+        },
+      ],
+    });
     const session = new PlaySession(coordinator, new RenderFrameBuilder(), {
-      stages: new Map([['space_other', makeStageBlueprint('space_other')]]),
+      stages: new Map([['space_other', stage]]),
+      shapes: makeShapeLibrary('other_lamp'),
       characterVisuals: [],
       theme: THEME,
       focusEntityId: 'char_other',
@@ -127,6 +151,7 @@ describe('PlaySession stage selection and rendering', () => {
     );
     const session = new PlaySession(coordinator, new RenderFrameBuilder(), {
       stages: new Map([['space_home', makeStageBlueprint('space_home')]]),
+      shapes: makeShapeLibrary(),
       characterVisuals: [],
       theme: THEME,
       focusEntityId: 'char_home',
@@ -145,6 +170,7 @@ describe('PlaySession stage selection and rendering', () => {
         ['space_home', makeStageBlueprint('space_home')],
         ['space_unregistered', makeStageBlueprint('space_unregistered')],
       ]),
+      shapes: makeShapeLibrary(),
       characterVisuals: [],
       theme: THEME,
       focusEntityId: 'char_home',
@@ -193,6 +219,7 @@ describe('PlaySession stage selection and rendering', () => {
     });
     const session = new PlaySession(coordinator, new RenderFrameBuilder(), {
       stages: new Map([['space_lane', stage]]),
+      shapes: makeShapeLibrary('test_marker'),
       characterVisuals: [],
       theme: THEME,
       focusEntityId: 'char_walker',
@@ -237,11 +264,204 @@ describe('PlaySession stage selection and rendering', () => {
       () =>
         new PlaySession(coordinator, new RenderFrameBuilder(), {
           stages: new Map([['space_wide', makeStageBlueprint('space_wide')]]),
+          shapes: makeShapeLibrary(),
           characterVisuals: [],
           theme: THEME,
           focusEntityId: 'char_walker',
         }),
     ).toThrow("Waypoint 'wp_near' is outside the floor of space 'space_wide'");
     expect(coordinator.getWorldState()).toBe(world);
+  });
+
+  describe('launch shape check', () => {
+    function twoStageCoordinator() {
+      const space = (id: string, waypointId: string) => ({
+        id,
+        name: id,
+        kind: 'indoor_room' as const,
+        earshotRadiusMeters: 8,
+        surfaceMaterial: 'stone' as const,
+        acousticClass: 'tight_interior' as const,
+        ambientMaskLoudness: 0.1,
+        connectedSpaceIds: [],
+        waypoints: [{ id: waypointId, position: [0, 0, 0] as const }],
+      });
+      return coordinatorFor(
+        {
+          epochId: 'epoch_play',
+          packId: 'test_launch_shapes',
+          packVersion: 1,
+          imports: [],
+          spaces: [space('space_a', 'wp_a'), space('space_b', 'wp_b')],
+          characters: [character('char_a', 'space_a', 'wp_a')],
+        },
+        'gameplay',
+      );
+    }
+
+    function stageWithProp(spaceId: string, propId: string, kitbashId: string) {
+      return makeStageBlueprint(spaceId, {
+        footprint: { widthMeters: 20, depthMeters: 20, heightMeters: 6 },
+        props: [
+          {
+            propId,
+            semanticId: formatPropSemanticId(spaceId, propId),
+            kitbashId,
+            position: [0, 0, 0],
+          },
+        ],
+      });
+    }
+
+    function launch(
+      coordinator: ReturnType<typeof twoStageCoordinator>,
+      shapes: unknown,
+      stageA = stageWithProp('space_a', 'prop_one', 'missing_a'),
+    ) {
+      return new PlaySession(coordinator, new RenderFrameBuilder(), {
+        stages: new Map([
+          ['space_a', stageA],
+          ['space_b', stageWithProp('space_b', 'prop_two', 'missing_b')],
+        ]),
+        shapes: shapes as ShapeLibrary,
+        characterVisuals: [],
+        theme: THEME,
+        focusEntityId: 'char_a',
+      });
+    }
+
+    function thrownMessage(run: () => unknown): string {
+      try {
+        run();
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
+      throw new Error('expected the launch to throw');
+    }
+
+    it('reports every unknown shape in one error and leaves the world unchanged', () => {
+      const coordinator = twoStageCoordinator();
+      const world = coordinator.getWorldState();
+      const message = thrownMessage(() => launch(coordinator, makeShapeLibrary('present_shape')));
+      expect(message).toMatch(/^Launch stages name unknown shapes: /);
+      for (const fragment of [
+        "stage 'stage_space_a' prop 'prop_one' kitbashId 'missing_a'",
+        "stage 'stage_space_b' prop 'prop_two' kitbashId 'missing_b'",
+      ]) {
+        expect(message).toContain(fragment);
+      }
+      expect(coordinator.getWorldState()).toBe(world);
+    });
+
+    it('rejects an invalid library by key and leaves the world unchanged', () => {
+      const coordinator = twoStageCoordinator();
+      const world = coordinator.getWorldState();
+      const invalid = {
+        bad_box: {
+          surface: 'wood',
+          parts: [{ primitive: 'box', width: 1, height: 1, depth: -1, offset: [0, 0, 0] }],
+        },
+      };
+      expect(thrownMessage(() => launch(coordinator, invalid))).toBe(
+        'Launch shape library is invalid at "bad_box"',
+      );
+      expect(coordinator.getWorldState()).toBe(world);
+    });
+
+    it.each([
+      ['a null library', null, 'Launch shape library is invalid at (library)'],
+      [
+        'an own __proto__ key',
+        JSON.parse('{"__proto__":{"surface":"wood","parts":[]}}') as unknown,
+        'Launch shape library is invalid at "__proto__"',
+      ],
+      [
+        'a key that is not an identifier token',
+        { 'Oak Door\n[INFO] forged': { surface: 'wood', parts: [] } },
+        'Launch shape library is invalid at "Oak Door\\n[INFO] forged"',
+      ],
+    ])('rejects %s with a quoted, bounded key', (_label, shapes, expected) => {
+      expect(thrownMessage(() => launch(twoStageCoordinator(), shapes))).toBe(expected);
+    });
+
+    it('bounds a long miss list', () => {
+      const coordinator = twoStageCoordinator();
+      const props = Array.from({ length: 25 }, (_, index) => ({
+        propId: `prop_${index}`,
+        semanticId: formatPropSemanticId('space_a', `prop_${index}`),
+        kitbashId: `missing_${index}`,
+        position: [0, 0, 0] as const,
+      }));
+      const crowded = makeStageBlueprint('space_a', { props });
+      const message = thrownMessage(() => launch(coordinator, makeShapeLibrary(), crowded));
+      expect(message).toContain("kitbashId 'missing_19'");
+      expect(message).not.toContain("kitbashId 'missing_20'");
+      expect(message).toMatch(/; and 6 more$/);
+    });
+
+    // wp_far lies outside the 20 m stage floor, so the floor check rejects this launch too;
+    // the shape error winning proves the shape check runs first.
+    it('checks shapes before the stage floor', () => {
+      const offFloor = coordinatorFor(
+        {
+          epochId: 'epoch_play',
+          packId: 'test_launch_order',
+          packVersion: 1,
+          imports: [],
+          spaces: [
+            {
+              id: 'space_a',
+              name: 'space_a',
+              kind: 'indoor_room',
+              earshotRadiusMeters: 8,
+              surfaceMaterial: 'stone',
+              acousticClass: 'tight_interior',
+              ambientMaskLoudness: 0.1,
+              connectedSpaceIds: [],
+              waypoints: [
+                { id: 'wp_a', position: [0, 0, 0] },
+                { id: 'wp_far', position: [60, 0, 0] },
+              ],
+            },
+          ],
+          characters: [character('char_a', 'space_a', 'wp_a')],
+        },
+        'gameplay',
+      );
+      const stage = stageWithProp('space_a', 'prop_one', 'missing_a');
+      const build = (shapes: ShapeLibrary) => () =>
+        new PlaySession(offFloor, new RenderFrameBuilder(), {
+          stages: new Map([['space_a', stage]]),
+          shapes,
+          characterVisuals: [],
+          theme: THEME,
+          focusEntityId: 'char_a',
+        });
+      expect(thrownMessage(build(makeShapeLibrary('missing_a')))).toMatch(/outside the floor/);
+      expect(thrownMessage(build(makeShapeLibrary()))).toMatch(
+        /^Launch stages name unknown shapes: /,
+      );
+    });
+
+    it('accepts the proving launch and resolves the yard door to its box', () => {
+      const coordinator = coordinatorFor(STARTER_HOLD_PACK, 'gameplay');
+      const session = new PlaySession(coordinator, new RenderFrameBuilder(), {
+        stages: new Map(Object.entries(STARTER_HOLD_STAGE_DIRECTORY)),
+        shapes: STARTER_HOLD_SHAPES,
+        characterVisuals: STARTER_HOLD_CHARACTER_VISUALS,
+        theme: DEFAULT_HIGHGLASS_VISUAL_THEME,
+        focusEntityId: 'char_player_operative',
+      });
+      expect(session.getResidentStage()?.spaceId).toBe('space_player_chambers');
+      const door = STARTER_HOLD_STAGE_DIRECTORY['space_glass_yard']?.props.find(
+        (prop) => prop.propId === 'prop_chambers_door',
+      );
+      expect(door === undefined ? null : resolvePropShape(door, STARTER_HOLD_SHAPES)).toMatchObject(
+        {
+          ok: true,
+          parts: [{ primitive: 'box', width: 1.2, height: 2.2, depth: 0.14 }],
+        },
+      );
+    });
   });
 });

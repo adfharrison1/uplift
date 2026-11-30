@@ -14,6 +14,7 @@ import {
   InMemorySessionTelemetry,
 } from '../../../src/infrastructure/index.js';
 import { makeStageBlueprint } from '../../support/makeStageBlueprint.js';
+import { makeShapeLibrary } from '../../support/makeShapeLibrary.js';
 
 export const THEME = EpochVisualThemeSchema.parse({
   id: 'theme_play',
@@ -78,7 +79,7 @@ export function coordinatorFor(
   const registry = new EpochModuleRegistry();
   registry.registerPack(pack);
   return new SimulationCoordinator({
-    epochId: 'epoch_play',
+    epochId: pack.epochId,
     registry,
     telemetry: new InMemorySessionTelemetry('session_play', createClock()),
     saveRepository: new InMemorySaveSlotRepository(),
@@ -146,6 +147,7 @@ export function doorSession(
       ['space_room', makeStageBlueprint('space_room')],
       ['space_yard', makeStageBlueprint('space_yard')],
     ]),
+    shapes: makeShapeLibrary(),
     characterVisuals: [],
     theme: THEME,
     focusEntityId: 'char_walker',

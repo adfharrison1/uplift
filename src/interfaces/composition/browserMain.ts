@@ -10,6 +10,7 @@ import {
   type EpochVisualTheme,
   PlaySession,
   RenderFrameBuilder,
+  type ShapeLibrary,
   type StageSceneBlueprint,
   SimulationCoordinator,
 } from '../../application/index.js';
@@ -17,6 +18,7 @@ import {
   DEFAULT_HIGHGLASS_VISUAL_THEME,
   STARTER_HOLD_CHARACTER_VISUALS,
   STARTER_HOLD_PACK,
+  STARTER_HOLD_SHAPES,
   STARTER_HOLD_STAGE_DIRECTORY,
 } from '../../content/index.js';
 import {
@@ -71,6 +73,7 @@ const TELEMETRY_ENTRY_CAP = 2048;
 export interface CampaignLaunch {
   readonly pack: EpochModulePackInput;
   readonly stages: ReadonlyMap<string, StageSceneBlueprint>;
+  readonly shapes: ShapeLibrary;
   readonly characterVisuals: ReadonlyArray<CharacterVisualBlueprint>;
   readonly theme: EpochVisualTheme;
   readonly focusEntityId: string;
@@ -138,6 +141,7 @@ export function bootCampaignPage(
   });
   const session = new PlaySession(coordinator, new RenderFrameBuilder(), {
     stages: launch.stages,
+    shapes: launch.shapes,
     characterVisuals: launch.characterVisuals,
     theme: launch.theme,
     focusEntityId: launch.focusEntityId,
@@ -568,6 +572,7 @@ if (typeof document !== 'undefined') {
   bootCampaignPage(document, window, {
     pack: STARTER_HOLD_PACK,
     stages: new Map(Object.entries(STARTER_HOLD_STAGE_DIRECTORY)),
+    shapes: STARTER_HOLD_SHAPES,
     characterVisuals: STARTER_HOLD_CHARACTER_VISUALS,
     theme: DEFAULT_HIGHGLASS_VISUAL_THEME,
     focusEntityId: 'char_player_operative',

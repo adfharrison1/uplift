@@ -5,6 +5,7 @@ import {
   RenderFrameBuilder,
 } from '../../../src/application/index.js';
 import { makeStageBlueprint } from '../../support/makeStageBlueprint.js';
+import { makeShapeLibrary } from '../../support/makeShapeLibrary.js';
 import { THEME, character, coordinatorFor, doorSession } from './PlaySessionFixtures.js';
 
 describe('PlaySession controls and frame behavior', () => {
@@ -75,6 +76,7 @@ describe('PlaySession controls and frame behavior', () => {
     );
     const session = new PlaySession(coordinator, new RenderFrameBuilder(), {
       stages: new Map([['space_home', makeStageBlueprint('space_home')]]),
+      shapes: makeShapeLibrary(),
       characterVisuals: [],
       theme: THEME,
       focusEntityId: 'char_home',
@@ -185,6 +187,7 @@ describe('PlaySession controls and frame behavior', () => {
     );
     const session = new PlaySession(coordinator, new RenderFrameBuilder(), {
       stages: new Map([['space_floor', makeStageBlueprint('space_floor')]]),
+      shapes: makeShapeLibrary(),
       characterVisuals: [],
       theme: THEME,
       focusEntityId: 'char_walker',

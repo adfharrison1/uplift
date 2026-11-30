@@ -122,3 +122,22 @@ Two independent task reviews, both run in Claude Code on `sonnet` (Claude list s
 | T2B-04 | nit | Deep-freeze is sampled at one nested path. | no change | `deepFreeze` recurses through `Object.values`; the sample proves nesting. |
 
 Defect ledger: no runtime defect reached shipped code. `npm run defects -- reconcile --check` passed.
+
+## Task 3.1 reviews
+
+Two independent task reviews, both run in Claude Code on `sonnet` (Claude list step 1, first run). T3A covered correctness, trust boundary and containment. T3B covered architecture, spec, coverage and documentation integrity. Neither saw the other's report.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T3A-01 | minor | The invalid-library error echoes unquoted, unbounded library keys and lists unbounded misses. | accepted | Keys are `JSON.stringify`-quoted and cut to `64` characters; both lists show at most `20` items plus "and N more". Tests "rejects … with a quoted, bounded key" (including a newline-forging key) and "bounds a long miss list". |
+| T3A-02 | minor | The session validates the library but keeps no parsed copy, so a later mutation or a prototype-bearing object is unchecked. | rejected | Launch content is compiled-in and deep-frozen (D2). The renderer (task 4) resolves through the same `Object.hasOwn` resolver and throws on a miss, so a retained copy adds an API without closing a reachable gap. |
+| T3A-03, T3B-04 | minor/nit | "World unchanged" holds trivially, and nothing pins the check-before-floor ordering. | accepted | Test "checks shapes before the stage floor": the same launch fails the floor check with a valid library and fails the shape check without one. |
+| T3A-04 | nit | Root, `__proto__` and bad-key library failures are not exercised through `PlaySession`. | accepted | `it.each` over a null library, an own `__proto__` key and a non-token key, with exact messages. |
+| T3A-05 | nit | `toMatchObject` on the door's parts. | no change | Array matching is length-exact, so the single part is pinned. |
+| T3B-01 | minor | "Blank page" is inaccurate; the shell and canvas mount first. | accepted | The interfaces README says the exception comes after the shell and canvas mount and before the first frame. |
+| T3B-02 | minor | The application README's payload list omits `STARTER_HOLD_SHAPES`. | accepted | Added. |
+| T3B-03 | minor | The tests guides do not mention `makeShapeLibrary`. | accepted | `tests/README.md` and `tests/AGENTS.md` item 9 describe it. |
+| T3B-05 | nit | try/catch plus `toContain` would pass an empty message on no throw. | accepted | `thrownMessage` fails when nothing is thrown, and the message prefix is asserted. |
+| T3B-06 | nit | `'(library)'` fallback for root-level issues. | no change | Intended; now covered by the null-library case. |
+
+Defect ledger: no runtime defect reached shipped code. `npm run defects -- reconcile --check` passed.

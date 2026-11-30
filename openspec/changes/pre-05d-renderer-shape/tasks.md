@@ -78,7 +78,7 @@ At every checkpoint:
 
 ## 3. Launch carries shapes and rejects bad ones
 
-- [ ] 3.1 Launch carries shapes and rejects bad ones. **Commit:** `feat(application): check launch shapes before play`
+- [x] 3.1 Launch carries shapes and rejects bad ones. **Commit:** `feat(application): check launch shapes before play`
   - **Files:**
     - Add `shapes` to `PlaySessionLaunch`. In the `PlaySession` constructor, parse the library and run `checkStageShapes` before `resolveResident`, throwing one error that lists every miss or the bad library key.
     - Add `shapes` to `CampaignLaunch` in `browserMain.ts` and pass `STARTER_HOLD_SHAPES` at startup.

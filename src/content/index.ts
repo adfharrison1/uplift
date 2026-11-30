@@ -14,6 +14,7 @@ export {
 export { STARTER_HOLD_CHARACTER_VISUALS } from './scene/starterHoldCharacterVisuals.js';
 export {
   STARTER_HOLD_CHAMBERS_STAGE,
+  STARTER_HOLD_SHAPES,
   STARTER_HOLD_STAGE_DIRECTORY,
   STARTER_HOLD_YARD_STAGE,
 } from './scene/starterHoldStages.js';

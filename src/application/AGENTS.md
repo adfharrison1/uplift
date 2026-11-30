@@ -36,8 +36,9 @@
 
 ## Play session
 
-- Keep `PlaySession` in `src/application/shell/PlaySession.ts` and re-export it from `src/application/index.ts`. Do not import `src/content/`, `three`, or DOM. `STARTER_HOLD_CHARACTER_VISUALS` and `STARTER_HOLD_STAGE_DIRECTORY` are a launch payload supplied by the caller.
+- Keep `PlaySession` in `src/application/shell/PlaySession.ts` and re-export it from `src/application/index.ts`. Do not import `src/content/`, `three`, or DOM. `STARTER_HOLD_CHARACTER_VISUALS`, `STARTER_HOLD_STAGE_DIRECTORY` and `STARTER_HOLD_SHAPES` are a launch payload supplied by the caller.
 - `PlaySessionLaunch.stages` is keyed by `spaceId`. Throw when `stage.spaceId` does not equal that key.
+- `PlaySessionLaunch.shapes` is replaced together with the stages and theme. Before stage floors are checked or a stage is resolved, parse it with `ShapeLibrarySchema` and run `checkStageShapes`. Throw one error naming the invalid library keys, or every miss as stage, prop and `kitbashId`. This interim check moves into launch validation later.
 - `frame` calls `coordinator.tick` with wall-clock `dt`, resolves the resident stage, then `buildFrame` with `tickInterpolation` from `getLastTick()`. Forward `reduceMotionAndFlashing` when the caller sets it. Forward `aspect` only when it is finite and greater than `0`.
 - An unregistered focus space keeps the resident stage and sets status `missing_stage`. A registered space change returns the previous `stageId` as `releasedStageId`. The first resolve, when no stage was resident, returns `null`.
 - `clickFloor` takes world meters. While paused it returns `paused` and does not query waypoints. A point farther than `FLOOR_WAYPOINT_RADIUS_METERS` (`1.5`) from every waypoint in the focus entity's space returns `miss`.

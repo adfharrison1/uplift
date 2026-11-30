@@ -14,6 +14,7 @@ import {
   DEFAULT_HIGHGLASS_VISUAL_THEME,
   STARTER_HOLD_CHARACTER_VISUALS,
   STARTER_HOLD_PACK,
+  STARTER_HOLD_SHAPES,
   STARTER_HOLD_STAGE_DIRECTORY,
 } from '../../../src/content/index.js';
 import { EpochModuleRegistry, type TelemetryClock } from '../../../src/domain/index.js';
@@ -39,6 +40,7 @@ import {
   createSpaceTopology,
 } from '../../../src/interfaces/composition/residentPlayLists.js';
 import { createStageLab } from '../../../src/interfaces/composition/stageLabPanel.js';
+import { makeShapeLibrary } from '../../support/makeShapeLibrary.js';
 import {
   handleLocalDiskBridgeRequest,
   InMemoryDomAttributeSink,
@@ -154,6 +156,7 @@ function doorSession(
   }
   const session = new PlaySession(coordinator, new RenderFrameBuilder(), {
     stages,
+    shapes: makeShapeLibrary('test_door'),
     characterVisuals: [],
     theme: EpochVisualThemeSchema.parse(theme()),
     focusEntityId: 'char_walker',
@@ -473,6 +476,7 @@ describe('play input and the stage lab', () => {
     });
     const session = new PlaySession(coordinator, new RenderFrameBuilder(), {
       stages: new Map(Object.entries(STARTER_HOLD_STAGE_DIRECTORY)),
+      shapes: STARTER_HOLD_SHAPES,
       characterVisuals: STARTER_HOLD_CHARACTER_VISUALS,
       theme: DEFAULT_HIGHGLASS_VISUAL_THEME,
       focusEntityId: 'char_player_operative',

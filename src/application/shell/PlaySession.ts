@@ -1,12 +1,19 @@
 /**
  * Campaign play session (`src/application/shell/PlaySession.ts`).
  *
- * Pure host for one launch payload: stage directory, character visuals, theme, and focus entity.
+ * Pure host for one launch payload: stage directory, shape library, character visuals, theme,
+ * and focus entity. The constructor rejects a bad shape library or unknown prop shapes before
+ * it touches the coordinator.
  * Each frame calls the coordinator fixed-step tick once, then builds one render frame
  * for the resident stage. No DOM, Three.js, or content pack.
  */
 import type { PortalState } from '../../domain/index.js';
 import type { RenderFrame, RenderFrameBuilder } from '../rendering/RenderFrameBuilder.js';
+import {
+  checkStageShapes,
+  type ShapeLibrary,
+  ShapeLibrarySchema,
+} from '../rendering/ShapeDescriptor.js';
 import type {
   CharacterVisualBlueprint,
   EpochVisualTheme,
@@ -30,6 +37,8 @@ export type FloorClickResult = WaypointMoveRequestStatus | 'miss';
 
 export interface PlaySessionLaunch {
   readonly stages: ReadonlyMap<string, StageSceneBlueprint>;
+  /** Shape library keyed by `kitbashId`; replaced together with the stages and theme. */
+  readonly shapes: ShapeLibrary;
   readonly characterVisuals: ReadonlyArray<CharacterVisualBlueprint>;
   readonly theme: EpochVisualTheme;
   readonly focusEntityId: string;
@@ -76,6 +85,7 @@ export class PlaySession {
       }
       stages.set(spaceId, stage);
     }
+    assertLaunchShapes([...stages.values()], launch.shapes);
     this.coordinator = coordinator;
     this.frameBuilder = frameBuilder;
     this.stages = stages;
@@ -326,4 +336,44 @@ export class PlaySession {
     this.residentStage = next;
     return releasedStageId;
   }
+}
+
+/**
+ * Interim launch check until `validateLaunch` owns it: the library must parse, and every
+ * stage prop must name a shape it owns. One error lists every miss.
+ */
+function assertLaunchShapes(
+  stages: ReadonlyArray<StageSceneBlueprint>,
+  shapes: ShapeLibrary,
+): void {
+  const parsed = ShapeLibrarySchema.safeParse(shapes);
+  if (!parsed.success) {
+    // Library keys are unvalidated input here, so quote and bound them before echoing.
+    const keys = [
+      ...new Set(
+        parsed.error.issues.map((issue) =>
+          issue.path[0] === undefined
+            ? '(library)'
+            : JSON.stringify(String(issue.path[0]).slice(0, LAUNCH_ERROR_KEY_CHARS)),
+        ),
+      ),
+    ];
+    throw new Error(`Launch shape library is invalid at ${boundedList(keys, ', ')}`);
+  }
+  const misses = checkStageShapes(stages, parsed.data);
+  if (misses.length > 0) {
+    const listed = misses.map(
+      (miss) => `stage '${miss.stageId}' prop '${miss.propId}' kitbashId '${miss.kitbashId}'`,
+    );
+    throw new Error(`Launch stages name unknown shapes: ${boundedList(listed, '; ')}`);
+  }
+}
+
+const LAUNCH_ERROR_KEY_CHARS = 64;
+const LAUNCH_ERROR_MAX_ITEMS = 20;
+
+function boundedList(items: readonly string[], separator: string): string {
+  const shown = items.slice(0, LAUNCH_ERROR_MAX_ITEMS).join(separator);
+  const hidden = items.length - LAUNCH_ERROR_MAX_ITEMS;
+  return hidden > 0 ? `${shown}${separator}and ${hidden} more` : shown;
 }
