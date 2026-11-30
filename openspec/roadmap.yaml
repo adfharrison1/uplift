@@ -331,6 +331,11 @@ entries:
     specs_modified:
       - kinematics
     status: archived
+    archive_protocol: v1
+    archive_receipt:
+      kind: change
+      change_id: hx-kinematics
+      relative_path: defect-resolution.yaml
     scope: "Refactor under the golden run first: step per locomotion mode behind a
       context object so commit, steer and presence can be hosted, with a total
       phase-transition helper and the stale phase fields removed. Then
@@ -339,11 +344,6 @@ entries:
       door-closes-mid-route dwell and retarget-from-last-waypoint, zero-speed
       moves rejected, and hop distance in metres, with the waypoint-truncation
       and blocked-outcome scenarios."
-    archive_protocol: v1
-    archive_receipt:
-      kind: change
-      change_id: hx-kinematics
-      relative_path: defect-resolution.yaml
   - id: pre-05d-renderer-shape
     title: "Pre-05d: shape descriptor and resident-space renderer"
     milestone: M2
@@ -353,7 +353,7 @@ entries:
       - (new) shape-descriptor
       - play-shell
       - chiaroscuro-stage-and-kitbash-renderer
-    status: planned
+    status: archived
     scope: A content shape descriptor (primitive, dims, offset; box, cylinder, cone,
       icosahedron) is read by the renderer and the application footprint builder
       and also carries the surface attribute that footsteps need; unknown shape
@@ -361,6 +361,11 @@ entries:
       renderer builds only resident-space poses, caches geometry and materials
       with shared-resource-safe dispose, and warms up with compileAsync so a
       room change no longer hitches.
+    archive_protocol: v1
+    archive_receipt:
+      kind: change
+      change_id: pre-05d-renderer-shape
+      relative_path: defect-resolution.yaml
   - id: 05d-input-and-control-frame
     title: "05d (amended) part 1: InputFrame and control frame"
     milestone: M2
@@ -370,7 +375,8 @@ entries:
       - play-shell
     status: planned
     note: Steer must wait on the stage residency's canDraw(), so input applied while
-      a new room warms (at most 400 ms) never moves a body the player cannot see.
+      a new room warms (at most 400 ms) never moves a body the player cannot
+      see.
     scope: InputState/InputFrame on event.code with blur and visibility reset and
       edge-triggered Space, plus a camera control frame derived from volume
       yaw/pitch with latch and a single zoom-out so the dead fields drive the
@@ -457,11 +463,12 @@ entries:
     status: planned
     scope: validateLaunch(pack, stages, visuals) collects all errors with ids and
       file hints and folds in the interim shape-id check from the renderer
-      change (today in the PlaySession constructor over PlaySessionLaunch.shapes). defineModuleKind replaces the closed 11-kind registry, the
-      registry gets a ref table (institutionalLineageId ref added, duplicate
-      check dropped), the epoch-agnostic denylist is derived from exported packs
-      and moved to tests/architecture, and an arch test forbids a new kind or
-      effect without content using it.
+      change (today in the PlaySession constructor over
+      PlaySessionLaunch.shapes). defineModuleKind replaces the closed 11-kind
+      registry, the registry gets a ref table (institutionalLineageId ref added,
+      duplicate check dropped), the epoch-agnostic denylist is derived from
+      exported packs and moved to tests/architecture, and an arch test forbids a
+      new kind or effect without content using it.
   - id: pre-05b-pack-source-of-truth
     title: "Pre-05b-1: JSON packs and stages, section docs truth"
     milestone: M3
@@ -477,12 +484,12 @@ entries:
       through validateLaunch with no TS emission, the stage-lab save gets an
       end-to-end scenario to its consumer, the shape library loads from JSON
       through ShapeLibrarySchema and stored stages missing a kitbashId are
-      migrated or rejected, and kitbash recipes become data with
-      a resolve contract test. Section AGENTS recipes are rewritten to working
-      steps, stale HF/ONNX pointers fixed (the planned local generation worker
-      stays), the lab Save caveat added, fixtures moved out of the content
-      barrel, the pre-P2 plan lines (config line 56) removed, and the docs-truth
-      test extended to section AGENTS with the check that every named *Blueprint
+      migrated or rejected, and kitbash recipes become data with a resolve
+      contract test. Section AGENTS recipes are rewritten to working steps,
+      stale HF/ONNX pointers fixed (the planned local generation worker stays),
+      the lab Save caveat added, fixtures moved out of the content barrel, the
+      pre-P2 plan lines (config line 56) removed, and the docs-truth test
+      extended to section AGENTS with the check that every named *Blueprint
       exists unless tagged (planned).
   - id: 05b-1-watch-clock-and-time-spend
     title: "05b-1 (split of 05b): watch clock and Committed Time-Spend"
@@ -596,8 +603,8 @@ entries:
     status: planned
     scope: A renderer subset gives crowd and materialized NPCs meshes via the shape
       descriptor and residency cache, extending the pose-driven body attach,
-      detach and group reuse with pooling; the merged Tier-3 crowd route stays parked
-      until a measured frame budget needs it.
+      detach and group reuse with pooling; the merged Tier-3 crowd route stays
+      parked until a measured frame budget needs it.
   - id: cm-threads-and-pillars
     title: "Core step 4a: ThreadRuntime and pillar relations"
     milestone: M3
