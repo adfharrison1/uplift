@@ -212,7 +212,11 @@ Manual evidence on the reference Mac records:
 - the live and created program counts before and after an A→B→A round trip;
 - the typical hold.
 
-Acceptance: the created count does not rise on the return leg, and the room-change frame work and next frame are no worse than baseline.
+Acceptance, against the task 1.2 baseline in `measurements.md`:
+
+- the created program count does not rise on the return leg;
+- the room-change frame work and next frame are no worse than baseline;
+- the longest frame during a trip (the peak reset before the trip) is no worse than the baseline's `50.0` ms.
 
 ### D10. Docs placement and integrity
 

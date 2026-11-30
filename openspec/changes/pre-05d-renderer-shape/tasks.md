@@ -189,6 +189,7 @@ At every checkpoint:
   - **Manual evidence (reference Mac):**
     - The readout's room-change timing, against the task 1.2 baseline in `measurements.md`.
     - The readout's created program count across an A→B→A round trip, not rising on the return.
+    - The readout's peak for each trip, reset before the trip, no worse than the `50.0` ms baseline.
     - The typical hold.
     - The proving-slice page load with its shape library.
   - **Docs:**
