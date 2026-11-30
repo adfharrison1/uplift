@@ -155,3 +155,23 @@ Two independent task reviews, both run in Claude Code on `sonnet` (Claude list s
 | T4B-03 | nit | `buildShapePartGeometry` is not re-exported from the interfaces barrel. | no change | The module export is enough for its consumers; a barrel edit would add a fourth source file to the task. |
 
 Defect ledger: no runtime defect reached shipped code. `npm run defects -- reconcile --check` passed.
+
+## Task 5.1 reviews
+
+Two independent task reviews, both run in Claude Code on `sonnet` (Claude list step 1, first run). T5A covered counting, rollback, highlight, leaks, behaviour preservation and containment. T5B covered architecture, spec, coverage and documentation integrity. Neither saw the other's report.
+
+Implementation note: the lease gained `rollback()`. D5 says a failed build calls `releaseAll()`, but the spec requires a throwing build to leave entry counts unchanged, so `rollback()` also disposes the entries that build created when nothing else holds them.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T5A-01, T5B-01 | minor | A frame applied after disposal re-acquires highlight variants on a released lease, which a shared cache never sweeps. | accepted | A released lease throws on `geometry`/`material` and `highlightVariant` returns its base; a disposed graph ignores frames. Test "ignores frames after disposal and refuses acquires on a released lease". |
+| T5A-02, T5B-05 | minor/nit | Desaturation is tracked per graph but colour lives on shared materials. | accepted | Owner asked to close it. The cache records each material's applied desaturation and a colour version; a graph re-checks when its value or the version changes and recolours only materials showing another value. Test "keeps shared material colour right for two graphs on one cache, and settles when they agree". |
+| T5A-03, T5B-04 | minor/nit | The graph link is by object identity, and a sub-root falls to the legacy traversal, which would dispose cache-held resources. | accepted | Owner asked to close it. Caches mark every resource they build and the plain traversal skips them; frames look the graph up by `stageRoot`, so a copied `BuiltStageScene` works. Test "never destroys cache resources through a sub-root, and reaches the graph through a copy". |
+| T5A-04 | nit | Material keys assume a theme id fixes its colours. | accepted | Stated on `leaseToonMaterial`. |
+| T5A-05 | nit | The god-ray cone key is hand-written. | no change | It is the only open cone and its key cannot collide with `cone\|…`. |
+| T5A-06 | nit | Variants stay held until the graph is disposed. | no change | Bounded at two per base material and released with the graph. |
+| T5B-02 | minor | The rollback test asserts `size()` but not reference counts directly. | no change | Releasing the resident graph and sweeping to an empty cache fails if the rollback leaked any reference. |
+| T5B-03 | minor | The cache is not exported from `src/interfaces/index.ts`. | no change | Composition imports `three/` modules directly; a barrel edit would make a fourth source file. |
+| T5B-06 | nit | AGENTS does not say highlight variants are cached. | accepted | AGENTS calls `highlightVariant` a cached entry. |
+
+Defect ledger: no runtime defect reached shipped code. `npm run defects -- reconcile --check` passed.

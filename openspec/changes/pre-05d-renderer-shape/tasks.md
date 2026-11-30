@@ -114,7 +114,7 @@ At every checkpoint:
 
 ## 5. Counted cache, leases and per-object highlight
 
-- [ ] 5.1 Counted cache, leases and per-object highlight. **Commit:** `feat(interfaces): share stage resources through counted leases`
+- [x] 5.1 Counted cache, leases and per-object highlight. **Commit:** `feat(interfaces): share stage resources through counted leases`
   - **Files:**
     - Add `src/interfaces/three/StageResourceCache.ts`: leases with at most one reference per entry, idempotent `releaseAll`, `sweep`, theme-keyed materials, exact geometry keys, `highlightVariant`, `materials`, `size`.
     - Route floor, wall, motif, prop, god-ray and character resources in `StageKitbashBuilders.ts` and `ChiaroscuroStageRenderer.ts` through one lease per graph, with rollback on a throwing build.

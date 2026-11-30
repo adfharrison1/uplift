@@ -5,7 +5,8 @@
  * Constructs `THREE.Scene` and `THREE.Group` hierarchies from `EpochVisualTheme`,
  * `StageSceneBlueprint`, and `CharacterVisualBlueprint`, synchronizes `RenderFrame`
  * camera/entity/prop/fog/highlight state in O(N) time per frame, resolves raycast hits
- * to `semanticId`s, and deterministically disposes GPU resources (`disposeSceneGraph`).
+ * to `semanticId`s, and releases GPU resources (`disposeSceneGraph`). Each graph borrows its
+ * geometries and materials through one lease on a counted `StageResourceCache`.
  */
 import * as THREE from 'three';
 import {
@@ -24,11 +25,19 @@ import {
   buildStagePropGroup,
   buildWallMotifGroup,
   computeChiaroscuroColor,
-  createChiaroscuroToonMaterial,
   disposeSharedChiaroscuroGradientMap,
   getSharedChiaroscuroGradientMap,
+  leaseBoxGeometry,
+  leaseToonMaterial,
   resolveSurfaceMaterialHex,
 } from './StageKitbashBuilders.js';
+import {
+  createStageResourceCache,
+  type HighlightKind,
+  isStageCacheResource,
+  type StageResourceCache,
+  type StageResourceLease,
+} from './StageResourceCache.js';
 
 export interface BuiltStageScene {
   readonly scene: THREE.Scene;
@@ -45,6 +54,31 @@ export interface DisposeSceneGraphOptions {
 }
 
 /**
+ * Per-graph lease and the highlight and desaturation last applied to it. Material colour lives
+ * on the shared cache entry, which records the desaturation each material shows. A graph
+ * re-checks its materials when its own value or the cache's colour version changes, and
+ * recolours only the materials showing another value.
+ */
+interface GraphResources {
+  readonly cache: StageResourceCache;
+  readonly lease: StageResourceLease;
+  readonly privateCache: boolean;
+  readonly baseMaterials: WeakMap<THREE.Mesh, THREE.Material>;
+  highlighted: THREE.Mesh[];
+  selectedId: string | null;
+  hoveredId: string | null;
+  desaturation: number | null;
+  colourVersion: number;
+  released: boolean;
+}
+
+/**
+ * Links a built graph's scene root and stage root to the graph's lease. Frames look up the stage
+ * root, so a copied `BuiltStageScene` still reaches its graph.
+ */
+const graphResources = new WeakMap<object, GraphResources>();
+
+/**
  * Builds a complete Three.js chiaroscuro stage scene graph from `theme`, `stage`, `shapes`, and
  * `characterVisuals`. Every prop is resolved against `shapes` before anything is built; a missing
  * shape throws naming the stage, prop and `kitbashId`. Every generated mesh and group carries
@@ -55,8 +89,10 @@ export function buildStageSceneGraph(options: {
   readonly stage: StageSceneBlueprint;
   readonly shapes: ShapeLibrary;
   readonly characterVisuals?: ReadonlyArray<CharacterVisualBlueprint> | undefined;
+  /** Shared cache; without one the graph owns a private cache that its disposal sweeps. */
+  readonly resources?: StageResourceCache | undefined;
 }): BuiltStageScene {
-  const { theme, stage } = options;
+  const { stage } = options;
   const propParts: ReadonlyArray<ResolvedShapePart>[] = [];
   for (const prop of stage.props) {
     const resolved = resolvePropShape(prop, options.shapes);
@@ -68,6 +104,42 @@ export function buildStageSceneGraph(options: {
     propParts.push(resolved.parts);
   }
 
+  const cache = options.resources ?? createStageResourceCache();
+  const lease = cache.lease();
+  let built: BuiltStageScene;
+  try {
+    built = populateStageGraph(options, propParts, lease);
+  } catch (error) {
+    lease.rollback();
+    throw error;
+  }
+  const resources: GraphResources = {
+    cache,
+    lease,
+    privateCache: options.resources === undefined,
+    baseMaterials: new WeakMap(),
+    highlighted: [],
+    selectedId: null,
+    hoveredId: null,
+    desaturation: null,
+    colourVersion: -1,
+    released: false,
+  };
+  graphResources.set(built.scene, resources);
+  graphResources.set(built.stageRoot, resources);
+  return built;
+}
+
+function populateStageGraph(
+  options: {
+    readonly theme: EpochVisualTheme;
+    readonly stage: StageSceneBlueprint;
+    readonly characterVisuals?: ReadonlyArray<CharacterVisualBlueprint> | undefined;
+  },
+  propParts: ReadonlyArray<ReadonlyArray<ResolvedShapePart>>,
+  lease: StageResourceLease,
+): BuiltStageScene {
+  const { theme, stage } = options;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(theme.shadowTintHex);
   scene.fog = new THREE.FogExp2(theme.fogColorHex, theme.fogDensity);
@@ -97,12 +169,13 @@ export function buildStageSceneGraph(options: {
   const godRayCones: THREE.Mesh[] = [];
 
   // 1. Floor mesh
-  const floorGeom = new THREE.BoxGeometry(
+  const floorGeom = leaseBoxGeometry(
+    lease,
     stage.footprint.widthMeters,
     0.2,
     stage.footprint.depthMeters,
   );
-  const floorMat = createChiaroscuroToonMaterial({
+  const floorMat = leaseToonMaterial(lease, {
     baseHex: theme.stoneColorHex,
     theme,
     extraGrime: 0.2,
@@ -138,8 +211,13 @@ export function buildStageSceneGraph(options: {
     segGroup.position.set(placement.position[0], placement.position[1], placement.position[2]);
     segGroup.rotation.y = placement.rotationYRadians;
 
-    const wallGeom = new THREE.BoxGeometry(seg.widthMeters, seg.heightMeters, seg.thicknessMeters);
-    const wallMat = createChiaroscuroToonMaterial({
+    const wallGeom = leaseBoxGeometry(
+      lease,
+      seg.widthMeters,
+      seg.heightMeters,
+      seg.thicknessMeters,
+    );
+    const wallMat = leaseToonMaterial(lease, {
       baseHex: resolveSurfaceMaterialHex(seg.surfaceMaterial, theme),
       theme,
     });
@@ -149,7 +227,7 @@ export function buildStageSceneGraph(options: {
     segGroup.add(wallMesh);
 
     for (const motif of seg.motifs) {
-      const motifGroup = buildWallMotifGroup(seg.semanticId, motif, theme);
+      const motifGroup = buildWallMotifGroup(seg.semanticId, motif, theme, lease);
       segGroup.add(motifGroup);
       const motifSemId = motifGroup.userData['semanticId'] as string | undefined;
       if (motifSemId !== undefined) {
@@ -163,7 +241,7 @@ export function buildStageSceneGraph(options: {
 
   // 3. Stage props & portals
   for (const [index, prop] of stage.props.entries()) {
-    const propGroup = buildStagePropGroup(prop, propParts[index] ?? [], theme);
+    const propGroup = buildStagePropGroup(prop, propParts[index] ?? [], theme, lease);
     stageRoot.add(propGroup);
     propGroups.set(prop.propId, propGroup);
     semanticIndex.set(prop.semanticId, propGroup);
@@ -185,15 +263,22 @@ export function buildStageSceneGraph(options: {
     lightGroup.add(pointLight);
 
     if (lightSpec.hasGodRayCone) {
-      const coneGeom = new THREE.ConeGeometry(1.4, 3.6, 12, 1, true);
-      const coneMat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(lightSpec.colorHex),
-        transparent: true,
-        opacity: 0.14,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-      });
+      const coneGeom = lease.geometry(
+        'godray_cone|1.4|3.6|12',
+        () => new THREE.ConeGeometry(1.4, 3.6, 12, 1, true),
+      );
+      const coneMat = lease.material(
+        `godray|${lightSpec.colorHex}`,
+        () =>
+          new THREE.MeshBasicMaterial({
+            color: new THREE.Color(lightSpec.colorHex),
+            transparent: true,
+            opacity: 0.14,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            side: THREE.DoubleSide,
+          }),
+      );
       const coneMesh = new THREE.Mesh(coneGeom, coneMat);
       coneMesh.name = `${lightSpec.semanticId}.godray`;
       coneMesh.position.set(0, -1.8, 0);
@@ -208,7 +293,7 @@ export function buildStageSceneGraph(options: {
 
   // 5. Character posture/wardrobe kitbash groups
   for (const charVis of options.characterVisuals ?? []) {
-    const charGroup = buildCharacterKitbashGroup(charVis, theme);
+    const charGroup = buildCharacterKitbashGroup(charVis, theme, lease);
     stageRoot.add(charGroup);
     entityGroups.set(charVis.characterId, charGroup);
 
@@ -321,52 +406,126 @@ export function applyRenderFrameToScene(
     }
   }
 
+  const resources = graphResources.get(built.stageRoot);
+  if (resources === undefined || resources.released) {
+    return;
+  }
   const selectedId = frame.domMirror.selectedSemanticId;
   const hoveredId = frame.domMirror.hoveredSemanticId;
+  if (resources.selectedId !== selectedId || resources.hoveredId !== hoveredId) {
+    resources.selectedId = selectedId;
+    resources.hoveredId = hoveredId;
+    applyHighlight(built, resources);
+  }
+  // After highlight, so a variant created this frame is coloured in the same pass.
+  const desaturation = frame.effectiveDesaturation;
+  const { cache } = resources;
+  if (
+    resources.desaturation !== desaturation ||
+    resources.colourVersion !== cache.colourVersion()
+  ) {
+    for (const material of resources.lease.materials()) {
+      if (cache.colouredAt(material) !== desaturation) {
+        recolorToonMaterial(material, theme, desaturation);
+        cache.markColoured(material, desaturation);
+      }
+    }
+    resources.desaturation = desaturation;
+    resources.colourVersion = cache.colourVersion();
+  }
+}
 
-  built.stageRoot.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) {
-      return;
-    }
-    const mat = obj.material;
-    if (!(mat instanceof THREE.MeshToonMaterial)) {
-      return;
-    }
-    const baseHex = mat.userData['baseHex'] as string | undefined;
-    const extraGrime = (mat.userData['extraGrime'] as number | undefined) ?? 0;
-    const lastDesat = mat.userData['lastDesaturation'] as number | undefined;
-    if (baseHex !== undefined && lastDesat !== frame.effectiveDesaturation) {
-      mat.color.copy(
-        computeChiaroscuroColor(baseHex, theme, frame.effectiveDesaturation, extraGrime),
-      );
-      mat.userData['lastDesaturation'] = frame.effectiveDesaturation;
-    }
-
-    const semId = resolveSemanticIdFromObject(obj);
-    if (selectedId !== null && semId === selectedId) {
-      mat.emissive.set('#4fd2ff');
-      mat.emissiveIntensity = 0.35;
-    } else if (hoveredId !== null && semId === hoveredId) {
-      mat.emissive.set('#c4a574');
-      mat.emissiveIntensity = 0.2;
-    } else {
-      const baseEmissiveHex = (mat.userData['baseEmissiveHex'] as string | undefined) ?? '#000000';
-      const baseEmissiveIntensity =
-        (mat.userData['baseEmissiveIntensity'] as number | undefined) ?? 0;
-      mat.emissive.set(baseEmissiveHex);
-      mat.emissiveIntensity = baseEmissiveIntensity;
-    }
-  });
+function recolorToonMaterial(
+  material: THREE.Material,
+  theme: EpochVisualTheme,
+  desaturation: number,
+): void {
+  const baseHex = material.userData['baseHex'] as string | undefined;
+  if (!(material instanceof THREE.MeshToonMaterial) || baseHex === undefined) {
+    return;
+  }
+  const extraGrime = (material.userData['extraGrime'] as number | undefined) ?? 0;
+  material.color.copy(computeChiaroscuroColor(baseHex, theme, desaturation, extraGrime));
 }
 
 /**
- * Deterministically disposes all geometries and materials in `root`, preserving the shared
- * singleton 3-band chiaroscuro gradient `DataTexture` unless `options.disposeSharedRamp === true`.
+ * Toon-material meshes under `semanticIndex.get(id)` whose nearest semantic id is `id`, so a
+ * selected wall never lights its motifs and god-ray cones are never targets.
+ */
+function highlightTargets(
+  built: BuiltStageScene,
+  resources: GraphResources,
+  id: string | null,
+): THREE.Mesh[] {
+  const targets: THREE.Mesh[] = [];
+  const root = id === null ? undefined : built.semanticIndex.get(id);
+  root?.traverse((object) => {
+    if (!(object instanceof THREE.Mesh) || resolveSemanticIdFromObject(object) !== id) {
+      return;
+    }
+    const base = resources.baseMaterials.get(object) ?? object.material;
+    if (base instanceof THREE.MeshToonMaterial) {
+      targets.push(object);
+    }
+  });
+  return targets;
+}
+
+function applyHighlight(built: BuiltStageScene, resources: GraphResources): void {
+  for (const mesh of resources.highlighted) {
+    const base = resources.baseMaterials.get(mesh);
+    if (base !== undefined) {
+      mesh.material = base;
+    }
+  }
+  const selected = highlightTargets(built, resources, resources.selectedId);
+  const hovered = highlightTargets(built, resources, resources.hoveredId).filter(
+    (mesh) => !selected.includes(mesh),
+  );
+  const highlight = (mesh: THREE.Mesh, kind: HighlightKind): void => {
+    let base = resources.baseMaterials.get(mesh);
+    if (base === undefined && mesh.material instanceof THREE.Material) {
+      base = mesh.material;
+      resources.baseMaterials.set(mesh, base);
+    }
+    if (base !== undefined) {
+      mesh.material = resources.lease.highlightVariant(base, kind);
+    }
+  };
+  for (const mesh of selected) {
+    highlight(mesh, 'selected');
+  }
+  for (const mesh of hovered) {
+    highlight(mesh, 'hover');
+  }
+  resources.highlighted = [...selected, ...hovered];
+}
+
+/**
+ * Releases a graph's resources. For a root built by `buildStageSceneGraph` (its scene or stage
+ * root) this releases the graph's lease, and sweeps a private cache, so a resource another live
+ * graph holds is never disposed; repeating the call has no further effect. Any other root is
+ * traversed and its geometries and materials disposed, skipping any resource a stage cache owns,
+ * so a sub-root of a built graph (such as a prop group) or a parent of one never destroys cache
+ * resources; only the cache's sweep does. The shared 3-band gradient `DataTexture`
+ * survives unless `options.disposeSharedRamp === true`. A released graph ignores later frames.
  */
 export function disposeSceneGraph(
   root: THREE.Object3D,
   options?: DisposeSceneGraphOptions,
 ): { readonly disposedGeometries: number; readonly disposedMaterials: number } {
+  const resources = graphResources.get(root);
+  if (resources !== undefined) {
+    resources.released = true;
+    resources.lease.releaseAll();
+    const swept = resources.privateCache
+      ? resources.cache.sweep()
+      : { disposedGeometries: 0, disposedMaterials: 0 };
+    if (options?.disposeSharedRamp === true) {
+      disposeSharedChiaroscuroGradientMap();
+    }
+    return swept;
+  }
   const sharedRamp = getSharedChiaroscuroGradientMap();
   const seenGeometries = new Set<THREE.BufferGeometry>();
   const seenMaterials = new Set<THREE.Material>();
@@ -374,15 +533,17 @@ export function disposeSceneGraph(
   root.traverse((obj) => {
     if (obj instanceof THREE.Mesh) {
       if (obj.geometry instanceof THREE.BufferGeometry) {
-        seenGeometries.add(obj.geometry);
+        if (!isStageCacheResource(obj.geometry)) {
+          seenGeometries.add(obj.geometry);
+        }
       }
       if (Array.isArray(obj.material)) {
         for (const m of obj.material) {
-          if (m instanceof THREE.Material) {
+          if (m instanceof THREE.Material && !isStageCacheResource(m)) {
             seenMaterials.add(m);
           }
         }
-      } else if (obj.material instanceof THREE.Material) {
+      } else if (obj.material instanceof THREE.Material && !isStageCacheResource(obj.material)) {
         seenMaterials.add(obj.material);
       }
     }

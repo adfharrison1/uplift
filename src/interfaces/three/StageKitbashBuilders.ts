@@ -19,6 +19,7 @@ import {
   type StagePropVisualBlueprint,
   type WallMotifInstance,
 } from '../../application/index.js';
+import type { StageResourceLease } from './StageResourceCache.js';
 
 export type {
   CameraVolumeBlueprint,
@@ -131,6 +132,91 @@ export function createChiaroscuroToonMaterial(options: {
   return material;
 }
 
+export type ChiaroscuroToonMaterialOptions = Parameters<typeof createChiaroscuroToonMaterial>[0];
+
+/**
+ * Acquires the toon material for `options` through `lease`, keyed by theme id and appearance.
+ * Theme ids are unique per registered theme, so the id stands for the theme's colours.
+ */
+export function leaseToonMaterial(
+  lease: StageResourceLease,
+  options: ChiaroscuroToonMaterialOptions,
+): THREE.MeshToonMaterial {
+  const key = [
+    'toon',
+    options.theme.id,
+    options.baseHex,
+    String(options.extraGrime ?? 0),
+    options.desaturationOverride === undefined ? '' : String(options.desaturationOverride),
+    options.emissiveHex ?? '',
+    options.emissiveHex === undefined ? '' : String(options.emissiveIntensity ?? 0.35),
+  ].join('|');
+  return lease.material(key, () => createChiaroscuroToonMaterial(options));
+}
+
+function geometryKey(primitive: string, dimensions: ReadonlyArray<number>): string {
+  return [primitive, ...dimensions.map(String)].join('|');
+}
+
+export function leaseBoxGeometry(
+  lease: StageResourceLease,
+  width: number,
+  height: number,
+  depth: number,
+): THREE.BufferGeometry {
+  return lease.geometry(
+    geometryKey('box', [width, height, depth]),
+    () => new THREE.BoxGeometry(width, height, depth),
+  );
+}
+
+function leaseCylinderGeometry(
+  lease: StageResourceLease,
+  radiusTop: number,
+  radiusBottom: number,
+  height: number,
+  radialSegments: number,
+): THREE.BufferGeometry {
+  return lease.geometry(
+    geometryKey('cylinder', [radiusTop, radiusBottom, height, radialSegments]),
+    () => new THREE.CylinderGeometry(radiusTop, radiusBottom, height, radialSegments),
+  );
+}
+
+function leaseConeGeometry(
+  lease: StageResourceLease,
+  radius: number,
+  height: number,
+  radialSegments: number,
+): THREE.BufferGeometry {
+  return lease.geometry(
+    geometryKey('cone', [radius, height, radialSegments]),
+    () => new THREE.ConeGeometry(radius, height, radialSegments),
+  );
+}
+
+function leaseIcosahedronGeometry(
+  lease: StageResourceLease,
+  radius: number,
+  detail: number,
+): THREE.BufferGeometry {
+  return lease.geometry(
+    geometryKey('icosahedron', [radius, detail]),
+    () => new THREE.IcosahedronGeometry(radius, detail),
+  );
+}
+
+function leaseOctahedronGeometry(
+  lease: StageResourceLease,
+  radius: number,
+  detail: number,
+): THREE.BufferGeometry {
+  return lease.geometry(
+    geometryKey('octahedron', [radius, detail]),
+    () => new THREE.OctahedronGeometry(radius, detail),
+  );
+}
+
 export function resolveSurfaceMaterialHex(
   surfaceMaterial: 'stone' | 'mud' | 'wood' | 'metal' | 'earth',
   theme: EpochVisualTheme,
@@ -149,6 +235,7 @@ export function resolveSurfaceMaterialHex(
 }
 
 function buildSingleMotifUnitGeometry(
+  lease: StageResourceLease,
   motifId: string,
   recessDepth: number,
   scale: number,
@@ -158,73 +245,82 @@ function buildSingleMotifUnitGeometry(
 
   switch (motifId) {
     case 'ossuary_skull_niche':
-      return new THREE.IcosahedronGeometry(0.14 * s, 0);
+      return leaseIcosahedronGeometry(lease, 0.14 * s, 0);
     case 'lancet_window':
-      return new THREE.BoxGeometry(0.55 * s, 1.6 * s, depth);
+      return leaseBoxGeometry(lease, 0.55 * s, 1.6 * s, depth);
     case 'buttress_rib':
-      return new THREE.BoxGeometry(0.32 * s, 3.2 * s, depth * 1.5);
+      return leaseBoxGeometry(lease, 0.32 * s, 3.2 * s, depth * 1.5);
     case 'fulgurite_lens_sconce':
-      return new THREE.OctahedronGeometry(0.22 * s, 0);
+      return leaseOctahedronGeometry(lease, 0.22 * s, 0);
     case 'guild_anvil_rack':
-      return new THREE.CylinderGeometry(0.18 * s, 0.26 * s, 0.45 * s, 6);
+      return leaseCylinderGeometry(lease, 0.18 * s, 0.26 * s, 0.45 * s, 6);
     case 'torch_sconce':
-      return new THREE.ConeGeometry(0.12 * s, 0.42 * s, 6);
+      return leaseConeGeometry(lease, 0.12 * s, 0.42 * s, 6);
     default:
-      return new THREE.BoxGeometry(0.35 * s, 0.35 * s, depth);
+      return leaseBoxGeometry(lease, 0.35 * s, 0.35 * s, depth);
   }
 }
 
-function buildHeadgearGeometry(headgearId: string): THREE.BufferGeometry {
+function buildHeadgearGeometry(
+  lease: StageResourceLease,
+  headgearId: string,
+): THREE.BufferGeometry {
   switch (headgearId) {
     case 'synod_cowl':
-      return new THREE.ConeGeometry(0.22, 0.32, 6);
+      return leaseConeGeometry(lease, 0.22, 0.32, 6);
     case 'kettle_helm':
-      return new THREE.CylinderGeometry(0.18, 0.25, 0.18, 8);
+      return leaseCylinderGeometry(lease, 0.18, 0.25, 0.18, 8);
     case 'guild_cap':
-      return new THREE.BoxGeometry(0.26, 0.14, 0.26);
+      return leaseBoxGeometry(lease, 0.26, 0.14, 0.26);
     case 'court_circlet':
-      return new THREE.CylinderGeometry(0.2, 0.2, 0.06, 10);
+      return leaseCylinderGeometry(lease, 0.2, 0.2, 0.06, 10);
     default:
-      return new THREE.ConeGeometry(0.2, 0.24, 6);
+      return leaseConeGeometry(lease, 0.2, 0.24, 6);
   }
 }
 
-function buildCloakGeometry(cloakId: string): THREE.BufferGeometry {
+function buildCloakGeometry(lease: StageResourceLease, cloakId: string): THREE.BufferGeometry {
   switch (cloakId) {
     case 'waxed_mantle':
-      return new THREE.BoxGeometry(0.56, 0.84, 0.14);
+      return leaseBoxGeometry(lease, 0.56, 0.84, 0.14);
     case 'leather_apron':
-      return new THREE.BoxGeometry(0.46, 0.68, 0.08);
+      return leaseBoxGeometry(lease, 0.46, 0.68, 0.08);
     case 'court_robe':
-      return new THREE.CylinderGeometry(0.24, 0.34, 0.88, 8);
+      return leaseCylinderGeometry(lease, 0.24, 0.34, 0.88, 8);
     default:
-      return new THREE.BoxGeometry(0.52, 0.78, 0.12);
+      return leaseBoxGeometry(lease, 0.52, 0.78, 0.12);
   }
 }
 
-function buildHeldPropGeometry(propSlotItemId: string): THREE.BufferGeometry {
+function buildHeldPropGeometry(
+  lease: StageResourceLease,
+  propSlotItemId: string,
+): THREE.BufferGeometry {
   switch (propSlotItemId) {
     case 'taper_holder':
-      return new THREE.CylinderGeometry(0.03, 0.04, 0.48, 6);
+      return leaseCylinderGeometry(lease, 0.03, 0.04, 0.48, 6);
     case 'gate_halberd':
-      return new THREE.CylinderGeometry(0.03, 0.03, 1.45, 6);
+      return leaseCylinderGeometry(lease, 0.03, 0.03, 1.45, 6);
     case 'forge_tongs':
-      return new THREE.BoxGeometry(0.08, 0.42, 0.06);
+      return leaseBoxGeometry(lease, 0.08, 0.42, 0.06);
     case 'ledger_book':
-      return new THREE.BoxGeometry(0.18, 0.24, 0.08);
+      return leaseBoxGeometry(lease, 0.18, 0.24, 0.08);
     default:
-      return new THREE.BoxGeometry(0.14, 0.2, 0.08);
+      return leaseBoxGeometry(lease, 0.14, 0.2, 0.08);
   }
 }
 
-function buildDroneDisguiseGeometry(disguiseId: string): THREE.BufferGeometry {
+function buildDroneDisguiseGeometry(
+  lease: StageResourceLease,
+  disguiseId: string,
+): THREE.BufferGeometry {
   switch (disguiseId) {
     case 'bronze_reliquary_lamp':
-      return new THREE.CylinderGeometry(0.1, 0.14, 0.28, 6);
+      return leaseCylinderGeometry(lease, 0.1, 0.14, 0.28, 6);
     case 'surveying_theodolite':
-      return new THREE.BoxGeometry(0.22, 0.18, 0.26);
+      return leaseBoxGeometry(lease, 0.22, 0.18, 0.26);
     default:
-      return new THREE.OctahedronGeometry(0.14, 0);
+      return leaseOctahedronGeometry(lease, 0.14, 0);
   }
 }
 
@@ -237,6 +333,7 @@ export function buildWallMotifGroup(
   segmentSemanticId: string,
   motif: WallMotifInstance,
   theme: EpochVisualTheme,
+  lease: StageResourceLease,
 ): THREE.Group {
   const motifSemanticId = formatWallMotifSemanticId(segmentSemanticId, motif.id);
   const group = new THREE.Group();
@@ -246,7 +343,7 @@ export function buildWallMotifGroup(
 
   const isWarmLit = motif.id === 'torch_sconce' || motif.id === 'fulgurite_lens_sconce';
   const baseHex = isWarmLit ? theme.torchWarmHex : theme.ironColorHex;
-  const sharedMaterial = createChiaroscuroToonMaterial({
+  const sharedMaterial = leaseToonMaterial(lease, {
     baseHex,
     theme,
     ...(isWarmLit ? { emissiveHex: theme.torchWarmHex, emissiveIntensity: 0.45 } : {}),
@@ -255,7 +352,12 @@ export function buildWallMotifGroup(
   const cols = Math.max(1, Math.min(motif.columns, motif.count));
   const rows = Math.ceil(motif.count / cols);
   const spacing = motif.spacingMeters;
-  const sharedUnitGeom = buildSingleMotifUnitGeometry(motif.id, motif.recessDepth, motif.scale);
+  const sharedUnitGeom = buildSingleMotifUnitGeometry(
+    lease,
+    motif.id,
+    motif.recessDepth,
+    motif.scale,
+  );
 
   for (let i = 0; i < motif.count; i += 1) {
     const col = i % cols;
@@ -273,22 +375,29 @@ export function buildWallMotifGroup(
   return group;
 }
 
-/** Builds the Three.js primitive for one shape part with the contract tessellation. */
-export function buildShapePartGeometry(part: ResolvedShapePart): THREE.BufferGeometry {
+/**
+ * Acquires the Three.js primitive for one shape part with the contract tessellation, keyed by
+ * the primitive and its exact dimensions.
+ */
+export function buildShapePartGeometry(
+  part: ResolvedShapePart,
+  lease: StageResourceLease,
+): THREE.BufferGeometry {
   switch (part.primitive) {
     case 'box':
-      return new THREE.BoxGeometry(part.width, part.height, part.depth);
+      return leaseBoxGeometry(lease, part.width, part.height, part.depth);
     case 'cylinder':
-      return new THREE.CylinderGeometry(
+      return leaseCylinderGeometry(
+        lease,
         part.radiusTop,
         part.radiusBottom,
         part.height,
         SHAPE_RADIAL_SEGMENTS,
       );
     case 'cone':
-      return new THREE.ConeGeometry(part.radius, part.height, SHAPE_RADIAL_SEGMENTS);
+      return leaseConeGeometry(lease, part.radius, part.height, SHAPE_RADIAL_SEGMENTS);
     case 'icosahedron':
-      return new THREE.IcosahedronGeometry(part.radius, SHAPE_ICOSAHEDRON_DETAIL);
+      return leaseIcosahedronGeometry(lease, part.radius, SHAPE_ICOSAHEDRON_DETAIL);
   }
 }
 
@@ -301,6 +410,7 @@ export function buildStagePropGroup(
   prop: StagePropVisualBlueprint,
   parts: ReadonlyArray<ResolvedShapePart>,
   theme: EpochVisualTheme,
+  lease: StageResourceLease,
 ): THREE.Group {
   const group = new THREE.Group();
   group.name = prop.semanticId;
@@ -312,17 +422,12 @@ export function buildStagePropGroup(
   group.rotation.y = prop.yawRadians;
   group.scale.set(prop.scale[0], prop.scale[1], prop.scale[2]);
 
-  const materials = new Map<ResolvedShapePart['surface'], THREE.MeshToonMaterial>();
   for (const part of parts) {
-    let material = materials.get(part.surface);
-    if (material === undefined) {
-      material = createChiaroscuroToonMaterial({
-        baseHex: resolveSurfaceMaterialHex(part.surface, theme),
-        theme,
-      });
-      materials.set(part.surface, material);
-    }
-    const mesh = new THREE.Mesh(buildShapePartGeometry(part), material);
+    const material = leaseToonMaterial(lease, {
+      baseHex: resolveSurfaceMaterialHex(part.surface, theme),
+      theme,
+    });
+    const mesh = new THREE.Mesh(buildShapePartGeometry(part, lease), material);
     mesh.position.set(part.offset[0], part.offset[1], part.offset[2]);
     mesh.userData['semanticId'] = prop.semanticId;
     group.add(mesh);
@@ -339,6 +444,7 @@ export function buildStagePropGroup(
 export function buildCharacterKitbashGroup(
   visual: CharacterVisualBlueprint,
   theme: EpochVisualTheme,
+  lease: StageResourceLease,
 ): THREE.Group {
   const rootSemanticId = formatCharacterRootSemanticId(visual.characterId);
   const root = new THREE.Group();
@@ -361,8 +467,8 @@ export function buildCharacterKitbashGroup(
   // 1. Torso
   const torsoId = formatCharacterPartSemanticId(visual.characterId, 'torso');
   const torsoMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.48, 0.72, 0.28),
-    createChiaroscuroToonMaterial({
+    leaseBoxGeometry(lease, 0.48, 0.72, 0.28),
+    leaseToonMaterial(lease, {
       baseHex: visual.primaryColorHex,
       theme,
       extraGrime: combinedGrime,
@@ -376,8 +482,8 @@ export function buildCharacterKitbashGroup(
   // 2. Head
   const headId = formatCharacterPartSemanticId(visual.characterId, 'head');
   const headMesh = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(0.18, 0),
-    createChiaroscuroToonMaterial({
+    leaseIcosahedronGeometry(lease, 0.18, 0),
+    leaseToonMaterial(lease, {
       baseHex: visual.accentColorHex,
       theme,
       extraGrime: visual.sootLevel * 0.3,
@@ -392,8 +498,8 @@ export function buildCharacterKitbashGroup(
   if (visual.headgear !== 'none') {
     const headgearId = formatCharacterPartSemanticId(visual.characterId, 'headgear');
     const headgearMesh = new THREE.Mesh(
-      buildHeadgearGeometry(visual.headgear),
-      createChiaroscuroToonMaterial({
+      buildHeadgearGeometry(lease, visual.headgear),
+      leaseToonMaterial(lease, {
         baseHex: visual.accentColorHex,
         theme,
         extraGrime: combinedGrime,
@@ -410,8 +516,8 @@ export function buildCharacterKitbashGroup(
   if (visual.cloak !== 'none') {
     const cloakId = formatCharacterPartSemanticId(visual.characterId, 'cloak');
     const cloakMesh = new THREE.Mesh(
-      buildCloakGeometry(visual.cloak),
-      createChiaroscuroToonMaterial({
+      buildCloakGeometry(lease, visual.cloak),
+      leaseToonMaterial(lease, {
         baseHex: visual.primaryColorHex,
         theme,
         extraGrime: visual.mudLevel,
@@ -428,8 +534,8 @@ export function buildCharacterKitbashGroup(
   if (visual.heldPropLeft !== 'none') {
     const leftId = formatCharacterPartSemanticId(visual.characterId, 'held_prop_left');
     const leftMesh = new THREE.Mesh(
-      buildHeldPropGeometry(visual.heldPropLeft),
-      createChiaroscuroToonMaterial({
+      buildHeldPropGeometry(lease, visual.heldPropLeft),
+      leaseToonMaterial(lease, {
         baseHex: theme.ironColorHex,
         theme,
       }),
@@ -445,8 +551,8 @@ export function buildCharacterKitbashGroup(
   if (visual.heldPropRight !== 'none') {
     const rightId = formatCharacterPartSemanticId(visual.characterId, 'held_prop_right');
     const rightMesh = new THREE.Mesh(
-      buildHeldPropGeometry(visual.heldPropRight),
-      createChiaroscuroToonMaterial({
+      buildHeldPropGeometry(lease, visual.heldPropRight),
+      leaseToonMaterial(lease, {
         baseHex: theme.woodColorHex,
         theme,
       }),
@@ -462,8 +568,8 @@ export function buildCharacterKitbashGroup(
   if (visual.droneDisguise !== undefined && visual.droneDisguise !== 'none') {
     const droneId = formatCharacterPartSemanticId(visual.characterId, 'drone_disguise');
     const droneMesh = new THREE.Mesh(
-      buildDroneDisguiseGeometry(visual.droneDisguise),
-      createChiaroscuroToonMaterial({
+      buildDroneDisguiseGeometry(lease, visual.droneDisguise),
+      leaseToonMaterial(lease, {
         baseHex: theme.torchWarmHex,
         theme,
         emissiveHex: theme.torchWarmHex,
