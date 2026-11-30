@@ -35,6 +35,7 @@ function harness(
   } = {},
 ) {
   const built: FakeGraph[] = [];
+  const calls: string[] = [];
   const warmUps: Deferred[] = [];
   const reports: StageStatusCode[] = [];
   let clears = 0;
@@ -43,6 +44,7 @@ function harness(
   const residency = createStageResidency<FakeGraph>({
     build: (next) => {
       buildAttempts += 1;
+      calls.push(`build ${next.stageId}`);
       if (options.failBuild?.has(next.stageId) === true) {
         throw new Error(`cannot build ${next.stageId}`);
       }
@@ -52,6 +54,7 @@ function harness(
     },
     release: (graph) => {
       graph.released = true;
+      calls.push(`release ${graph.stageId}`);
       if (options.releaseThrows === true) {
         throw new Error('release failed');
       }
@@ -78,6 +81,7 @@ function harness(
   return {
     residency,
     built,
+    calls,
     warmUps,
     reports,
     clears: () => clears,
@@ -113,8 +117,11 @@ function fakeSession(initial: StageSceneBlueprint) {
   };
 }
 
+/** Drains the microtask queue far enough for a resolved warm-up's settle callback to run. */
 const flush = async (): Promise<void> => {
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  for (let tick = 0; tick < 5; tick += 1) {
+    await Promise.resolve();
+  }
 };
 
 describe('stage residency', () => {
@@ -188,6 +195,56 @@ describe('stage residency', () => {
     await flush();
     expect(h.sweeps()).toBe(1);
     expect(h.reports).toEqual(['stage_warmup_timeout']);
+  });
+
+  it('draws through the frame step once the warm-up settles, applying before rendering', async () => {
+    const h = harness();
+    const play = fakeSession(stage('stage_a'));
+    h.residency.swap(stage('stage_a'));
+    h.warmUps[0]?.resolve();
+    await flush();
+    const log: string[] = [];
+    const outcome = stepCampaignFrame({
+      session: play.session,
+      residency: h.residency,
+      dtSeconds: 1 / 60,
+      apply: (graph) => log.push(`apply ${graph.stageId}`),
+      render: (graph) => log.push(`render ${graph.stageId}`),
+    });
+    expect(outcome.drew).toBe(true);
+    expect(log).toEqual(['apply stage_a', 'render stage_a']);
+  });
+
+  it('clears the canvas instead of leaving the old room drawn after a failed build', () => {
+    const h = harness({ failBuild: new Set(['stage_bad']) });
+    const play = fakeSession(stage('stage_a'));
+    h.residency.swap(stage('stage_a'));
+    play.moveTo(stage('stage_bad'));
+    let clears = 0;
+    let renders = 0;
+    const outcome = stepCampaignFrame({
+      session: play.session,
+      residency: h.residency,
+      dtSeconds: 1 / 60,
+      apply: () => undefined,
+      render: () => {
+        renders += 1;
+      },
+      clear: () => {
+        clears += 1;
+      },
+    });
+    expect(outcome.drew).toBe(false);
+    expect(h.residency.state()).toBe('failed');
+    expect(clears).toBe(1);
+    expect(renders).toBe(0);
+  });
+
+  it('releases the old graph before building the next', () => {
+    const h = harness();
+    h.residency.swap(stage('stage_a'));
+    h.residency.swap(stage('stage_b'));
+    expect(h.calls).toEqual(['build stage_a', 'release stage_a', 'build stage_b']);
   });
 
   it('ignores a superseded warm-up and sweeps only when the current one settles', async () => {

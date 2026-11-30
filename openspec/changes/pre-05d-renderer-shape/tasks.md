@@ -1,6 +1,6 @@
 # Tasks
 
-Use the default checkout. Each task is one green Conventional Commit. It touches at most three source or tooling files plus tests and the related section README/AGENTS. Eight implementation tasks plus closing evidence make nine. The ninth task (1.2) is an owner-approved exception to the eight-task cap: it builds the dev room-change controls and frame readout without which the D9 acceptance bar cannot be measured. It stays in interfaces, so the change still spans exactly three runtime layers (application, content, interfaces), the cap.
+Use the default checkout. Each task is one green Conventional Commit. It touches at most three source or tooling files plus tests and the related section README/AGENTS. Seven planned implementation tasks, the owner-approved task 1.2 and closing evidence make nine, one over the eight-task cap. Task 1.2 is the owner-approved exception: it builds the dev room-change controls and frame readout without which the D9 acceptance bar cannot be measured. It stays in interfaces, so the change still spans exactly three runtime layers (application, content, interfaces), the cap.
 
 At every checkpoint:
 
@@ -54,8 +54,8 @@ At every checkpoint:
       - created programs count a released and recompiled program.
   - **Manual baseline evidence (reference Mac, before task 4 lands):** record the following in `measurements.md` in this change:
     - the readout's last room change (work and next frame) for chambers→yard and for yard→chambers, with the window kept in front and the peak reset before each trip;
-  - **Manual-only wiring:** the page's `onFrame` gating (hidden or visibility-spanning intervals, room-change timing on a released stage, text written only on change) has no headless test; run 2 observes it.
     - the live and created program counts at load, after A→B and after A→B→A.
+  - **Manual-only wiring:** the page's `onFrame` gating (hidden or visibility-spanning intervals, room-change timing on a released stage, text written only on change) has no headless test; run 2 observes it.
   - **Docs:** update `src/interfaces/README.md` and `AGENTS.md` (connected-room commands, the dev readout).
   - **Verify:** `npx vitest run tests/unit/interfaces/ResidentPlayLists.test.ts tests/unit/interfaces/FrameReadout.test.ts tests/unit/interfaces/PlayInput.test.ts`, `npm run verify`, manual room change on the reference Mac.
 
@@ -200,7 +200,7 @@ At every checkpoint:
 
 ## 8. Closing evidence
 
-- [ ] 8.1 Closing evidence. **Commit:** `chore(renderer): close renderer shape evidence`
+- [x] 8.1 Closing evidence. **Commit:** `chore(renderer): close renderer shape evidence`
   - **Scope:**
     - Complete the G1–G6 scenario matrix: every spec scenario mapped to a named test or manual evidence, with its result.
     - Finalize `finding-inventory.md` dispositions.

@@ -174,8 +174,17 @@ describe('stage resource cache', () => {
 
   it('keeps shared resources through a swap, disposes stage-only ones once, and returns to the resident size', () => {
     const cache = createStageResourceCache();
-    const stageA = stageFor({ spaceId: 'space_a', kitbashIds: ['test_box', 'test_post'] });
-    const stageB = stageFor({ spaceId: 'space_b', widthMeters: 14, kitbashIds: ['test_box'] });
+    const stageA = stageFor({
+      spaceId: 'space_a',
+      kitbashIds: ['test_box', 'test_post'],
+      godRay: true,
+    });
+    const stageB = stageFor({
+      spaceId: 'space_b',
+      widthMeters: 14,
+      kitbashIds: ['test_box'],
+      godRay: true,
+    });
     const builtA = buildStageSceneGraph({ theme, stage: stageA, shapes, resources: cache });
     const postGeometryDispose = vi.spyOn(propMesh(builtA, 'prop_1').geometry, 'dispose');
     const postMaterialDispose = vi.spyOn(toon(propMesh(builtA, 'prop_1')), 'dispose');
@@ -345,7 +354,7 @@ describe('per-object highlight and change-driven desaturation', () => {
     ).not.toThrow();
     built.stageRoot.traverse((object) => {
       if (object instanceof THREE.Mesh && object.material instanceof THREE.MeshToonMaterial) {
-        expect(object.material.emissive.getHex()).not.toBe(0x4fd2ff);
+        expect(object.material.emissive.getHex()).toBe(0);
       }
     });
   });

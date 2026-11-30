@@ -131,7 +131,7 @@ The built graph keeps:
 
 **Desaturation.** Colour lives on the shared cache entry, so the cache records the desaturation each material shows. A graph re-checks the materials its lease holds only when its `effectiveDesaturation` or the cache's `colourVersion` changes, and recolours only materials showing another value. The check runs after highlight work in the same frame, so a variant or a lazily built body's materials created that frame are coloured before drawing. Two graphs on one cache that agree settle after one pass; graphs that disagree each draw their own value.
 
-Per-frame work is O(entity poses + prop poses), with no allocation and no tree walk.
+Per-frame work is O(entity poses + prop poses), with no material construction, recolour or tree walk on an unchanged frame (small frame-copy and iterator objects remain).
 
 ### D7. Resident-space poses and pose-driven bodies
 
@@ -180,7 +180,7 @@ The focus-change path calls the same `residency.swap` inside its own try/catch, 
 
 Tests drive `stepCampaignFrame` and the residency with fakes for the session, build, warm and render. That covers the hold, the tick-while-holding behaviour, the gates and the retry latch without WebGL.
 
-*Alternatives.* Drawing without waiting brings back the hitch when the extension is absent. A `1000` ms hold would let a player walk about `1.4` m blind once WASD lands, and would outlast the planned `0.4` s hop lockout. `400` ms bounds both. The `05d` input change must also read `residency.canDraw()` before applying steer (recorded in the roadmap note).
+*Alternatives.* Drawing without waiting brings back the hitch when the extension is absent. A `1000` ms hold would let a player walk about `1.4` m blind once WASD lands, and would outlast the planned `0.4` s hop lockout. `400` ms bounds both. The `05d` input change must also read `residency.canDraw()` before applying steer (recorded in the roadmap note). The warm-up compiles the graph as built at the swap; bodies built lazily afterwards and highlight variants reuse the shared toon program today, so their first draw adds no compile. A body or variant material that changes program parameters (flat shading, transparency) would bring the hitch back.
 
 ### D9. Layer placement and G1–G4
 

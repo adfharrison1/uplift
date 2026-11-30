@@ -257,7 +257,7 @@ describe('pose-driven bodies', () => {
     expect(built.semanticIndex.has('npc.char_walker.part.torso')).toBe(false);
   });
 
-  it('fails a throwing body build once and keeps drawing the rest of the stage', () => {
+  it('fails a throwing body build once and keeps applying later frames to the stage', () => {
     const broken = {
       ...visuals[0],
       get heightScale(): number {
@@ -273,7 +273,10 @@ describe('pose-driven bodies', () => {
     expect(() => applyRenderFrameToScene(built, frameWith('space_yard'), theme)).toThrow(
       'broken visual',
     );
-    expect(() => applyRenderFrameToScene(built, frameWith('space_yard'), theme)).not.toThrow();
+    const later = frameWith('space_yard');
+    expect(() => applyRenderFrameToScene(built, later, theme)).not.toThrow();
     expect(built.entityGroups.size).toBe(0);
+    expect(built.camera.position.toArray()).toEqual([...later.camera.position]);
+    expect(built.semanticIndex.has('space_yard.floor')).toBe(true);
   });
 });

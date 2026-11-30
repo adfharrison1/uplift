@@ -66,17 +66,18 @@ Same readout, page and machine as run 2, after task 7 (shared counted cache, war
 Reading:
 
 - **No swap recompiles.** The created count stays `1` across the round trip, against 1 → 2 → 3 at baseline. The shared cache keeps the toon program alive.
-- **The swap frame does 1.0 ms of work**, against 12.5 ms at baseline.
+- **The swap frame does 1.0 ms of work**, against 12.5 ms at baseline. This is not like for like: the baseline's work included the first render of the new room, while a held swap frame does not draw, so the first render and its uploads land in a later frame that the work figure does not time. That later frame is inside the trip peak, which bounds it at 17.8 ms.
 - **The trip peak is 17.8 ms**, against 50.0 ms at baseline; the 50 ms frame is gone.
 - **The next frame is 16.7 ms**, against 15.8 ms at baseline: 0.9 ms longer. Both are one 60 Hz display refresh (16.7 ms); the interval is paced by vsync, so the difference is within one refresh rather than added work.
 - The first room change still showed `last room change: none`. The readout records only swaps made by the frame step (a focus-button swap is not timed), or the reading was taken before the readout's next publish; the owner's report does not say which.
-- No hold or status line was reported.
+- No hold or status line was reported. The hold itself (frames between the swap and the first draw, while the canvas still shows the old room) is not measured: the readout records no hold duration, and the frame interval stays at one refresh while drawing is paused.
+- Both proving rooms share one toon program and no point-light difference, so this run covers warm same-program rooms only. Rooms with differing light counts compile distinct programs (D9 risk) and are untested here.
 
 Acceptance against run 2 (D9):
 
 | Measure | Baseline | Run 3 | Result |
 | --- | --- | --- | --- |
 | Created programs added by the return leg | 1 | 0 | pass |
-| Room-change frame work | 12.5 ms | 1.0 ms | pass |
+| Room-change frame work | 12.5 ms | 1.0 ms | pass (first render moved to a later frame; bounded by the trip peak) |
 | Longest frame during a trip | 50.0 ms | 17.8 ms | pass |
 | Room-change next frame | 15.8 ms | 16.7 ms | pass: within one display refresh of baseline (owner decision, 2026-11-30; D9 reworded to match vsync pacing) |

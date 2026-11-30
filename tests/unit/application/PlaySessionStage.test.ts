@@ -408,6 +408,29 @@ describe('PlaySession stage selection and rendering', () => {
       expect(message).toMatch(/; and 6 more$/);
     });
 
+    it('quotes and bounds an unparsed id in the miss list', () => {
+      const coordinator = twoStageCoordinator();
+      const forged = 'evil\n' + 'x'.repeat(200);
+      const base = makeStageBlueprint('space_a', {
+        props: [
+          {
+            propId: 'prop_one',
+            semanticId: formatPropSemanticId('space_a', 'prop_one'),
+            kitbashId: 'missing_a',
+            position: [0, 0, 0] as const,
+          },
+        ],
+      });
+      const unparsed = {
+        ...base,
+        props: base.props.map((prop) => ({ ...prop, kitbashId: forged })),
+      };
+      const message = thrownMessage(() => launch(coordinator, makeShapeLibrary(), unparsed));
+      expect(message).not.toContain('\n');
+      expect(message).toContain(`kitbashId ${JSON.stringify(forged.slice(0, 64))}`);
+      expect(message).toContain("stage 'stage_space_a' prop 'prop_one'");
+    });
+
     // wp_far lies outside the 20 m stage floor, so the floor check rejects this launch too;
     // the shape error winning proves the shape check runs first.
     it('checks shapes before the stage floor', () => {

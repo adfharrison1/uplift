@@ -386,7 +386,10 @@ entries:
     status: planned
     note: This change owns the footprint builder. Footprints come from
       resolvePropShape and the shape tessellation constants, never a second copy
-      of the mesh numbers.
+      of the mesh numbers. A footprint is the union of the parts' footprints,
+      with radial and icosahedron extents from the same constants; moving a door
+      pivot to its leaf edge is an offset edit. Revisit the deferred
+      blocksMovement flag here.
     scope: Camera-relative WASD for a direct-mode body, mesh-footprint prop blocking
       with the 0.03 m slop and 0.22 m body disc, and portal hops; the original
       05d tasks keep their meaning and NPCs stay on waypoint paths.
@@ -422,6 +425,9 @@ entries:
       - 05e-modal-stack-use-and-menu
     specs_modified: []
     status: planned
+    note: Shape state variants (for example an open or broken prop shape) were
+      deferred from pre-05d-renderer-shape; revisit when a settings or menu
+      change first needs a prop to change shape.
     scope: A minimal Settings model held outside the world hash with exactly
       reduceMotion, hold-or-toggle movement and textScale; readingSpeed and
       captions are not here and arrive only with the 07 bubble and lace skins.
@@ -451,7 +457,7 @@ entries:
     status: planned
     scope: validateLaunch(pack, stages, visuals) collects all errors with ids and
       file hints and folds in the interim shape-id check from the renderer
-      change. defineModuleKind replaces the closed 11-kind registry, the
+      change (today in the PlaySession constructor over PlaySessionLaunch.shapes). defineModuleKind replaces the closed 11-kind registry, the
       registry gets a ref table (institutionalLineageId ref added, duplicate
       check dropped), the epoch-agnostic denylist is derived from exported packs
       and moved to tests/architecture, and an arch test forbids a new kind or
@@ -469,7 +475,9 @@ entries:
     status: planned
     scope: The runtime loader reads allowlisted, Zod-checked JSON packs and stages
       through validateLaunch with no TS emission, the stage-lab save gets an
-      end-to-end scenario to its consumer, and kitbash recipes become data with
+      end-to-end scenario to its consumer, the shape library loads from JSON
+      through ShapeLibrarySchema and stored stages missing a kitbashId are
+      migrated or rejected, and kitbash recipes become data with
       a resolve contract test. Section AGENTS recipes are rewritten to working
       steps, stale HF/ONNX pointers fixed (the planned local generation worker
       stays), the lab Save caveat added, fixtures moved out of the content
@@ -587,7 +595,8 @@ entries:
     specs_modified: []
     status: planned
     scope: A renderer subset gives crowd and materialized NPCs meshes via the shape
-      descriptor and residency cache; the merged Tier-3 crowd route stays parked
+      descriptor and residency cache, extending the pose-driven body attach,
+      detach and group reuse with pooling; the merged Tier-3 crowd route stays parked
       until a measured frame budget needs it.
   - id: cm-threads-and-pillars
     title: "Core step 4a: ThreadRuntime and pillar relations"

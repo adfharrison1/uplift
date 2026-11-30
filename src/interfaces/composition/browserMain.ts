@@ -292,6 +292,9 @@ export function bootCampaignPage(
       render: (graph) => {
         renderer.render(graph.scene, graph.camera);
       },
+      clear: () => {
+        renderer.clear();
+      },
       now: () => ownerWindow.performance.now(),
     });
     if (outcome.roomChangeWorkMs !== null) {

@@ -756,7 +756,7 @@ export class RenderFrameBuilder {
     const entityPoses: EntityRenderPose[] = [];
     for (const entityId of sortedEntityIds) {
       const entity = worldState.entities[entityId];
-      // Only the drawn stage's space is posed; other spaces cost nothing per frame.
+      // Only the drawn stage's space is posed; other spaces skip pose work but are still sorted.
       if (entity === undefined || entity.spaceId !== stage.spaceId) {
         continue;
       }

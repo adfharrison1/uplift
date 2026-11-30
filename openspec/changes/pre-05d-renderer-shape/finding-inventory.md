@@ -211,3 +211,47 @@ Two independent task reviews, both run in Claude Code on `sonnet` (Claude list s
 | T7B-06 | nit | `DESIGN_NOTES.md` also flips the `validateLaunch` interim-check and minimal-audio `surface` lines to shipped. | accepted | Both are accurate (the loader check shipped with task 3.1 and the descriptor carries `surface`); raised to the owner in the approval package. |
 
 Defect ledger: no runtime defect reached shipped code. `npm run defects -- reconcile --check` passed.
+
+## Owner decisions during apply
+
+| ID | Decision | Recorded in |
+| --- | --- | --- |
+| O-01 | Insert task 1.2, the dev room-change instrument, as a ninth task. | `tasks.md`, design D11, `proposal-reviews.md` revision note |
+| O-02 | Add the trip-peak rule to D9 acceptance (`680bd65`). | design D9, `measurements.md` run 2 |
+| O-03 | Close T5A-02 and T5A-03 in code rather than by documentation. | Task 5.1 rows above, design D5/D6 |
+| O-04 | Bring design D5–D7 up to date in task 6.1. | Task 6.1 commit, design D5–D7 |
+| O-05 | Collect task 7.1 browser readings before its commit. | `measurements.md` run 3 |
+| O-06 | Reword the D9 next-frame acceptance to "within one display refresh of baseline". | design D9, `measurements.md` run 3 acceptance table |
+
+## Delivery reviews (task 8.1)
+
+Six independent delivery reviews, all run in Claude Code on `sonnet` (Claude list step 1, first run), in one wave. Each had its own brief and none saw another's report. Full reports and per-reviewer dispositions are in `delivery-reviews.md`. All six returned "passed".
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| D1-01 | minor | A failed build left the previous room drawn on the canvas. | accepted | `stepCampaignFrame` takes `clear` and calls it while no graph is resident; the page passes `renderer.clear()`. Test "clears the canvas instead of leaving the old room drawn after a failed build". |
+| D1-02 | minor | A timeout status stays after the stage draws. | accepted (documented) | Interfaces README: a code stays until the next swap. The spec asks for one status per swap. |
+| D1-03 | nit | A throw from `report`/`sweep` inside the settle callback would be an unhandled rejection. | no change | Ports must not throw (options comment, D8); the state is already `ready`. |
+| D1-04, D5-02a | nit/low | The focus-change catch labels any throw `stage_build_failed`. | no change | Build failures are contained in `swap`; only a port-contract violation reaches the catch, and D8 asks for status text over an escaped pointer-handler exception. |
+| D1-05, D5-02b | nit/low | The renderer reads the raw library, not the session's parsed copy. | no change | Launch libraries are deep-frozen content (content AGENTS recipe); a mutated library fails the renderer's own `resolvePropShape` and is contained as `stage_build_failed`. |
+| D1-06 | nit | Miss-list ids were echoed unquoted and unbounded. | accepted | `launchErrorId` keeps plain ids as authored and JSON-quotes and bounds anything else. Test "quotes and bounds an unparsed id in the miss list". |
+| D2-01, D2-02 | minor/nit | `tests/README.md` and `AGENTS.md` missed new suites and overstated the boundary scan. | accepted | Both guides updated. |
+| D3-01 | med | Run 3 swap work is not like for like with the baseline. | accepted | `measurements.md` run 3, its acceptance table and the G3 row say the first render moved to a later frame bounded by the trip peak. |
+| D3-02, D3-03, D6-09 | med/low/nit | The hold is unmeasured; the sample is one same-program trip; the first change read `none`; the baseline 50 ms cause is unconfirmed. | accepted (documented) | Limits recorded in `measurements.md` run 3 and the G3 row. |
+| D3-04, D3-05 | low | "No allocation" and "cost nothing" overstate. | accepted | D6 and G3 say no material construction, recolour or tree walk; the builder comment is reworded. |
+| D3-06 | low | Bodies are never evicted; draw calls are unmerged. | accepted (documented) | G3 revisit note; pooling owned by `cm-presence-render-crowd`. |
+| D3-07, D5-03 | info | Lazily built bodies and variants are outside the warm-up set. | accepted | D8 alternatives paragraph notes they share the toon program today and when that would stop holding. |
+| D4-01, D4-02 | minor | No test drew through the frame step after settling, or pinned release-before-build. | accepted | Tests "draws through the frame step once the warm-up settles, applying before rendering" and "releases the old graph before building the next". |
+| D4-03 | nit | `setTimeout` flush. | accepted | Microtask flush. |
+| D4-04 | nit | A body-failure test name overstated it. | accepted | Renamed; asserts the camera and stage index still update. |
+| D4-05 | nit | The stale-id assertion was weak. | accepted | Every toon mesh's emissive is asserted black. |
+| D4-06 | nit | No shared-cache god-ray swap. | accepted | The swap test's stages carry god-rays. |
+| D5-01 | low | The created program count is a lower bound. | accepted (documented) | Interfaces README. Run 3's flat count is consistent with no recompile but cannot rule out one torn down within `250` ms. |
+| D6-01 | minor | `DESIGN_NOTES.md` still describes a single-part descriptor. | accepted | The bullet keeps the owner wording and adds the shipped `{ surface, parts }` form. |
+| D6-02 | minor | Deferred footprint details, `blocksMovement` and state variants were missing downstream. | accepted | `05d-locomotion-footprint` and `05e-settings-model` roadmap notes. |
+| D6-03 | minor | The lab-JSON and loader integration was missing downstream. | accepted | `pre-05b-pack-source-of-truth` and `pre-05b-launch-validation` roadmap scopes. |
+| D6-04, D6-05 | nit | Crowd pooling and the neighbour pre-warm trigger were missing downstream. | accepted | `cm-presence-render-crowd` scope and the `DESIGN_NOTES.md` residency bullet. |
+| D6-06 | minor | Owner D9 decisions lacked inventory rows. | accepted | "Owner decisions during apply" above. |
+| D6-07, D6-08 | nit | `tasks.md` task-count wording and task 1.2 bullet nesting. | accepted | Both fixed. `proposal-reviews.md` keeps its wording as the approval-time record. |
+
+Defect ledger: no runtime defect reached shipped code. `npm run defects -- reconcile --check` passed.

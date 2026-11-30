@@ -363,7 +363,8 @@ function assertLaunchShapes(
   const misses = checkStageShapes(stages, parsed.data);
   if (misses.length > 0) {
     const listed = misses.map(
-      (miss) => `stage '${miss.stageId}' prop '${miss.propId}' kitbashId '${miss.kitbashId}'`,
+      (miss) =>
+        `stage ${launchErrorId(miss.stageId)} prop ${launchErrorId(miss.propId)} kitbashId ${launchErrorId(miss.kitbashId)}`,
     );
     throw new Error(`Launch stages name unknown shapes: ${boundedList(listed, '; ')}`);
   }
@@ -371,6 +372,13 @@ function assertLaunchShapes(
 
 const LAUNCH_ERROR_KEY_CHARS = 64;
 const LAUNCH_ERROR_MAX_ITEMS = 20;
+
+/** Quotes a plain id as authored; anything else is JSON-quoted and bounded before echoing. */
+function launchErrorId(id: string): string {
+  return /^[a-z0-9_-]{1,64}$/.test(id)
+    ? `'${id}'`
+    : JSON.stringify(id.slice(0, LAUNCH_ERROR_KEY_CHARS));
+}
 
 function boundedList(items: readonly string[], separator: string): string {
   const shown = items.slice(0, LAUNCH_ERROR_MAX_ITEMS).join(separator);

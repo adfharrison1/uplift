@@ -1,0 +1,57 @@
+schema_version: 1
+change_id: pre-05d-renderer-shape
+reviews:
+  - dimension: adversarial
+    reviewer: claude-sonnet-delivery-adversarial
+    brief: G2/G4 library parsing, warm-up and build containment
+    disposition: passed
+    locator:
+      kind: change
+      change_id: pre-05d-renderer-shape
+      relative_path: delivery-reviews.md
+      sha256: 19d29ca34e8cea46cadfd4cc0766be9fa8b373e3670bcc8d47429349e1c05d39
+  - dimension: architecture-adherence
+    reviewer: claude-sonnet-delivery-architecture
+    brief: Layer imports, delta specs vs code, guide integrity
+    disposition: passed
+    locator:
+      kind: change
+      change_id: pre-05d-renderer-shape
+      relative_path: delivery-reviews.md
+      sha256: 19d29ca34e8cea46cadfd4cc0766be9fa8b373e3670bcc8d47429349e1c05d39
+  - dimension: performance
+    reviewer: claude-sonnet-delivery-performance
+    brief: G3 per-frame cost, cache growth, run 3 evidence
+    disposition: passed
+    locator:
+      kind: change
+      change_id: pre-05d-renderer-shape
+      relative_path: delivery-reviews.md
+      sha256: 19d29ca34e8cea46cadfd4cc0766be9fa8b373e3670bcc8d47429349e1c05d39
+  - dimension: testing
+    reviewer: claude-sonnet-delivery-testing
+    brief: G6 108-scenario matrix and consumer assertions
+    disposition: passed
+    locator:
+      kind: change
+      change_id: pre-05d-renderer-shape
+      relative_path: delivery-reviews.md
+      sha256: 19d29ca34e8cea46cadfd4cc0766be9fa8b373e3670bcc8d47429349e1c05d39
+  - dimension: logic-integrity
+    reviewer: claude-sonnet-delivery-logic
+    brief: G1 chains and cache, highlight, body, residency invariants
+    disposition: passed
+    locator:
+      kind: change
+      change_id: pre-05d-renderer-shape
+      relative_path: delivery-reviews.md
+      sha256: 19d29ca34e8cea46cadfd4cc0766be9fa8b373e3670bcc8d47429349e1c05d39
+  - dimension: design-coherence
+    reviewer: claude-sonnet-delivery-design
+    brief: Owner wording, design notes, roadmap downstream contracts
+    disposition: passed
+    locator:
+      kind: change
+      change_id: pre-05d-renderer-shape
+      relative_path: delivery-reviews.md
+      sha256: 19d29ca34e8cea46cadfd4cc0766be9fa8b373e3670bcc8d47429349e1c05d39

@@ -152,6 +152,8 @@ export interface CampaignFrameStep<G> {
   readonly residency: StageResidency<G>;
   readonly apply: (graph: G, frame: RenderFrame) => void;
   readonly render: (graph: G) => void;
+  /** Clears the canvas while no graph is resident (empty or failed), so no stale room stays drawn. */
+  readonly clear?: (() => void) | undefined;
   readonly dtSeconds: number;
   readonly input?: PlayFrameInput | undefined;
   /** Clock for `roomChangeWorkMs`; without one the work is not timed. */
@@ -189,6 +191,8 @@ export function stepCampaignFrame<G>(step: CampaignFrameStep<G>): CampaignFrameO
   const drew = graph !== null && residency.canDraw();
   if (drew) {
     step.render(graph);
+  } else if (graph === null) {
+    step.clear?.();
   }
   const roomChangeWorkMs =
     swapStartMs !== null && step.now !== undefined ? step.now() - swapStartMs : null;
