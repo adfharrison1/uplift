@@ -116,7 +116,7 @@ The shell SHALL route play input through authored waypoint and portal requests, 
 #### Scenario: Waypoint commands and status vocabulary
 
 - **WHEN** the dev HUD presents movement and portal controls
-- **THEN** The dev HUD SHALL list every waypoint in the active space, followed by every waypoint in each space connected to it in authored order, as a command that issues the same move. The waypoint status (`path`, `already_there`, `blocked`, `unknown_waypoint`, `unknown_entity`, `paused`) or the portal status (`updated`, `unknown_prop`, `paused`) SHALL be shown as text.
+- **THEN** The dev HUD SHALL list every waypoint in the active space, followed by every waypoint in each space connected to it in authored order and without duplicates, as a command that issues the same move. The waypoint status (`path`, `already_there`, `blocked`, `unknown_waypoint`, `unknown_entity`, `paused`) or the portal status (`updated`, `unknown_prop`, `paused`) SHALL be shown as text.
 
 #### Scenario: A connected-room command changes the stage
 
@@ -182,7 +182,7 @@ The shell SHALL route play input through authored waypoint and portal requests, 
 
 ### Requirement: Dev frame readout
 
-The dev HUD SHALL show, as text, the longest frame interval in the last `5` s, the longest interval since the last reset, and the renderer's live program count. A reset command SHALL clear the peak. The text SHALL change at most once per `250` ms and SHALL NOT be rewritten when unchanged.
+The dev HUD SHALL show, as text, the longest frame interval in the last `5` s, the peak since the last reset, the live and created program counts, and the last room change's frame work and next interval. Reset SHALL clear the peak. The interval after the page was hidden SHALL be ignored. The text SHALL change at most once per `250` ms and SHALL NOT be rewritten when unchanged.
 
 #### Scenario: Old intervals leave the window
 
@@ -196,13 +196,28 @@ The dev HUD SHALL show, as text, the longest frame interval in the last `5` s, t
 
 #### Scenario: The readout is text and throttled
 
-- **WHEN** frames are recorded every `16` ms for one second with the program count unchanged
-- **THEN** the readout text SHALL name both intervals in milliseconds and the program count, and SHALL change at most four times
+- **WHEN** frames are recorded every `16` ms for one second with the program counts unchanged
+- **THEN** the readout text SHALL name both intervals in milliseconds, the live and created program counts, and the last room change, and SHALL change at most four times
 
 #### Scenario: Invalid intervals are ignored
 
 - **WHEN** a non-finite or negative interval is recorded
 - **THEN** neither the window's longest interval nor the peak SHALL change
+
+#### Scenario: The gap after a hidden page is ignored
+
+- **WHEN** the page becomes visible again after being hidden for `16` s and the next frame interval is `16616` ms
+- **THEN** neither the window's longest interval nor the peak SHALL include that interval, and a room change awaiting its next interval SHALL show that interval as unknown
+
+#### Scenario: A recompiled program is counted as created
+
+- **WHEN** the only live program, id `0`, is released and a new program with id `1` replaces it
+- **THEN** the readout SHALL show `1` live program and `2` created programs
+
+#### Scenario: A room change is timed
+
+- **WHEN** a frame swaps the resident stage and its swap and render work takes `12` ms, and the next recorded interval is `30` ms
+- **THEN** the readout SHALL show the last room change as `12` ms of work with a `30` ms next frame, and SHALL keep it after a peak reset until the next room change
 
 ### Requirement: Render frames carry resident-space poses only
 

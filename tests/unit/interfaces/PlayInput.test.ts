@@ -11,7 +11,10 @@ import {
 } from '../../../src/application/index.js';
 import {
   DEFAULT_CHARNEL_STAIRS_STAGE_BLUEPRINT,
+  DEFAULT_HIGHGLASS_VISUAL_THEME,
   STARTER_HOLD_CHARACTER_VISUALS,
+  STARTER_HOLD_PACK,
+  STARTER_HOLD_STAGE_DIRECTORY,
 } from '../../../src/content/index.js';
 import { EpochModuleRegistry, type TelemetryClock } from '../../../src/domain/index.js';
 import {
@@ -22,10 +25,19 @@ import {
 } from '../../../src/infrastructure/index.js';
 import {
   createBridgeSaveStatus,
+  createFrameReadoutLine,
   startCampaignFrameLoop,
 } from '../../../src/interfaces/composition/browserMain.js';
+import {
+  createFrameReadout,
+  formatFrameReadout,
+} from '../../../src/interfaces/composition/frameReadout.js';
 import { createBridgeSaveTransport } from '../../../src/interfaces/composition/bridgeTransport.js';
 import { createPlayInput } from '../../../src/interfaces/composition/playInput.js';
+import {
+  createResidentPlayLists,
+  createSpaceTopology,
+} from '../../../src/interfaces/composition/residentPlayLists.js';
 import { createStageLab } from '../../../src/interfaces/composition/stageLabPanel.js';
 import {
   handleLocalDiskBridgeRequest,
@@ -446,6 +458,96 @@ describe('play input and the stage lab', () => {
       'wp_inside',
       'wp_lane',
     ]);
+  });
+
+  it('walks the proving operative to a connected-room command and swaps the stage', () => {
+    const registry = new EpochModuleRegistry();
+    registry.registerPack(STARTER_HOLD_PACK);
+    const coordinator = new SimulationCoordinator({
+      epochId: STARTER_HOLD_PACK.epochId,
+      registry,
+      telemetry: new InMemorySessionTelemetry('session_connected_room', createClock()),
+      saveRepository: new InMemorySaveSlotRepository(),
+      clock: createClock(),
+    });
+    const session = new PlaySession(coordinator, new RenderFrameBuilder(), {
+      stages: new Map(Object.entries(STARTER_HOLD_STAGE_DIRECTORY)),
+      characterVisuals: STARTER_HOLD_CHARACTER_VISUALS,
+      theme: DEFAULT_HIGHGLASS_VISUAL_THEME,
+      focusEntityId: 'char_player_operative',
+    });
+    const focusSpaceId = (): string | undefined =>
+      coordinator.getWorldState().entities[session.getFocusEntityId()]?.spaceId;
+    const lists = createResidentPlayLists({
+      focusSpaceId,
+      entities: () => coordinator.getWorldState().entities,
+      ...createSpaceTopology(registry.getAllSpaces()),
+    });
+    const input = createPlayInput({
+      session,
+      isPaused: () => coordinator.getWorldState().paused,
+      isLabMode: () => session.getLabMode(),
+      waypointIds: () => lists.waypointIds(),
+      entityIds: () => lists.entityIds(),
+      readPortalState: (propId) => coordinator.getWorldState().props[propId]?.portalState,
+      raycastFloor: () => null,
+      raycastPortal: () => null,
+      raycastPick: () => null,
+      onPick: () => undefined,
+    });
+
+    expect(session.getResidentStage()?.spaceId).toBe('space_player_chambers');
+    expect(input.waypointIds()).toEqual([
+      'wp_player_chambers_threshold',
+      'wp_player_chambers_hearth',
+      'wp_glass_yard_gate',
+      'wp_glass_yard_threshold',
+    ]);
+    expect(input.activateWaypoint('wp_glass_yard_gate')).toBe('path');
+
+    let releasedStageId: string | null = null;
+    for (let frame = 0; frame < 600 && focusSpaceId() !== 'space_glass_yard'; frame += 1) {
+      releasedStageId = session.frame(1 / 30).releasedStageId ?? releasedStageId;
+    }
+    expect(focusSpaceId()).toBe('space_glass_yard');
+    expect(releasedStageId).toBe(STARTER_HOLD_STAGE_DIRECTORY['space_player_chambers']?.stageId);
+    expect(session.getResidentStage()?.spaceId).toBe('space_glass_yard');
+    expect(input.waypointIds()).toEqual([
+      'wp_glass_yard_gate',
+      'wp_glass_yard_threshold',
+      'wp_player_chambers_threshold',
+      'wp_player_chambers_hearth',
+    ]);
+  });
+
+  it('writes the dev frame readout as text and resets its peak from the command', () => {
+    const listeners: Array<() => void> = [];
+    const doc = {
+      createElement(): FakeNode {
+        const node = fakeNode(doc);
+        node.addEventListener = (_type, listener) => {
+          listeners.push(listener);
+        };
+        return node;
+      },
+    };
+    const panel = fakeNode(doc);
+    const readout = createFrameReadout();
+    const setText = createFrameReadoutLine(panel as unknown as HTMLElement, readout);
+    const [line, reset] = panel.children;
+    expect(line?.dataset['devReadout']).toBe('frame');
+    expect(line?.attributes['aria-live']).toBeUndefined();
+    expect(reset?.dataset['devReadout']).toBe('reset');
+    expect(reset?.textContent).toBe('reset peak');
+
+    readout.record(0, 40);
+    const text = formatFrameReadout(40, 40, { live: 1, created: 2 }, null);
+    setText(text);
+    expect(line?.textContent).toBe(text);
+    expect((line?.style as { whiteSpace?: string } | undefined)?.whiteSpace).toBe('pre-line');
+    expect(listeners).toHaveLength(1);
+    listeners[0]?.();
+    expect(readout.peakMs()).toBe(0);
   });
 
   it('shows missing_stage when the focus space has no stage', () => {

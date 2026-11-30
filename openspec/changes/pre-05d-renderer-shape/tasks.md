@@ -22,14 +22,20 @@ At every checkpoint:
   - **Docs:** update `src/application/README.md` and `AGENTS.md`.
   - **Verify:** `npx vitest run tests/unit/application/ShapeDescriptor.test.ts`, `npm run verify`.
 
-- [ ] 1.2 Dev room-change instrument. **Commit:** `feat(interfaces): add dev room-change controls and frame readout`
+- [x] 1.2 Dev room-change instrument. **Commit:** `feat(interfaces): add dev room-change controls and frame readout`
   - **Files:**
     - `src/interfaces/composition/residentPlayLists.ts`: `waypointIds()` lists the focus space's waypoints, then the waypoints of each space in its `connectedSpaceIds`, in authored order, without duplicates and cached per focus space. The list source gains `connectedSpaceIds(spaceId)`.
-    - Add `src/interfaces/composition/frameReadout.ts`: a pure tracker of frame intervals with the longest interval in the last `5` s, a peak since the last reset, `resetPeak`, a text formatter that includes the program count, and a publish throttle of at most one text change per `250` ms.
+    - Add `src/interfaces/composition/frameReadout.ts`, a pure tracker with:
+      - the longest frame interval in the last `5` s, a peak since the last reset, and `resetPeak`;
+      - `skipNext` for the gap after a hidden page;
+      - the last room change's frame work and next interval;
+      - `countPrograms` (live count, and created as the highest program id seen plus one);
+      - a text formatter and a publish throttle of at most one text change per `250` ms.
     - In `browserMain.ts`:
       - pass `connectedSpaceIds` from the registry;
-      - feed each frame interval to the readout;
-      - write its text to a `data-dev-readout="frame"` element in the dev HUD stage panel, only when the text changes, with `renderer.info.programs?.length ?? 0`;
+      - feed each frame interval to the readout, except while the page is hidden, and skip the first interval after it becomes visible;
+      - time the swap and render work of a frame that releases a stage;
+      - write its text to a `data-dev-readout="frame"` element in the dev HUD stage panel, only when the text changes, with program counts from `renderer.info.programs`;
       - add a reset-peak command.
   - **Tests:**
     - `ResidentPlayLists.test.ts`:
@@ -41,11 +47,15 @@ At every checkpoint:
       - intervals older than `5` s leave the window;
       - the peak outlives the window and clears on reset;
       - the throttle allows at most one publish per `250` ms;
-      - the text names both intervals in milliseconds and the program count;
-      - non-finite or negative intervals are ignored.
+      - the text names both intervals in milliseconds, the program counts and the last room change;
+      - non-finite or negative intervals are ignored;
+      - the interval after a hidden page is skipped, and a pending room change then shows its next frame as unknown;
+      - a room change records its work and the next recorded interval, and survives a peak reset;
+      - created programs count a released and recompiled program.
   - **Manual baseline evidence (reference Mac, before task 4 lands):** record the following in `measurements.md` in this change:
-    - the readout's longest frame for chambers→yard and for yard→chambers, peak reset before each trip;
-    - the program count at load, after A→B and after A→B→A.
+    - the readout's last room change (work and next frame) for chambers→yard and for yard→chambers, with the window kept in front and the peak reset before each trip;
+  - **Manual-only wiring:** the page's `onFrame` gating (hidden or visibility-spanning intervals, room-change timing on a released stage, text written only on change) has no headless test; run 2 observes it.
+    - the live and created program counts at load, after A→B and after A→B→A.
   - **Docs:** update `src/interfaces/README.md` and `AGENTS.md` (connected-room commands, the dev readout).
   - **Verify:** `npx vitest run tests/unit/interfaces/ResidentPlayLists.test.ts tests/unit/interfaces/FrameReadout.test.ts tests/unit/interfaces/PlayInput.test.ts`, `npm run verify`, manual room change on the reference Mac.
 
@@ -177,8 +187,8 @@ At every checkpoint:
     - Raycasts inert while holding.
     - The stage status kept separate from `data-play-status`.
   - **Manual evidence (reference Mac):**
-    - Longest room-change frame from the dev readout, against the task 1.2 baseline in `measurements.md`.
-    - The readout's program count across an A→B→A round trip, with no new program on the return.
+    - The readout's room-change timing, against the task 1.2 baseline in `measurements.md`.
+    - The readout's created program count across an A→B→A round trip, not rising on the return.
     - The typical hold.
     - The proving-slice page load with its shape library.
   - **Docs:**

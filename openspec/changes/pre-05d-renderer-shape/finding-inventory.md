@@ -63,3 +63,47 @@ Two independent task reviews, both run in Claude Code on `sonnet` (Claude list s
 Defect ledger: none of these is a runtime defect in shipped code (all were fixed or rejected before commit), so nothing entered the ledger. `npm run defects -- reconcile --check` passed.
 
 **Manual baseline moved (owner decision).** Task 1.1's manual baseline could not be captured. The page offers no room change, because waypoint and focus buttons list only the focus character's room, and it exposes no frame-time or `renderer.info.programs` readout. The baseline moves to a new dev-instrument task inserted before task 2. Task 1.1's code does not touch rendering, so a baseline taken before task 4 lands still measures pre-change behaviour.
+
+## Task 1.2 reviews
+
+Two independent task reviews, both run in Claude Code on `sonnet` (Claude list step 1, first run). T12A covered correctness, edges, performance and failure containment. T12B covered architecture, spec, types, coverage, documentation integrity and the planning revision `cfd3637`. Neither saw the other's report.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T12A-01, T12B-06 | minor/nit | `lastPublishMs` advanced only on changed text, so after an unchanged pass the window scan ran every frame. | accepted | `publish` advances the throttle on every pass; the throttle test also asserts a change 100 ms after an unchanged pass waits. |
+| T12A-02 | minor | A resumed background tab records one multi-second interval that pins the window and peak. | accepted (documented) | Dev instrument with a reset command; the interfaces README says to reset the peak before each measured trip. |
+| T12A-03 | nit | The first interval spans the boot gap. | no change | Reset clears the peak, and the window clears within `5` s. |
+| T12A-04 | nit | Out-of-order timestamps leave a briefly stale window. | no change | rAF timestamps are monotonic. |
+| T12A-05 | nit | The program count is sampled only on a throttle pass. | no change | The count is part of the text, so a change publishes on the next pass. |
+| T12B-01 | minor | The `onFrame` readout wiring has no automated test. | accepted (manual) | Headless tests cannot run the WebGL loop. Run 1 was inconclusive. Owner run 2 on the reference Mac, recorded in `measurements.md`, observed the readout updating and resetting, hidden-page skipping, the program counts and the room-change line. |
+| T12B-02 | minor | The MODIFIED copy silently amends the nearby-floor-click scenario. | accepted | Recorded in the proposal-reviews revision note. |
+| T12B-03 | minor | The spec is silent on de-duplication. | accepted | "without duplicates" added to the waypoint-commands scenario. |
+| T12B-04 | nit | AGENTS says the session clamps the interval. | accepted | Reworded to the raw interval, not `dtSeconds` after catch-up caps. |
+| T12B-05 | nit | Row A1-10 still says "task 1 baseline". | no change | Historical disposition; the move is recorded above. |
+
+Defect ledger: no runtime defect reached shipped code. `npm run defects -- reconcile --check` passed.
+
+### Owner baseline run 1 (task 1.2, before commit)
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T12-OWN-01 | major | The first readout could not measure the acceptance bar. It counted hidden-page gaps as frames (`999.8` ms, `16616.2` ms). The live program count cannot show a release-and-recompile. It did not capture the swap frame. | accepted | The readout skips hidden-page gaps, counts created programs from program ids, and holds the last room change's work and next interval. D11, the play-shell "Dev frame readout" requirement and task 1.2 are updated. Run 1 is recorded as inconclusive in `measurements.md`. A fresh pair of task reviews covers the revised diff. |
+
+### Task 1.2 re-review (revised readout)
+
+A fresh pair of reviews ran on the revised diff, both in Claude Code on `sonnet` (Claude list step 1, first run). R12A covered correctness, edges, performance and containment. R12B covered architecture, spec, coverage, docs and evidence fidelity. Neither saw the other's report.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| R12A-01 | major | Focus-button swaps run `applyStage` outside the frame loop, so they are not timed. | rejected as a defect (documented) | D11 scopes timing to frame-detected swaps. Focus buttons list only characters in the focus room, so they cannot swap the stage in the proving slice. D11 now says so. |
+| R12A-02 | minor | A skipped interval is wrongly taken as a pending room change's next frame. | accepted | A skip marks the pending next frame `NaN`, shown `n/a`. Test "marks the room change next frame unknown when that interval is skipped"; spec scenario amended. |
+| R12A-03 | minor | `skipNext` on `visibilitychange` depends on event order. | accepted | The page skips any interval recorded while hidden or spanning a visibility change. |
+| R12A-04 | nit | The program-read closure is allocated every frame. | accepted | Hoisted to `readPrograms`. |
+| R12A-05 | nit | It publishes with no stage panel. | accepted | Publish runs only when the readout line exists. |
+| R12A-06 | minor | A readout throw would skip `input.sync()`. | accepted | `input.sync()` runs before the readout. |
+| R12B-01, R12B-02 | minor | The new page wiring has no automated test, and the T12B-01 row is stale. | accepted (manual) | Task 1.2 lists the wiring as manual-only; the T12B-01 row now points to run 2. |
+| R12B-03 | minor | The run 1 record omits the implied reset, states an inference as fact, and gives no source for the CPU model. | accepted | `measurements.md` reworded; the CPU model is cited to `sysctl` on the host. |
+| R12B-04 | minor | Docs do not say to reset before each trip. | accepted | The README, D11 and the task 1.2 evidence bullet say so. |
+| R12B-05 | nit | The readout test used a stale format string. | accepted | Uses `formatFrameReadout`, and asserts `pre-line`. |
+| R12B-06 | nit | No test joins `countPrograms` to the readout text. | accepted | The program-count test asserts `programs live 1 · created 2` through `publish`. |
+| R12B-07 | nit | Boot might register as a room change. | no change | `PlaySession` resolves the boot stage before the first frame, so the first frame reports no release. Run 2 checks that the line starts at `none`. |

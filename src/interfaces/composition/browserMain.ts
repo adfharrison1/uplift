@@ -52,7 +52,13 @@ import {
 } from '../three/ChiaroscuroStageRenderer.js';
 import { createBridgeSaveTransport, readBridgeToken } from './bridgeTransport.js';
 import { createPlayInput } from './playInput.js';
-import { createResidentPlayLists } from './residentPlayLists.js';
+import {
+  countPrograms,
+  createFrameReadout,
+  type FrameReadout,
+  type ProgramCounts,
+} from './frameReadout.js';
+import { createResidentPlayLists, createSpaceTopology } from './residentPlayLists.js';
 import {
   cappedDevicePixelRatio,
   createCampaignShell,
@@ -80,6 +86,27 @@ export function createBridgeSaveStatus(panel: HTMLElement): (message: string) =>
   panel.append(status);
   return (message): void => {
     status.textContent = message;
+  };
+}
+
+/** Dev frame readout text plus a reset-peak command; not a live region, since it updates often. */
+export function createFrameReadoutLine(
+  panel: HTMLElement,
+  readout: Pick<FrameReadout, 'resetPeak'>,
+): (text: string) => void {
+  const line = panel.ownerDocument.createElement('p');
+  line.dataset['devReadout'] = 'frame';
+  line.style.whiteSpace = 'pre-line';
+  const reset = panel.ownerDocument.createElement('button');
+  reset.type = 'button';
+  reset.dataset['devReadout'] = 'reset';
+  reset.textContent = 'reset peak';
+  reset.addEventListener('click', () => {
+    readout.resetPeak();
+  });
+  panel.append(line, reset);
+  return (text): void => {
+    line.textContent = text;
   };
 }
 
@@ -167,11 +194,7 @@ export function bootCampaignPage(
   const playLists = createResidentPlayLists({
     focusSpaceId: () => coordinator.getWorldState().entities[session.getFocusEntityId()]?.spaceId,
     entities: () => coordinator.getWorldState().entities,
-    waypointIds: (spaceId) =>
-      registry
-        .getAllSpaces()
-        .find((space) => space.id === spaceId)
-        ?.waypoints.map((waypoint) => waypoint.id),
+    ...createSpaceTopology(registry.getAllSpaces()),
   });
   const input = createPlayInput({
     session,
@@ -190,9 +213,22 @@ export function bootCampaignPage(
       applyStage(releasedStageId, session.getResidentStage());
     },
   });
+  const frameReadout = createFrameReadout();
+  let programsCreated = 0;
+  let setFrameReadout: ((text: string) => void) | null = null;
+  let visibilityChangedAtMs = Number.NEGATIVE_INFINITY;
+  ownerDocument.addEventListener('visibilitychange', () => {
+    visibilityChangedAtMs = ownerWindow.performance.now();
+  });
+  const readPrograms = (): ProgramCounts => {
+    const programs = countPrograms(renderer.info.programs, programsCreated);
+    programsCreated = programs.created;
+    return programs;
+  };
   if (stagePanel instanceof HTMLElement) {
     input.attach(stagePanel);
     lab.attach(stagePanel);
+    setFrameReadout = createFrameReadoutLine(stagePanel, frameReadout);
   }
   canvas.addEventListener('pointerdown', (event) => {
     pointer = { x: event.clientX, y: event.clientY };
@@ -205,11 +241,17 @@ export function bootCampaignPage(
   let previousMs = ownerWindow.performance.now();
   const onFrame = (nowMs: number): void => {
     const dtSeconds = computeFrameDeltaSeconds(previousMs, nowMs);
+    // An interval spent hidden, or spanning a visibility change, measures the browser, not the page.
+    if (ownerDocument.hidden || visibilityChangedAtMs > previousMs) {
+      frameReadout.skipNext();
+    }
+    frameReadout.record(nowMs, nowMs - previousMs);
     previousMs = nowMs;
     const result = session.frame(dtSeconds, {
       reduceMotionAndFlashing: prefersReducedMotion((query) => ownerWindow.matchMedia(query)),
       aspect: ownerWindow.innerHeight > 0 ? ownerWindow.innerWidth / ownerWindow.innerHeight : 1,
     });
+    const swapStartMs = ownerWindow.performance.now();
     applyStage(result.releasedStageId, result.residentStage);
     if (built !== null && result.renderFrame !== null) {
       const selection = lab.selection();
@@ -227,7 +269,16 @@ export function bootCampaignPage(
       );
       renderer.render(built.scene, built.camera);
     }
+    if (result.releasedStageId !== null) {
+      frameReadout.recordRoomChange(ownerWindow.performance.now() - swapStartMs);
+    }
     input.sync();
+    if (setFrameReadout !== null) {
+      const readoutText = frameReadout.publish(nowMs, readPrograms);
+      if (readoutText !== null) {
+        setFrameReadout(readoutText);
+      }
+    }
   };
   startCampaignFrameLoop(ownerWindow, onFrame, (error) => {
     const message = error instanceof Error ? error.message : 'frame_error';

@@ -208,11 +208,11 @@ Tests drive `stepCampaignFrame` and the residency with fakes for the session, bu
 
 Manual evidence on the reference Mac records:
 
-- the baseline (task 1.2) and post-change (task 7) longest frame during a room change, read from the D11 readout;
-- `renderer.info.programs` before and after an A→B→A round trip;
+- the baseline (task 1.2) and post-change (task 7) room-change timing (frame work and next frame), read from the D11 readout;
+- the live and created program counts before and after an A→B→A round trip;
 - the typical hold.
 
-Acceptance: no new program on the return leg, and a longest room-change frame no worse than baseline.
+Acceptance: the created count does not rise on the return leg, and the room-change frame work and next frame are no worse than baseline.
 
 ### D10. Docs placement and integrity
 
@@ -231,8 +231,11 @@ These are edits, not moves or cuts. Each task still runs the document-integrity 
 The D9 acceptance bar needs a room change the owner can trigger and numbers the page can show. The pathfinder already plans portal-gated routes across rooms, so only the command list and a readout are missing.
 
 - **Connected-room commands.** `createResidentPlayLists` lists the focus space's waypoints, then the waypoints of each space in its registry `connectedSpaceIds`, in authored order. Portal state is not consulted; a closed or barred door keeps returning `blocked` from the existing request. The list stays cached per focus space, so the dev HUD rebuilds its buttons only when the focus space changes.
-- **Frame readout.** `frameReadout.ts` is pure and headless-tested. It keeps the frame intervals of the last `5` s in a ring, the longest of them, and a peak since the last reset. The page reads `renderer.info.programs?.length` when it formats the text, and writes the text into the dev HUD stage panel at most every `250` ms and only on change, so the frame loop does no per-frame DOM write. A reset command clears the peak, so a reading excludes boot.
-- **Cost.** O(1) amortised per frame, no allocation in steady state, one string format per publish.
+- **Frame readout.** `frameReadout.ts` is pure and headless-tested. It keeps the frame intervals of the last `5` s in a ring, the longest of them, and a peak since the last reset. A reset command clears the peak; the owner resets before each measured trip, so a reading excludes boot. The page writes the text into the dev HUD stage panel at most every `250` ms and only on change, so the frame loop does no per-frame DOM write.
+- **Hidden-page gaps.** Browsers stop or throttle animation frames for a hidden page. The page skips any interval recorded while `document.hidden` is true or spanning a `visibilitychange`, so the check does not depend on event order. A room change whose next interval is skipped shows `n/a` instead of a misleading normal frame. A visible but throttled window is not detected; the owner keeps the window in front while measuring. (The first owner run read `999.8` ms and `16616.2` ms peaks from such gaps.)
+- **Program counts.** `renderer.info.programs` lists live programs only, so a release-and-recompile swap reads `1` before and after. Three.js gives every program an increasing `id`, so the readout also shows created programs as the highest id seen plus one. Ids are monotonic, so sampling at publish time still counts a program that lived between samples.
+- **Room-change timing.** When `PlaySession.frame` reports a released stage, the page times that frame's swap and render work. The next recorded interval completes the reading. The last reading stays on screen until the next swap, so the owner can read it after the walk. Focus-button swaps outside the frame loop are not timed; the measured trip is a waypoint walk. Focus buttons list only characters in the focus room, so in the proving slice they cannot swap the stage.
+- **Cost.** O(1) amortised per frame, no allocation in steady state; the window scan, program count and string format run only on a publish pass.
 
 *Alternatives.* DevTools profiling cannot read the program count and depends on the observer. A separate change for about forty lines would need a full proposal cycle. The owner chose a ninth task in this change.
 

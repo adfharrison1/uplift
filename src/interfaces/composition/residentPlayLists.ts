@@ -1,9 +1,10 @@
 /**
  * Resident play lists (`src/interfaces/composition/residentPlayLists.ts`).
  *
- * Waypoint ids are cached per space. Focus buttons name the entities in the
- * focus entity's space, and a new world snapshot with the same occupants
- * keeps the previous array.
+ * Waypoint commands list the focus space's waypoints, then the waypoints of
+ * each connected space in authored order, cached per focus space. Focus buttons
+ * name the entities in the focus entity's space, and a new world snapshot with
+ * the same occupants keeps the previous array.
  */
 
 const EMPTY_IDS: readonly string[] = [];
@@ -12,6 +13,27 @@ export interface ResidentPlayListSource {
   focusSpaceId(): string | undefined;
   entities(): Readonly<Record<string, { readonly spaceId: string }>>;
   waypointIds(spaceId: string): readonly string[] | undefined;
+  connectedSpaceIds(spaceId: string): readonly string[] | undefined;
+}
+
+export interface SpaceTopologyInput {
+  readonly id: string;
+  readonly connectedSpaceIds: readonly string[];
+  readonly waypoints: ReadonlyArray<{ readonly id: string }>;
+}
+
+/** Indexes registry spaces once so list lookups do not scan the space array. */
+export function createSpaceTopology(
+  spaces: ReadonlyArray<SpaceTopologyInput>,
+): Pick<ResidentPlayListSource, 'waypointIds' | 'connectedSpaceIds'> {
+  const byId = new Map<string, SpaceTopologyInput>();
+  for (const space of spaces) {
+    byId.set(space.id, space);
+  }
+  return {
+    waypointIds: (spaceId) => byId.get(spaceId)?.waypoints.map((waypoint) => waypoint.id),
+    connectedSpaceIds: (spaceId) => byId.get(spaceId)?.connectedSpaceIds,
+  };
 }
 
 export interface ResidentPlayLists {
@@ -34,7 +56,7 @@ export function createResidentPlayLists(source: ResidentPlayListSource): Residen
       if (cached !== undefined) {
         return cached;
       }
-      const ids = source.waypointIds(spaceId) ?? EMPTY_IDS;
+      const ids = commandWaypointIds(source, spaceId);
       waypointsBySpace.set(spaceId, ids);
       return ids;
     },
@@ -54,6 +76,26 @@ export function createResidentPlayLists(source: ResidentPlayListSource): Residen
       return entityIds;
     },
   };
+}
+
+function commandWaypointIds(source: ResidentPlayListSource, spaceId: string): readonly string[] {
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  const append = (waypointIds: readonly string[] | undefined): void => {
+    for (const id of waypointIds ?? EMPTY_IDS) {
+      if (!seen.has(id)) {
+        seen.add(id);
+        ids.push(id);
+      }
+    }
+  };
+  append(source.waypointIds(spaceId));
+  for (const connectedId of source.connectedSpaceIds(spaceId) ?? EMPTY_IDS) {
+    if (connectedId !== spaceId) {
+      append(source.waypointIds(connectedId));
+    }
+  }
+  return ids.length === 0 ? EMPTY_IDS : ids;
 }
 
 function idsInSpace(
