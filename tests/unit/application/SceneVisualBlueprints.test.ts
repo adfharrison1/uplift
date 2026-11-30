@@ -15,6 +15,54 @@ import {
 } from '../../../src/application/rendering/SceneVisualBlueprints.js';
 
 describe('3-Layer Encoded Visual Blueprints and deterministic semanticId schemas', () => {
+  function stageWithProp(prop: Record<string, unknown>): unknown {
+    return {
+      stageId: 'stage_lane',
+      spaceId: 'space_lane',
+      footprint: { widthMeters: 10, depthMeters: 8, heightMeters: 4 },
+      floorSemanticId: formatFloorSemanticId('space_lane'),
+      wallSegments: [
+        {
+          segmentId: 'seg_01',
+          compass: 'north',
+          semanticId: formatWallSegmentSemanticId('space_lane', 'north', 'seg_01'),
+        },
+      ],
+      props: [
+        {
+          propId: 'prop_marker',
+          semanticId: formatPropSemanticId('space_lane', 'prop_marker'),
+          position: [0, 0, 0],
+          ...prop,
+        },
+      ],
+      cameraVolumes: [
+        {
+          id: 'vol_main',
+          spaceId: 'space_lane',
+          boundsMin: [-5, 0, -4],
+          boundsMax: [5, 4, 4],
+          offset: [0, 6, 8],
+        },
+      ],
+    };
+  }
+
+  it('rejects a prop without a kitbash id and names that field', () => {
+    const result = StageSceneBlueprintSchema.safeParse(stageWithProp({}));
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.path.join('.'))).toContain(
+      'props.0.kitbashId',
+    );
+  });
+
+  it('leaves an unauthored prop surface unset', () => {
+    const stage = StageSceneBlueprintSchema.parse(stageWithProp({ kitbashId: 'test_marker' }));
+    expect(stage.props[0]?.kitbashId).toBe('test_marker');
+    expect(stage.props[0]?.surfaceMaterial).toBeUndefined();
+    expect(stage.props[0] !== undefined && 'surfaceMaterial' in stage.props[0]).toBe(false);
+  });
+
   it('uses the shared entity token rule for character root and part semantic IDs', () => {
     expect(formatCharacterRootSemanticId('char_alpha')).toBe('npc.char_alpha');
     expect(formatCharacterPartSemanticId('char_alpha', 'head')).toBe('npc.char_alpha.part.head');
@@ -167,6 +215,7 @@ describe('3-Layer Encoded Visual Blueprints and deterministic semanticId schemas
     expect(stage.props[0]?.yawRadians).toBe(0.5);
     expect(stage.props[0]?.scale).toEqual([1, 1, 1]);
     expect(stage.props[0]?.isPortal).toBe(true);
+    expect(stage.props[0]?.surfaceMaterial).toBe('wood');
 
     const charVisual = CharacterVisualBlueprintSchema.parse({
       characterId: 'char_sorrel',
@@ -324,6 +373,7 @@ describe('3-Layer Encoded Visual Blueprints and deterministic semanticId schemas
           {
             propId: 'anvil_1',
             semanticId: 'space_alpha.prop.wrong_id',
+            kitbashId: 'test_anvil',
             position: [1, 0, 1],
           },
         ],

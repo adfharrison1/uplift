@@ -186,6 +186,7 @@ describe('PlaySession stage selection and rendering', () => {
         {
           propId: 'prop_marker',
           semanticId: formatPropSemanticId('space_lane', 'prop_marker'),
+          kitbashId: 'test_marker',
           position: [4, 1.25, 0],
         },
       ],

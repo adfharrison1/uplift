@@ -200,6 +200,7 @@ function roomStage() {
       {
         propId: 'prop_door',
         semanticId: 'space_room.prop.prop_door',
+        kitbashId: 'test_door',
         position: [4, 0, 0],
         isPortal: true,
       },

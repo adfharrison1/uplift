@@ -61,7 +61,7 @@ At every checkpoint:
 
 ## 2. Required shape ids and proving shapes
 
-- [ ] 2.1 Required shape ids and proving shapes. **Commit:** `feat(content): require prop shape ids and add proving shapes`
+- [x] 2.1 Required shape ids and proving shapes. **Commit:** `feat(content): require prop shape ids and add proving shapes`
   - **Files:**
     - In `SceneVisualBlueprints.ts`, make `kitbashId` required and prop `surfaceMaterial` optional with no default.
     - In `StageKitbashBuilders.ts`, re-export the shape contract for scene content and use the interim `prop.surfaceMaterial ?? 'wood'` in `buildStagePropGroup`.

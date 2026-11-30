@@ -1,7 +1,12 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SimulationCoordinator, spaceOrigin, toLocal } from '../../../src/application/index.js';
+import {
+  resolvePropShape,
+  SimulationCoordinator,
+  spaceOrigin,
+  toLocal,
+} from '../../../src/application/index.js';
 import {
   STARTER_HOLD_CHAMBERS_STAGE,
   STARTER_HOLD_CHARACTER_VISUALS,
@@ -9,6 +14,7 @@ import {
   STARTER_HOLD_STAGE_DIRECTORY,
   STARTER_HOLD_YARD_STAGE,
 } from '../../../src/content/index.js';
+import { STARTER_HOLD_SHAPES } from '../../../src/content/scene/starterHoldStages.js';
 import {
   EpochModuleRegistry,
   FAST_EVAL_PACING_CONFIG,
@@ -152,6 +158,28 @@ describe('starter hold pack and stages', () => {
     expect(
       STARTER_HOLD_YARD_STAGE.props.find((prop) => prop.propId === 'prop_chambers_door')?.isPortal,
     ).toBe(true);
+  });
+
+  it('gives every stage prop a frozen shape entry and leaves the prop surface to the shape', () => {
+    expect(Object.isFrozen(STARTER_HOLD_SHAPES)).toBe(true);
+    expect(Object.isFrozen(STARTER_HOLD_SHAPES['oak_portal_door']?.parts[0]?.offset)).toBe(true);
+    const door = STARTER_HOLD_YARD_STAGE.props.find((prop) => prop.propId === 'prop_chambers_door');
+    expect(door?.kitbashId).toBe('oak_portal_door');
+    for (const stage of Object.values(STARTER_HOLD_STAGE_DIRECTORY)) {
+      for (const prop of stage.props) {
+        expect(prop.surfaceMaterial).toBeUndefined();
+        const resolved = resolvePropShape(prop, STARTER_HOLD_SHAPES);
+        expect(resolved.ok).toBe(true);
+      }
+    }
+    expect(door === undefined ? null : resolvePropShape(door, STARTER_HOLD_SHAPES)).toMatchObject({
+      ok: true,
+      surface: 'wood',
+      parts: [{ primitive: 'box', width: 1.2, height: 2.2, depth: 0.14, offset: [0, 1.1, 0] }],
+    });
+    expect(STARTER_HOLD_SHAPES['crate_prop']?.parts).toEqual([
+      { primitive: 'box', width: 0.9, height: 0.9, depth: 0.9, offset: [0, 0.45, 0] },
+    ]);
   });
 
   it('keeps the Highglass ids out of domain and application source', () => {

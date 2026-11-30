@@ -4,12 +4,14 @@
  * One stage per pack space. Prop positions are world coordinates, the same
  * frame as the pack waypoints. The floor, the walls, and the camera volume
  * stay centered on the stage. The chambers door is a portal so the existing
- * hinge yaw can pose it. No new renderer module.
+ * hinge yaw can pose it. Every prop names its shape in `STARTER_HOLD_SHAPES`.
  */
 import {
   formatFloorSemanticId,
   formatPropSemanticId,
   formatWallSegmentSemanticId,
+  type ShapeLibrary,
+  ShapeLibrarySchema,
   type StageSceneBlueprint,
   StageSceneBlueprintSchema,
 } from '../../interfaces/three/StageKitbashBuilders.js';
@@ -25,12 +27,30 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
+/**
+ * Shape library for the starter hold. Each entry is a surface plus prop-local parts;
+ * the proving shapes are single boxes with their base on the floor.
+ */
+export const STARTER_HOLD_SHAPES: ShapeLibrary = deepFreeze(
+  ShapeLibrarySchema.parse({
+    oak_portal_door: {
+      surface: 'wood',
+      parts: [{ primitive: 'box', width: 1.2, height: 2.2, depth: 0.14, offset: [0, 1.1, 0] }],
+    },
+    crate_prop: {
+      surface: 'wood',
+      parts: [{ primitive: 'box', width: 0.9, height: 0.9, depth: 0.9, offset: [0, 0.45, 0] }],
+    },
+  }),
+);
+
 function stageFor(
   stageId: string,
   spaceId: string,
   surfaceMaterial: 'mud' | 'stone',
   props: ReadonlyArray<{
     readonly propId: string;
+    readonly kitbashId: string;
     readonly position: readonly [number, number, number];
     readonly isPortal: boolean;
   }>,
@@ -63,9 +83,9 @@ function stageFor(
       props: props.map((prop) => ({
         propId: prop.propId,
         semanticId: formatPropSemanticId(spaceId, prop.propId),
+        kitbashId: prop.kitbashId,
         position: prop.position,
         isPortal: prop.isPortal,
-        surfaceMaterial: 'wood',
       })),
       cameraVolumes: [
         {
@@ -84,7 +104,14 @@ export const STARTER_HOLD_YARD_STAGE: StageSceneBlueprint = stageFor(
   'stage_glass_yard',
   'space_glass_yard',
   'mud',
-  [{ propId: 'prop_chambers_door', position: [4, 0, 0], isPortal: true }],
+  [
+    {
+      propId: 'prop_chambers_door',
+      kitbashId: 'oak_portal_door',
+      position: [4, 0, 0],
+      isPortal: true,
+    },
+  ],
 );
 
 export const STARTER_HOLD_CHAMBERS_STAGE: StageSceneBlueprint = stageFor(

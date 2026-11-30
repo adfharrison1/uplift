@@ -107,3 +107,18 @@ A fresh pair of reviews ran on the revised diff, both in Claude Code on `sonnet`
 | R12B-05 | nit | The readout test used a stale format string. | accepted | Uses `formatFrameReadout`, and asserts `pre-line`. |
 | R12B-06 | nit | No test joins `countPrograms` to the readout text. | accepted | The program-count test asserts `programs live 1 · created 2` through `publish`. |
 | R12B-07 | nit | Boot might register as a room change. | no change | `PlaySession` resolves the boot stage before the first frame, so the first frame reports no release. Run 2 checks that the line starts at `none`. |
+
+## Task 2.1 reviews
+
+Two independent task reviews, both run in Claude Code on `sonnet` (Claude list step 1, first run). T2A covered correctness, edges, behaviour preservation and containment. T2B covered architecture, spec, coverage and documentation integrity. Neither saw the other's report.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T2A-01 | nit | The interim builder's hard-coded boxes duplicate `STARTER_HOLD_SHAPES`, and no test ties them. | no change | Task 4 replaces the interim builder with descriptor-driven geometry and its bounding-box test. |
+| T2A-02 | nit | `crate_prop` has no starter-hold consumer. | no change | It is the non-portal proving shape, and the interim builder's crate fallback matches it; task 4 consumers and later content use it. |
+| T2B-01 | minor | Docs imply the launch and renderer already read shapes. | accepted | Content README and AGENTS say the launch and renderer do not read the library yet; the schema comment points to `ShapeDescriptor.ts`. |
+| T2B-02 | nit | The recipe's key rule is imprecise. | accepted | The AGENTS recipe states the token pattern and the no-whitespace rule. |
+| T2B-03 | nit | The new scan asserts only the raw-text half of "Application stays free of shape tables". | no change | The existing layer-boundary architecture test asserts the import half. |
+| T2B-04 | nit | Deep-freeze is sampled at one nested path. | no change | `deepFreeze` recurses through `Object.values`; the sample proves nesting. |
+
+Defect ledger: no runtime defect reached shipped code. `npm run defects -- reconcile --check` passed.

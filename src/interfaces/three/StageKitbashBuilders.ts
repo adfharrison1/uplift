@@ -21,6 +21,9 @@ export type {
   CameraVolumeBlueprint,
   CharacterVisualBlueprint,
   EpochVisualTheme,
+  ShapeEntry,
+  ShapeLibrary,
+  ShapePart,
   StageLightBlueprint,
   StagePropVisualBlueprint,
   StageSceneBlueprint,
@@ -37,6 +40,9 @@ export {
   formatPropSemanticId,
   formatWallMotifSemanticId,
   formatWallSegmentSemanticId,
+  ShapeEntrySchema,
+  ShapeLibrarySchema,
+  ShapePartSchema,
   StageSceneBlueprintSchema,
 } from '../../application/index.js';
 
@@ -281,7 +287,8 @@ export function buildStagePropGroup(
   group.rotation.y = prop.yawRadians;
   group.scale.set(prop.scale[0], prop.scale[1], prop.scale[2]);
 
-  const baseHex = resolveSurfaceMaterialHex(prop.surfaceMaterial, theme);
+  // Interim until props are drawn from resolved shape descriptors.
+  const baseHex = resolveSurfaceMaterialHex(prop.surfaceMaterial ?? 'wood', theme);
   const material = createChiaroscuroToonMaterial({
     baseHex,
     theme,

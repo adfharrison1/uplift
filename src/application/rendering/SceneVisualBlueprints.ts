@@ -197,19 +197,20 @@ export type WallSegmentBlueprint = z.infer<typeof WallSegmentBlueprintSchema>;
 /**
  * 3D visual placement and kitbash descriptor for stage props and swinging doors/portals.
  * Joins by `propId` to `WorldState.props[propId]` so portal states (`open | ajar | closed | barred`)
- * drive Three.js door hinge rotations automatically.
+ * drive Three.js door hinge rotations automatically. `kitbashId` names a shape library entry
+ * (see `ShapeDescriptor.ts`); `surfaceMaterial`, when set, overrides that entry's surface.
  */
 export const StagePropVisualBlueprintSchema = z.object({
   propId: IdentifierTokenSchema,
   semanticId: SemanticIdSchema,
-  kitbashId: IdentifierTokenSchema.default('crate_prop'),
+  kitbashId: IdentifierTokenSchema,
   position: z.tuple([z.number(), z.number(), z.number()]).readonly(),
   yawRadians: z.number().default(0),
   scale: z
     .tuple([z.number().positive(), z.number().positive(), z.number().positive()])
     .readonly()
     .default([1, 1, 1]),
-  surfaceMaterial: z.enum(['stone', 'mud', 'wood', 'metal', 'earth']).default('wood'),
+  surfaceMaterial: z.enum(['stone', 'mud', 'wood', 'metal', 'earth']).optional(),
   isPortal: z.boolean().default(false),
 });
 export type StagePropVisualBlueprint = z.infer<typeof StagePropVisualBlueprintSchema>;
