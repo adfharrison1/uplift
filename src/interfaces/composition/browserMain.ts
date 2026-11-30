@@ -52,6 +52,7 @@ import {
   disposeSceneGraph,
   resolveSemanticIdFromObject,
 } from '../three/ChiaroscuroStageRenderer.js';
+import { createStageResourceCache } from '../three/StageResourceCache.js';
 import { createBridgeSaveTransport, readBridgeToken } from './bridgeTransport.js';
 import { createPlayInput } from './playInput.js';
 import {
@@ -67,6 +68,13 @@ import {
   prefersReducedMotion,
 } from './shellDocument.js';
 import { createStageLab } from './stageLabPanel.js';
+import {
+  createStageResidency,
+  createStageStatus,
+  drawableGraph,
+  type StageStatusCode,
+  stepCampaignFrame,
+} from './stageResidency.js';
 
 const TELEMETRY_ENTRY_CAP = 2048;
 
@@ -147,33 +155,32 @@ export function bootCampaignPage(
     focusEntityId: launch.focusEntityId,
   });
 
-  let built: BuiltStageScene | null = null;
-  const mountStage = (stage: StageSceneBlueprint): void => {
-    built = buildStageSceneGraph({
-      theme: launch.theme,
-      stage,
-      shapes: launch.shapes,
-      characterVisuals: launch.characterVisuals,
-    });
-  };
-  const initialStage = session.getResidentStage();
-  if (initialStage !== null) {
-    mountStage(initialStage);
-  }
-  const applyStage = (
-    releasedStageId: string | null,
-    residentStage: StageSceneBlueprint | null,
-  ): void => {
-    if (releasedStageId !== null && built !== null) {
-      disposeSceneGraph(built.scene);
-      built = null;
-    }
-    if (built === null && residentStage !== null) {
-      mountStage(residentStage);
-    }
-  };
-
   const stagePanel = ownerDocument.querySelector('[data-dev-hud-panel="stage"]');
+  const reportStage: (code: StageStatusCode | null) => void =
+    stagePanel instanceof HTMLElement ? createStageStatus(stagePanel) : (): void => undefined;
+  // One cache for the page, so a room change reuses the resources both rooms share.
+  const resources = createStageResourceCache();
+  const residency = createStageResidency<BuiltStageScene>({
+    build: (stage) =>
+      buildStageSceneGraph({
+        theme: launch.theme,
+        stage,
+        shapes: launch.shapes,
+        characterVisuals: launch.characterVisuals,
+        resources,
+      }),
+    release: (graph) => {
+      disposeSceneGraph(graph.scene);
+    },
+    warm: (graph) => renderer.compileAsync(graph.scene, graph.camera),
+    sweep: () => {
+      resources.sweep();
+    },
+    report: reportStage,
+  });
+  residency.swap(session.getResidentStage());
+  const drawnGraph = (): BuiltStageScene | null => drawableGraph(residency);
+
   const mirror = new StageInspectorDomMirror(
     stagePanel instanceof HTMLElement
       ? elementAttributeSink(stagePanel)
@@ -208,14 +215,21 @@ export function bootCampaignPage(
     waypointIds: () => playLists.waypointIds(),
     entityIds: () => playLists.entityIds(),
     readPortalState: (propId) => coordinator.getWorldState().props[propId]?.portalState,
-    raycastFloor: () => raycastFloor(pointer, canvas, built),
-    raycastPortal: () => raycastPortal(pointer, canvas, built, session.getResidentStage()),
-    raycastPick: () => raycastPick(pointer, canvas, built),
+    raycastFloor: () => raycastFloor(pointer, canvas, drawnGraph()),
+    raycastPortal: () => raycastPortal(pointer, canvas, drawnGraph(), session.getResidentStage()),
+    raycastPick: () => raycastPick(pointer, canvas, drawnGraph()),
     onPick: (semanticId) => {
       lab.pick(semanticId, session.getLabMode() ? 'debug_free_cam' : 'tracking_volume');
     },
     onFocusStage: (releasedStageId) => {
-      applyStage(releasedStageId, session.getResidentStage());
+      if (releasedStageId === null) {
+        return;
+      }
+      try {
+        residency.swap(session.getResidentStage());
+      } catch {
+        reportStage('stage_build_failed');
+      }
     },
   });
   const frameReadout = createFrameReadout();
@@ -252,30 +266,36 @@ export function bootCampaignPage(
     }
     frameReadout.record(nowMs, nowMs - previousMs);
     previousMs = nowMs;
-    const result = session.frame(dtSeconds, {
-      reduceMotionAndFlashing: prefersReducedMotion((query) => ownerWindow.matchMedia(query)),
-      aspect: ownerWindow.innerHeight > 0 ? ownerWindow.innerWidth / ownerWindow.innerHeight : 1,
-    });
-    const swapStartMs = ownerWindow.performance.now();
-    applyStage(result.releasedStageId, result.residentStage);
-    if (built !== null && result.renderFrame !== null) {
-      const selection = lab.selection();
-      applyRenderFrameToScene(
-        built,
-        {
-          ...result.renderFrame,
-          domMirror: {
-            ...result.renderFrame.domMirror,
-            hoveredSemanticId: selection,
-            selectedSemanticId: selection,
+    const outcome = stepCampaignFrame({
+      session,
+      residency,
+      dtSeconds,
+      input: {
+        reduceMotionAndFlashing: prefersReducedMotion((query) => ownerWindow.matchMedia(query)),
+        aspect: ownerWindow.innerHeight > 0 ? ownerWindow.innerWidth / ownerWindow.innerHeight : 1,
+      },
+      apply: (graph, renderFrame) => {
+        const selection = lab.selection();
+        applyRenderFrameToScene(
+          graph,
+          {
+            ...renderFrame,
+            domMirror: {
+              ...renderFrame.domMirror,
+              hoveredSemanticId: selection,
+              selectedSemanticId: selection,
+            },
           },
-        },
-        launch.theme,
-      );
-      renderer.render(built.scene, built.camera);
-    }
-    if (result.releasedStageId !== null) {
-      frameReadout.recordRoomChange(ownerWindow.performance.now() - swapStartMs);
+          launch.theme,
+        );
+      },
+      render: (graph) => {
+        renderer.render(graph.scene, graph.camera);
+      },
+      now: () => ownerWindow.performance.now(),
+    });
+    if (outcome.roomChangeWorkMs !== null) {
+      frameReadout.recordRoomChange(outcome.roomChangeWorkMs);
     }
     input.sync();
     if (setFrameReadout !== null) {

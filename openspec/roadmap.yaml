@@ -352,6 +352,7 @@ entries:
     specs_modified:
       - (new) shape-descriptor
       - play-shell
+      - chiaroscuro-stage-and-kitbash-renderer
     status: planned
     scope: A content shape descriptor (primitive, dims, offset; box, cylinder, cone,
       icosahedron) is read by the renderer and the application footprint builder
@@ -368,6 +369,8 @@ entries:
     specs_modified:
       - play-shell
     status: planned
+    note: Steer must wait on the stage residency's canDraw(), so input applied while
+      a new room warms (at most 400 ms) never moves a body the player cannot see.
     scope: InputState/InputFrame on event.code with blur and visibility reset and
       edge-triggered Space, plus a camera control frame derived from volume
       yaw/pitch with latch and a single zoom-out so the dead fields drive the
@@ -381,6 +384,9 @@ entries:
     specs_modified:
       - play-shell
     status: planned
+    note: This change owns the footprint builder. Footprints come from
+      resolvePropShape and the shape tessellation constants, never a second copy
+      of the mesh numbers.
     scope: Camera-relative WASD for a direct-mode body, mesh-footprint prop blocking
       with the 0.03 m slop and 0.22 m body disc, and portal hops; the original
       05d tasks keep their meaning and NPCs stay on waypoint paths.

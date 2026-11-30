@@ -157,9 +157,10 @@ Index entries never overwrite or delete an entry another object owns; when a det
 - `swap(stage)` releases the current graph and calls `build(stage)`.
   - **If `build` throws**: enter `failed(stage.stageId)`, call `report('stage_build_failed')` once, and leave no resident graph. A later `swap` with the same stage id while failed does nothing. A different stage id retries.
   - **If `build` succeeds**: create a token and call `warm(built)` inside `try { Promise.resolve(warm(built)) } catch`. A synchronous throw is a failure.
-- `advance(dtMs)` accumulates hold time. At `maxHoldMs` it enters `ready`, invalidates the token, sweeps once and reports `stage_warmup_timeout` once.
-- When a warm-up settles with the current token, it enters `ready` and sweeps. A failure also reports `stage_warmup_failed` once. A settlement with any other token does nothing.
-- `canDraw()` is true only in `ready`. `current()` returns the resident graph or `null`.
+- `advance(dtMs)` accumulates hold time. The first call after a swap is ignored, because its interval was measured before the swap (this covers swaps from the frame step and from focus buttons alike). At `maxHoldMs` it enters `ready`, invalidates the token, sweeps once and reports `stage_warmup_timeout` once.
+- When a warm-up settles with the current token, it enters `ready`, reports `stage_warmup_failed` once if it failed, then sweeps. A settlement with any other token does nothing.
+- `swap` clears the status (`report(null)`) when it starts a new stage, and drops the old graph before calling `release`, so a throwing `release` never leaves a half-released resident. `build` and `warm` failures are contained; `release`, `sweep` and `report` must not throw.
+- `canDraw()` is true only in `ready`. `current()` returns the resident graph or `null`, and `drawableGraph(residency)` returns it only when it may draw; the page's pointer raycasts read that helper.
 
 **`stepCampaignFrame({ session, residency, apply, render, dtSeconds, input })`** runs one page frame:
 
@@ -221,7 +222,7 @@ Manual evidence on the reference Mac records:
 Acceptance, against the task 1.2 baseline in `measurements.md`:
 
 - the created program count does not rise on the return leg;
-- the room-change frame work and next frame are no worse than baseline;
+- the room-change frame work is no worse than baseline, and the next frame is within one display refresh (`16.7` ms at 60 Hz) of baseline, because frame intervals are paced by vsync;
 - the longest frame during a trip (the peak reset before the trip) is no worse than the baseline's `50.0` ms.
 
 ### D10. Docs placement and integrity

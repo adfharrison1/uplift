@@ -163,7 +163,7 @@ At every checkpoint:
 
 ## 7. Warm room change
 
-- [ ] 7.1 Warm room change. **Commit:** `feat(interfaces): warm resident stages before drawing`
+- [x] 7.1 Warm room change. **Commit:** `feat(interfaces): warm resident stages before drawing`
   - **Files:**
     - Add `src/interfaces/composition/stageResidency.ts`, exporting:
       - `createStageResidency`, a state machine (`empty`, `holding`, `ready`, `failed`) with a `400` ms hold, token invalidation on timeout, a synchronous-throw guard around `warm`, a build-failure latch, sweep after settlement, and one report per swap;

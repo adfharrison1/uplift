@@ -52,3 +52,31 @@ Baseline for the D9 acceptance check in task 7:
 | Room-change frame work | 12.5 ms |
 | Room-change next frame | 15.8 ms |
 | Longest frame during a trip (peak after reset) | 50.0 ms |
+
+## Run 3 — warm room change (2026-11-30)
+
+Same readout, page and machine as run 2, after task 7 (shared counted cache, warm-up before drawing). The owner reported the page loading normally and three readings.
+
+| Point | Window max | Peak since reset | Programs live · created | Last room change |
+| --- | --- | --- | --- | --- |
+| Page load | 17.7 ms | 17.7 ms | 1 · 1 | none |
+| After one room change | 17.7 ms | 17.7 ms | 1 · 1 | none |
+| After the second room change (A→B→A) | 17.7 ms | 17.8 ms | 1 · 1 | work 1.0 ms · next frame 16.7 ms |
+
+Reading:
+
+- **No swap recompiles.** The created count stays `1` across the round trip, against 1 → 2 → 3 at baseline. The shared cache keeps the toon program alive.
+- **The swap frame does 1.0 ms of work**, against 12.5 ms at baseline.
+- **The trip peak is 17.8 ms**, against 50.0 ms at baseline; the 50 ms frame is gone.
+- **The next frame is 16.7 ms**, against 15.8 ms at baseline: 0.9 ms longer. Both are one 60 Hz display refresh (16.7 ms); the interval is paced by vsync, so the difference is within one refresh rather than added work.
+- The first room change still showed `last room change: none`. The readout records only swaps made by the frame step (a focus-button swap is not timed), or the reading was taken before the readout's next publish; the owner's report does not say which.
+- No hold or status line was reported.
+
+Acceptance against run 2 (D9):
+
+| Measure | Baseline | Run 3 | Result |
+| --- | --- | --- | --- |
+| Created programs added by the return leg | 1 | 0 | pass |
+| Room-change frame work | 12.5 ms | 1.0 ms | pass |
+| Longest frame during a trip | 50.0 ms | 17.8 ms | pass |
+| Room-change next frame | 15.8 ms | 16.7 ms | pass: within one display refresh of baseline (owner decision, 2026-11-30; D9 reworded to match vsync pacing) |

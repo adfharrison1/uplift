@@ -193,3 +193,21 @@ Two independent task reviews, both run in Claude Code on `sonnet` (Claude list s
 | T6B-05 | nit | The portal-entry scenario is covered inside the door-swap test. | no change | Noted in this evidence; the door-swap test asserts the walker's stage-local pose. |
 
 Defect ledger: no runtime defect reached shipped code. `npm run defects -- reconcile --check` passed.
+
+## Task 7.1 reviews
+
+Two independent task reviews, both run in Claude Code on `sonnet` (Claude list step 1, first run). T7A covered the residency state machine, the frame step, page wiring, resource safety and containment. T7B covered architecture, spec, coverage and documentation integrity. Neither saw the other's report.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T7B-01 | major | The raycast-inert test used its own lambda, not the page's gate. | accepted | `drawableGraph(residency)` is exported, used by the page's three raycast closures, and tested directly. |
+| T7A-01, T7B-02 | minor | The interval before a swap (or after a focus-button swap) counted toward the hold, so a hitch or hidden tab could time out at once. | accepted | Residency ignores the first `advance` after any swap. Tests: the timeout test's first advance, and "never charges the interval before a swap to the hold, in the frame step or after a focus swap". |
+| T7A-02, T7B-04 | minor | A throwing `release` left a half-released resident; port throw rules were undocumented. | accepted | `swap` drops the graph before `release`; the options comment and D8 say `build`/`warm` failures are contained and `release`/`sweep`/`report` must not throw. Test "drops the graph even when release throws". |
+| T7A-03 | minor | A throwing sweep in the settle callback would skip the failure report. | accepted | `settle` reports before sweeping. |
+| T7A-04 | nit | The stage status was never cleared. | accepted | A new swap calls `report(null)`, which clears the region. Test "clears the stage status when a new swap starts". |
+| T7A-05 | nit | `roomChangeWorkMs` misses the first real draw after a held swap. | accepted (documented) | The interfaces README says the peak, not the room-change line, shows that draw; the line keeps the task 1.2 baseline's scope. |
+| T7B-03 | minor | AGENTS said "frames that release a stage". | accepted | AGENTS says frames that swap the resident stage, timing swap, apply and any draw, not the tick. |
+| T7B-05 | nit | `roomChangeWorkMs` null path untested. | accepted | The swap-frame test asserts `null` without a clock; the latch test asserts the timed value. |
+| T7B-06 | nit | `DESIGN_NOTES.md` also flips the `validateLaunch` interim-check and minimal-audio `surface` lines to shipped. | accepted | Both are accurate (the loader check shipped with task 3.1 and the descriptor carries `surface`); raised to the owner in the approval package. |
+
+Defect ledger: no runtime defect reached shipped code. `npm run defects -- reconcile --check` passed.
