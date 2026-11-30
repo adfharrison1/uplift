@@ -175,3 +175,21 @@ Implementation note: the lease gained `rollback()`. D5 says a failed build calls
 | T5B-06 | nit | AGENTS does not say highlight variants are cached. | accepted | AGENTS calls `highlightVariant` a cached entry. |
 
 Defect ledger: no runtime defect reached shipped code. `npm run defects -- reconcile --check` passed.
+
+## Task 6.1 reviews
+
+Two independent task reviews, both run in Claude Code on `sonnet` (Claude list step 1, first run). T6A covered correctness, edges, page behaviour and containment. T6B covered architecture, spec, coverage, documentation integrity and the owner-requested `design.md` D5/D6 update for what task 5.1 shipped. Neither saw the other's report.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T6A-01, T6B-02 | minor | Selected-on-attach and the detach-then-clear-then-return highlight paths are untested. | accepted | Tests "highlights a body that attaches while selected" and "restores the highlight on a detached body when the selection clears, and re-highlights on return". |
+| T6A-02 | minor | No test for a body id shared with a stage entry, or for a released graph. | accepted | Tests "never overwrites or deletes a stage entry that shares a body id" and "builds no body for a released graph". |
+| T6A-03 | minor | Two bodies sharing an id leave the survivor unindexed after the first detaches. | accepted | `reseedIndexEntry` points a freed id at another attached body carrying it. Body ids are `npc.<characterId>.part.<slot>`, so the case needs a malformed visual and has no natural test. |
+| T6A-04 | minor | A throwing body build is retried every frame and piles acquisitions on the lease. | accepted | `failedBodies` records it once; references already acquired stay on the graph's lease until disposal. Test "fails a throwing body build once and keeps drawing the rest of the stage". |
+| T6A-05, T6B-04 | nit/minor | A released graph now also skips prop poses. | accepted (documented) | D7 and the interfaces README say a released graph applies only camera, fog and god-ray visibility. |
+| T6A-06, T6B-01 | nit | The renderer no longer checks the pose space, and the inspector-card space guard is dead. | accepted | `syncBodies` skips a pose outside `activeSpaceId`; the dead guard is removed. |
+| T6A-07 | nit | Lineage-only visuals pose but draw no body. | accepted | Comment in `syncBodies`; matches "Bodies require a matching visual". |
+| T6B-03 | minor | No evidence that `save-codec.test.ts` was checked. | accepted | Checked: it reads `char_alpha`, which is in the drawn stage's space, and passes unchanged in `npm run verify`. |
+| T6B-05 | nit | The portal-entry scenario is covered inside the door-swap test. | no change | Noted in this evidence; the door-swap test asserts the walker's stage-local pose. |
+
+Defect ledger: no runtime defect reached shipped code. `npm run defects -- reconcile --check` passed.

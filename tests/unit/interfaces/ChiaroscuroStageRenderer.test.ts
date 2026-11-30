@@ -19,6 +19,35 @@ import { makeShapeLibrary } from '../../support/makeShapeLibrary.js';
 
 const shapes = makeShapeLibrary('oak_portal_door');
 
+function sorrelWorld(spaceId: string) {
+  return createInitialWorldState({
+    epochId: 'epoch_1',
+    entities: {
+      sorrel: {
+        entityId: 'sorrel',
+        lineageId: 'lineage_sorrel',
+        spaceId,
+        waypointId: 'wp_1',
+        position: [1, 0, 1],
+        yawRadians: 0,
+        walkSpeedMetersPerSec: 1.4,
+        yawSpeedRadiansPerSec: 6,
+        cognitivePhase: 'idle',
+        phaseRemainingSeconds: 0,
+        pendingDwellSeconds: 0,
+        pendingCooldownSeconds: 0,
+        requiresExternalTrigger: false,
+        activePath: [],
+        drives: { duty: 0.4 },
+        emergencyVice: 'duty',
+        inertiaPillars: [],
+        pendingStimuli: [],
+      },
+    },
+    props: {},
+  });
+}
+
 describe('ChiaroscuroStageRenderer and StageKitbashBuilders', () => {
   it('builds a Three.js stage scene graph with all 6 canonical motifs, god-rays, props/portals, and character kitbash parts tagged with userData.semanticId', () => {
     const theme = EpochVisualThemeSchema.parse({
@@ -111,6 +140,17 @@ describe('ChiaroscuroStageRenderer and StageKitbashBuilders', () => {
       shapes,
       characterVisuals: [sorrelVisual],
     });
+
+    applyRenderFrameToScene(
+      built,
+      new RenderFrameBuilder().buildFrame({
+        worldState: sorrelWorld('charnel_stairs'),
+        theme,
+        stage,
+        characterVisuals: [sorrelVisual],
+      }),
+      theme,
+    );
 
     expect(built.scene.fog).toBeInstanceOf(THREE.FogExp2);
     expect(built.godRayCones).toHaveLength(1);

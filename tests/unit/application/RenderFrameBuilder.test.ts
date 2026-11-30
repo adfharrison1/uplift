@@ -130,6 +130,25 @@ function makeStage() {
 }
 
 describe('RenderFrameBuilder', () => {
+  it('poses only entities in the drawn stage space, in id order', () => {
+    const world = createInitialWorldState({
+      epochId: 'epoch_1',
+      entities: {
+        char_zed: makeEntity('char_zed', [1, 0, 1]),
+        char_away: { ...makeEntity('char_away', [2, 0, 2]), spaceId: 'other_space' },
+        char_alpha: makeEntity('char_alpha', [0, 0, 0]),
+      },
+      props: {},
+    });
+    const frame = new RenderFrameBuilder().buildFrame({
+      worldState: world,
+      theme: makeTheme(),
+      stage: makeStage(),
+      characterVisuals: [],
+    });
+    expect(frame.entityPoses.map((pose) => pose.entityId)).toEqual(['char_alpha', 'char_zed']);
+  });
+
   it('keeps a registered character renderable after a malformed cameo rejects', () => {
     const registry = makeRegistry({ imports: [{ packId: 'cameo', packVersion: 1 }] });
     const coordinator = new SimulationCoordinator({

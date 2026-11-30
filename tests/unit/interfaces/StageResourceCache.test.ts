@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  type CharacterVisualBlueprint,
-  CharacterVisualBlueprintSchema,
   type EpochVisualTheme,
   EpochVisualThemeSchema,
   type RenderFrame,
@@ -225,28 +223,18 @@ describe('stage resource cache', () => {
     const resident = buildStageSceneGraph({ theme, stage, shapes, resources: cache });
     const before = cache.size();
 
-    const visual: CharacterVisualBlueprint = CharacterVisualBlueprintSchema.parse({
-      characterId: 'sorrel',
-      lineageId: 'lineage_sorrel',
-      primaryColorHex: '#3a404a',
-      accentColorHex: '#7a684b',
-    });
-    const throwingVisuals = [visual];
-    Object.defineProperty(throwingVisuals, Symbol.iterator, {
+    const parsed = stageFor({ spaceId: 'space_b', widthMeters: 20, kitbashIds: ['test_post'] });
+    // Lights are built after the floor, walls and props have acquired their resources.
+    const lights = [...parsed.lights];
+    const wider: StageSceneBlueprint = { ...parsed, lights };
+    Object.defineProperty(lights, Symbol.iterator, {
       value: () => {
-        throw new Error('visuals unavailable');
+        throw new Error('lights unavailable');
       },
     });
-    const wider = stageFor({ spaceId: 'space_b', widthMeters: 20, kitbashIds: ['test_post'] });
-    expect(() =>
-      buildStageSceneGraph({
-        theme,
-        stage: wider,
-        shapes,
-        characterVisuals: throwingVisuals,
-        resources: cache,
-      }),
-    ).toThrow('visuals unavailable');
+    expect(() => buildStageSceneGraph({ theme, stage: wider, shapes, resources: cache })).toThrow(
+      'lights unavailable',
+    );
     expect(cache.size()).toEqual(before);
 
     disposeSceneGraph(resident.scene);

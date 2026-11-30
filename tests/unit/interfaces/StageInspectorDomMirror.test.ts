@@ -76,7 +76,8 @@ describe('StageInspectorDomMirror, live F3 Lab mutators, and default Highglass s
       shapes: STARTER_HOLD_SHAPES,
       characterVisuals: DEFAULT_HIGHGLASS_CHARACTER_VISUALS,
     });
-    expect(built.entityGroups.size).toBe(6);
+    // Bodies attach when their poses first appear in a render frame.
+    expect(built.entityGroups.size).toBe(0);
     expect(
       built.semanticIndex.has('charnel_stairs.wall.north.seg_02.motif.ossuary_skull_niche'),
     ).toBe(true);

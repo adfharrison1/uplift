@@ -70,7 +70,30 @@ interface GraphResources {
   desaturation: number | null;
   colourVersion: number;
   released: boolean;
+  readonly theme: EpochVisualTheme;
+  readonly stageRoot: THREE.Group;
+  readonly semanticIndex: Map<string, THREE.Object3D>;
+  readonly entityGroups: Map<string, THREE.Group>;
+  readonly visuals: ReadonlyMap<string, CharacterVisualBlueprint>;
+  /** Every body built so far, attached or detached, keyed by entity id. */
+  readonly bodies: Map<string, Body>;
+  /** Entities whose body build threw; never retried, so a bad visual fails once, not per frame. */
+  readonly failedBodies: Set<string>;
+  frameStamp: number;
 }
+
+interface Body {
+  readonly group: THREE.Group;
+  /** Semantic index entries this body added, removed on detach and restored on attach. */
+  readonly indexEntries: ReadonlyArray<readonly [string, THREE.Object3D]>;
+  stamp: number;
+  attached: boolean;
+}
+
+type PopulatedStageScene = BuiltStageScene & {
+  readonly semanticIndex: Map<string, THREE.Object3D>;
+  readonly entityGroups: Map<string, THREE.Group>;
+};
 
 /**
  * Links a built graph's scene root and stage root to the graph's lease. Frames look up the stage
@@ -104,9 +127,12 @@ export function buildStageSceneGraph(options: {
     propParts.push(resolved.parts);
   }
 
+  const visuals = new Map(
+    (options.characterVisuals ?? []).map((visual) => [visual.characterId, visual] as const),
+  );
   const cache = options.resources ?? createStageResourceCache();
   const lease = cache.lease();
-  let built: BuiltStageScene;
+  let built: PopulatedStageScene;
   try {
     built = populateStageGraph(options, propParts, lease);
   } catch (error) {
@@ -124,6 +150,14 @@ export function buildStageSceneGraph(options: {
     desaturation: null,
     colourVersion: -1,
     released: false,
+    theme: options.theme,
+    stageRoot: built.stageRoot,
+    semanticIndex: built.semanticIndex,
+    entityGroups: built.entityGroups,
+    visuals,
+    bodies: new Map(),
+    failedBodies: new Set(),
+    frameStamp: 0,
   };
   graphResources.set(built.scene, resources);
   graphResources.set(built.stageRoot, resources);
@@ -134,11 +168,10 @@ function populateStageGraph(
   options: {
     readonly theme: EpochVisualTheme;
     readonly stage: StageSceneBlueprint;
-    readonly characterVisuals?: ReadonlyArray<CharacterVisualBlueprint> | undefined;
   },
   propParts: ReadonlyArray<ReadonlyArray<ResolvedShapePart>>,
   lease: StageResourceLease,
-): BuiltStageScene {
+): PopulatedStageScene {
   const { theme, stage } = options;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(theme.shadowTintHex);
@@ -291,19 +324,7 @@ function populateStageGraph(
     semanticIndex.set(lightSpec.semanticId, lightGroup);
   }
 
-  // 5. Character posture/wardrobe kitbash groups
-  for (const charVis of options.characterVisuals ?? []) {
-    const charGroup = buildCharacterKitbashGroup(charVis, theme, lease);
-    stageRoot.add(charGroup);
-    entityGroups.set(charVis.characterId, charGroup);
-
-    charGroup.traverse((child) => {
-      const semId = child.userData['semanticId'] as string | undefined;
-      if (semId !== undefined && !semanticIndex.has(semId)) {
-        semanticIndex.set(semId, child);
-      }
-    });
-  }
+  // 5. Character bodies are built when their poses first appear (applyRenderFrameToScene).
 
   return {
     scene,
@@ -389,14 +410,11 @@ export function applyRenderFrameToScene(
     cone.visible = !frame.suppressGodRays;
   }
 
-  for (const pose of frame.entityPoses) {
-    const group = built.entityGroups.get(pose.entityId);
-    if (group !== undefined) {
-      group.position.set(pose.position[0], pose.position[1], pose.position[2]);
-      group.rotation.y = pose.yawRadians;
-      group.visible = pose.spaceId === frame.activeSpaceId;
-    }
+  const resources = graphResources.get(built.stageRoot);
+  if (resources === undefined || resources.released) {
+    return;
   }
+  const attachedBody = syncBodies(resources, frame);
 
   for (const propPose of frame.propPoses) {
     const group = built.propGroups.get(propPose.propId);
@@ -406,13 +424,13 @@ export function applyRenderFrameToScene(
     }
   }
 
-  const resources = graphResources.get(built.stageRoot);
-  if (resources === undefined || resources.released) {
-    return;
-  }
   const selectedId = frame.domMirror.selectedSemanticId;
   const hoveredId = frame.domMirror.hoveredSemanticId;
-  if (resources.selectedId !== selectedId || resources.hoveredId !== hoveredId) {
+  if (
+    resources.selectedId !== selectedId ||
+    resources.hoveredId !== hoveredId ||
+    (attachedBody && (selectedId !== null || hoveredId !== null))
+  ) {
     resources.selectedId = selectedId;
     resources.hoveredId = hoveredId;
     applyHighlight(built, resources);
@@ -432,6 +450,90 @@ export function applyRenderFrameToScene(
     }
     resources.desaturation = desaturation;
     resources.colourVersion = cache.colourVersion();
+  }
+}
+
+/**
+ * Builds a body for the first pose whose entity has a visual, attaches bodies whose pose is
+ * present and detaches the rest, keeping detached groups for reuse. Detaching removes the body's
+ * semantic index entries and disposes nothing. Returns whether any body attached this frame.
+ */
+function syncBodies(resources: GraphResources, frame: RenderFrame): boolean {
+  resources.frameStamp += 1;
+  const stamp = resources.frameStamp;
+  let attachedAny = false;
+  for (const pose of frame.entityPoses) {
+    // Frames from the builder hold only the drawn space; skip any other pose defensively.
+    if (pose.spaceId !== frame.activeSpaceId) {
+      continue;
+    }
+    let body = resources.bodies.get(pose.entityId);
+    if (body === undefined) {
+      // Bodies need a visual whose characterId is the entity id; a lineage-only visual draws none.
+      const visual = resources.visuals.get(pose.entityId);
+      if (visual === undefined || resources.failedBodies.has(pose.entityId)) {
+        continue;
+      }
+      let group: THREE.Group;
+      try {
+        group = buildCharacterKitbashGroup(visual, resources.theme, resources.lease);
+      } catch (error) {
+        // References acquired before the throw stay on the graph's lease until disposal.
+        resources.failedBodies.add(pose.entityId);
+        throw error;
+      }
+      const indexEntries: [string, THREE.Object3D][] = [];
+      group.traverse((child) => {
+        const semId = child.userData['semanticId'] as string | undefined;
+        if (semId !== undefined && !indexEntries.some(([id]) => id === semId)) {
+          indexEntries.push([semId, child]);
+        }
+      });
+      body = { group, indexEntries, stamp, attached: false };
+      resources.bodies.set(pose.entityId, body);
+    }
+    body.stamp = stamp;
+    if (!body.attached) {
+      body.attached = true;
+      attachedAny = true;
+      resources.stageRoot.add(body.group);
+      resources.entityGroups.set(pose.entityId, body.group);
+      for (const [semId, object] of body.indexEntries) {
+        if (!resources.semanticIndex.has(semId)) {
+          resources.semanticIndex.set(semId, object);
+        }
+      }
+    }
+    body.group.position.set(pose.position[0], pose.position[1], pose.position[2]);
+    body.group.rotation.y = pose.yawRadians;
+  }
+  for (const [entityId, body] of resources.bodies) {
+    if (body.attached && body.stamp !== stamp) {
+      body.attached = false;
+      resources.stageRoot.remove(body.group);
+      resources.entityGroups.delete(entityId);
+      for (const [semId, object] of body.indexEntries) {
+        if (resources.semanticIndex.get(semId) === object) {
+          resources.semanticIndex.delete(semId);
+          reseedIndexEntry(resources, semId);
+        }
+      }
+    }
+  }
+  return attachedAny;
+}
+
+/** Points a freed semantic id at another attached body that carries it, if any. */
+function reseedIndexEntry(resources: GraphResources, semId: string): void {
+  for (const other of resources.bodies.values()) {
+    if (!other.attached) {
+      continue;
+    }
+    const entry = other.indexEntries.find(([id]) => id === semId);
+    if (entry !== undefined) {
+      resources.semanticIndex.set(semId, entry[1]);
+      return;
+    }
   }
 }
 

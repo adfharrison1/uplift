@@ -102,6 +102,15 @@ describe('PlaySession stage selection and rendering', () => {
     expect(open.coordinator.getWorldState().entities['char_walker']?.spaceId).toBe('space_yard');
     expect(arrived.residentStage?.spaceId).toBe('space_yard');
     expect(arrived.releasedStageId).toBe('stage_space_room');
+    const walker = open.coordinator.getWorldState().entities['char_walker'];
+    const origin = open.session.getSpaceOrigin();
+    const walkerPose = arrived.renderFrame?.entityPoses.find(
+      (pose) => pose.entityId === 'char_walker',
+    );
+    expect(walkerPose?.spaceId).toBe('space_yard');
+    walkerPose?.position.forEach((value, axis) => {
+      expect(value).toBeCloseTo((walker?.position[axis] ?? Number.NaN) - (origin[axis] ?? 0), 6);
+    });
 
     const barred = doorSession('barred');
     const before = barred.coordinator.getWorldState();

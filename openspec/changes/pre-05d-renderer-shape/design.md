@@ -93,12 +93,16 @@ The proving door is a single box part `1.2 × 2.2 × 0.14` with offset `[0, 1.1,
 
 `src/interfaces/three/StageResourceCache.ts` exports `createStageResourceCache()`:
 
-- `lease()` returns a `StageResourceLease` with `geometry(key, build)`, `material(key, build)`, `highlightVariant(base, kind)` and `releaseAll()`.
+- `lease()` returns a `StageResourceLease` with `geometry(key, build)`, `material(key, build)`, `highlightVariant(base, kind)`, `materials()`, `releaseAll()` and `rollback()`.
   - A lease holds at most one reference per entry. Its first acquire of a key increments the cache count; later acquires of the same key reuse it.
-  - `releaseAll()` decrements once per held entry. It is idempotent.
+  - `releaseAll()` decrements once per held entry. It is idempotent. A released lease acquires nothing: `geometry` and `material` throw, and `highlightVariant` returns its base.
+  - `rollback()` releases, then disposes the entries this lease created that no other lease holds, so the cache's entries and counts are as before the lease.
+  - `materials()` iterates the materials this lease holds, including variants.
 - `sweep()` disposes entries at zero and returns the disposed counts. A base material's variants are separate entries, swept on their own counts.
 - `materials()` iterates live materials, including variants.
 - `size()` returns `{ geometries, materials }`.
+- `colouredAt(material)`, `markColoured(material, desaturation)` and `colourVersion()` record the desaturation each material shows (D6). The version advances when a material is created or recoloured.
+- `isStageCacheResource(resource)` is true for every geometry and material a cache built.
 
 Keys are canonical strings:
 
@@ -106,11 +110,11 @@ Keys are canonical strings:
 - **Material**: theme id, base hex, extra grime, and emissive hex and intensity.
 - **Variant**: its base key plus `selected` or `hover`.
 
-`buildStageSceneGraph` creates one lease for the graph. If any step throws, it calls `lease.releaseAll()` before rethrowing, so a failed build leaves counts unchanged. Floor, walls, motifs, props, god-ray cones and bodies all acquire through it.
+`buildStageSceneGraph` creates one lease for the graph. If any step throws, it calls `lease.rollback()` before rethrowing, so a failed build leaves the cache's entries and counts unchanged. (`releaseAll()` alone would leave the entries that build created in the cache until a sweep.) Floor, walls, motifs, props, god-ray cones and bodies all acquire through it.
 
 Without a shared `resources` argument, the graph creates a private cache, and its disposal releases the lease and sweeps at once. That is the standalone behaviour today's tests rely on.
 
-`disposeSceneGraph` keeps its `(root, options)` call shape. A module `WeakMap` links each built scene root to its lease and cache. When the root is cache-backed, the call releases the lease (and sweeps a private cache) instead of traversing. Otherwise it traverses and disposes as today. The shared-ramp option is unchanged. This keeps `browserMain`'s current call correct from task 5 until task 7 rewires the swap. The legacy call can no longer destroy shared resources.
+`disposeSceneGraph` keeps its `(root, options)` call shape. A module `WeakMap` links each built graph's scene root and stage root to its lease and cache; frames look the graph up by `stageRoot`, so a copied `BuiltStageScene` still reaches it. When the root is cache-backed, the call releases the lease (and sweeps a private cache) instead of traversing, and the graph ignores later frames. Otherwise it traverses and disposes as today, skipping every resource for which `isStageCacheResource` is true, so a sub-root or a parent of a built graph never destroys cache resources. The shared-ramp option is unchanged. This keeps `browserMain`'s current call correct from task 5 until task 7 rewires the swap. The legacy call can no longer destroy shared resources.
 
 *Alternatives.* A session-lifetime cache with no counts would grow without bound once the lab mutates geometry. "Dispose old after building new" with no cache keeps programs alive but re-uploads every buffer. The cache adds buffer and material reuse, and keeps the swap's transient peak to the union of two graphs' distinct resources.
 
@@ -125,7 +129,7 @@ The built graph keeps:
 
 **When highlight work runs.** Only when the selected or hovered id changes, or a matching body attaches (D7). It restores the old targets' bases and gives the new targets `lease.highlightVariant(base, kind)`. A stale id that is absent from `semanticIndex` is a no-op.
 
-**Desaturation.** Only when `effectiveDesaturation` changes, the colour of every material in `materials()` is recomputed. A material acquired after the last recolour, such as a lazily built body's, is coloured with the graph's applied desaturation at acquire, so bodies match the stage.
+**Desaturation.** Colour lives on the shared cache entry, so the cache records the desaturation each material shows. A graph re-checks the materials its lease holds only when its `effectiveDesaturation` or the cache's `colourVersion` changes, and recolours only materials showing another value. The check runs after highlight work in the same frame, so a variant or a lazily built body's materials created that frame are coloured before drawing. Two graphs on one cache that agree settle after one pass; graphs that disagree each draw their own value.
 
 Per-frame work is O(entity poses + prop poses), with no allocation and no tree walk.
 
@@ -138,6 +142,8 @@ Per-frame work is O(entity poses + prop poses), with no allocation and no tree w
 - **First pose with a visual.** It builds the body through the graph's lease, coloured at the applied desaturation. It records the body with an integer frame stamp. It adds the body's semantic ids to `semanticIndex` and applies any matching highlight.
 - **Reattach.** It reattaches a known body and restores its index entries.
 - **Absent pose.** A body whose stamp is stale is removed from `stageRoot` and its semantic ids are deleted from `semanticIndex`. The group is kept for reuse.
+
+Index entries never overwrite or delete an entry another object owns; when a detached body frees an id another attached body carries, the index points at that body. A pose outside the frame's active space is skipped. A body whose build throws is recorded as failed for that graph and not retried, so a bad visual fails one frame rather than every frame. A released graph builds no bodies and skips props, highlight and colour.
 
 `entityGroups` lists attached bodies only. The graph's lease releases every body's resources at disposal. Raycasts never see detached bodies, because detached bodies are not in the tree.
 

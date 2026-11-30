@@ -756,7 +756,8 @@ export class RenderFrameBuilder {
     const entityPoses: EntityRenderPose[] = [];
     for (const entityId of sortedEntityIds) {
       const entity = worldState.entities[entityId];
-      if (entity === undefined) {
+      // Only the drawn stage's space is posed; other spaces cost nothing per frame.
+      if (entity === undefined || entity.spaceId !== stage.spaceId) {
         continue;
       }
       const visual =
@@ -809,9 +810,6 @@ export class RenderFrameBuilder {
 
     if (debugMode) {
       for (const pose of entityPoses) {
-        if (pose.spaceId !== stage.spaceId) {
-          continue;
-        }
         const entity = worldState.entities[pose.entityId];
         if (entity === undefined) {
           continue;

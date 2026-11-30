@@ -142,7 +142,7 @@ At every checkpoint:
 
 ## 6. Resident-space poses and pose-driven bodies
 
-- [ ] 6.1 Resident-space poses and pose-driven bodies. **Commit:** `feat(interfaces): build bodies only for resident poses`
+- [x] 6.1 Resident-space poses and pose-driven bodies. **Commit:** `feat(interfaces): build bodies only for resident poses`
   - **Files:**
     - `RenderFrameBuilder.buildFrame` emits poses only for the drawn stage's space, in id order.
     - `buildStageSceneGraph` builds no bodies up front.
