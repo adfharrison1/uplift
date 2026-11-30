@@ -141,3 +141,17 @@ Two independent task reviews, both run in Claude Code on `sonnet` (Claude list s
 | T3B-06 | nit | `'(library)'` fallback for root-level issues. | no change | Intended; now covered by the null-library case. |
 
 Defect ledger: no runtime defect reached shipped code. `npm run defects -- reconcile --check` passed.
+
+## Task 4.1 reviews
+
+Two independent task reviews, both run in Claude Code on `sonnet` (Claude list step 1, first run). T4A covered correctness, edges, behaviour preservation and containment. T4B covered architecture, spec, coverage and documentation integrity. Neither saw the other's report.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T4A-01 | nit | Picture preservation is argued from the shape data, not asserted against `STARTER_HOLD_SHAPES`. | accepted | Test "draws the proving door and crate as the boxes they were before shapes existed" pins both boxes, offsets and the wood colour. |
+| T4A-02 | nit | Same-surface parts share one material, which might be disposed once per mesh. | no change | `disposeSceneGraph` dedupes geometries and materials through sets; task 5 moves ownership into the counted cache. |
+| T4B-01 | minor | `tests/README.md` does not list the new test file. | accepted | The interfaces bullet names descriptor-drawn props and `StagePropShapes.test.ts`. |
+| T4B-02 | nit | The icosahedron tessellation might not be asserted. | no change | The test asserts `detail: SHAPE_ICOSAHEDRON_DETAIL`. |
+| T4B-03 | nit | `buildShapePartGeometry` is not re-exported from the interfaces barrel. | no change | The module export is enough for its consumers; a barrel edit would add a fourth source file to the task. |
+
+Defect ledger: no runtime defect reached shipped code. `npm run defects -- reconcile --check` passed.

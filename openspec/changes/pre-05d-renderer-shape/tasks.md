@@ -96,7 +96,7 @@ At every checkpoint:
 
 ## 4. Props drawn from descriptors
 
-- [ ] 4.1 Props drawn from descriptors. **Commit:** `feat(interfaces): draw stage props from shape descriptors`
+- [x] 4.1 Props drawn from descriptors. **Commit:** `feat(interfaces): draw stage props from shape descriptors`
   - **Files:**
     - `buildStagePropGroup` builds one mesh per resolved part: the four primitives with the contract tessellation, each at its part's offset, coloured by the part's effective surface. It drops the `isPortal` geometry branch and the interim surface fallback.
     - `buildStageSceneGraph` takes `shapes`, resolves every prop before building anything, and throws on a miss naming stage, prop and `kitbashId`.

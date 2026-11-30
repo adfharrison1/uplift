@@ -152,6 +152,7 @@ export function bootCampaignPage(
     built = buildStageSceneGraph({
       theme: launch.theme,
       stage,
+      shapes: launch.shapes,
       characterVisuals: launch.characterVisuals,
     });
   };

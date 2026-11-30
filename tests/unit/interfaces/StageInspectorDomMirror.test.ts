@@ -3,6 +3,7 @@ import {
   DEFAULT_CHARNEL_STAIRS_STAGE_BLUEPRINT,
   DEFAULT_HIGHGLASS_CHARACTER_VISUALS,
   DEFAULT_HIGHGLASS_VISUAL_THEME,
+  STARTER_HOLD_SHAPES,
 } from '../../../src/content/index.js';
 import {
   InMemoryDomAttributeSink,
@@ -72,6 +73,7 @@ describe('StageInspectorDomMirror, live F3 Lab mutators, and default Highglass s
     const built = buildStageSceneGraph({
       theme: DEFAULT_HIGHGLASS_VISUAL_THEME,
       stage: DEFAULT_CHARNEL_STAIRS_STAGE_BLUEPRINT,
+      shapes: STARTER_HOLD_SHAPES,
       characterVisuals: DEFAULT_HIGHGLASS_CHARACTER_VISUALS,
     });
     expect(built.entityGroups.size).toBe(6);

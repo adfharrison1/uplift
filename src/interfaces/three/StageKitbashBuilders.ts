@@ -13,6 +13,9 @@ import {
   formatCharacterPartSemanticId,
   formatCharacterRootSemanticId,
   formatWallMotifSemanticId,
+  type ResolvedShapePart,
+  SHAPE_ICOSAHEDRON_DETAIL,
+  SHAPE_RADIAL_SEGMENTS,
   type StagePropVisualBlueprint,
   type WallMotifInstance,
 } from '../../application/index.js';
@@ -270,11 +273,33 @@ export function buildWallMotifGroup(
   return group;
 }
 
+/** Builds the Three.js primitive for one shape part with the contract tessellation. */
+export function buildShapePartGeometry(part: ResolvedShapePart): THREE.BufferGeometry {
+  switch (part.primitive) {
+    case 'box':
+      return new THREE.BoxGeometry(part.width, part.height, part.depth);
+    case 'cylinder':
+      return new THREE.CylinderGeometry(
+        part.radiusTop,
+        part.radiusBottom,
+        part.height,
+        SHAPE_RADIAL_SEGMENTS,
+      );
+    case 'cone':
+      return new THREE.ConeGeometry(part.radius, part.height, SHAPE_RADIAL_SEGMENTS);
+    case 'icosahedron':
+      return new THREE.IcosahedronGeometry(part.radius, SHAPE_ICOSAHEDRON_DETAIL);
+  }
+}
+
 /**
- * Builds a 3D stage prop or swinging portal door `THREE.Group` stamped with `prop.semanticId`.
+ * Builds a stage prop `THREE.Group` stamped with `prop.semanticId` from its resolved shape parts:
+ * one mesh per part, in authored order, at the part's offset and coloured by its effective
+ * surface. The group origin is the hinge point, so a portal's hinge yaw turns every part.
  */
 export function buildStagePropGroup(
   prop: StagePropVisualBlueprint,
+  parts: ReadonlyArray<ResolvedShapePart>,
   theme: EpochVisualTheme,
 ): THREE.Group {
   const group = new THREE.Group();
@@ -287,20 +312,21 @@ export function buildStagePropGroup(
   group.rotation.y = prop.yawRadians;
   group.scale.set(prop.scale[0], prop.scale[1], prop.scale[2]);
 
-  // Interim until props are drawn from resolved shape descriptors.
-  const baseHex = resolveSurfaceMaterialHex(prop.surfaceMaterial ?? 'wood', theme);
-  const material = createChiaroscuroToonMaterial({
-    baseHex,
-    theme,
-  });
-
-  const geometry = prop.isPortal
-    ? new THREE.BoxGeometry(1.2, 2.2, 0.14)
-    : new THREE.BoxGeometry(0.9, 0.9, 0.9);
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.set(0, prop.isPortal ? 1.1 : 0.45, 0);
-  mesh.userData['semanticId'] = prop.semanticId;
-  group.add(mesh);
+  const materials = new Map<ResolvedShapePart['surface'], THREE.MeshToonMaterial>();
+  for (const part of parts) {
+    let material = materials.get(part.surface);
+    if (material === undefined) {
+      material = createChiaroscuroToonMaterial({
+        baseHex: resolveSurfaceMaterialHex(part.surface, theme),
+        theme,
+      });
+      materials.set(part.surface, material);
+    }
+    const mesh = new THREE.Mesh(buildShapePartGeometry(part), material);
+    mesh.position.set(part.offset[0], part.offset[1], part.offset[2]);
+    mesh.userData['semanticId'] = prop.semanticId;
+    group.add(mesh);
+  }
 
   return group;
 }

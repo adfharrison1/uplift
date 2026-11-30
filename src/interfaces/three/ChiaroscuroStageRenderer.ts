@@ -13,6 +13,9 @@ import {
   computeWallSegmentPlacement,
   type EpochVisualTheme,
   type RenderFrame,
+  type ResolvedShapePart,
+  resolvePropShape,
+  type ShapeLibrary,
   type StageSceneBlueprint,
   type WallSegmentBlueprint,
 } from '../../application/index.js';
@@ -42,15 +45,29 @@ export interface DisposeSceneGraphOptions {
 }
 
 /**
- * Builds a complete Three.js chiaroscuro stage scene graph from `theme`, `stage`, and `characterVisuals`.
- * Every generated mesh and group carries `userData.semanticId` and is indexed in `semanticIndex`.
+ * Builds a complete Three.js chiaroscuro stage scene graph from `theme`, `stage`, `shapes`, and
+ * `characterVisuals`. Every prop is resolved against `shapes` before anything is built; a missing
+ * shape throws naming the stage, prop and `kitbashId`. Every generated mesh and group carries
+ * `userData.semanticId` and is indexed in `semanticIndex`.
  */
 export function buildStageSceneGraph(options: {
   readonly theme: EpochVisualTheme;
   readonly stage: StageSceneBlueprint;
+  readonly shapes: ShapeLibrary;
   readonly characterVisuals?: ReadonlyArray<CharacterVisualBlueprint> | undefined;
 }): BuiltStageScene {
   const { theme, stage } = options;
+  const propParts: ReadonlyArray<ResolvedShapePart>[] = [];
+  for (const prop of stage.props) {
+    const resolved = resolvePropShape(prop, options.shapes);
+    if (!resolved.ok) {
+      throw new Error(
+        `Stage '${stage.stageId}' prop '${prop.propId}' names unknown kitbashId '${resolved.kitbashId}'`,
+      );
+    }
+    propParts.push(resolved.parts);
+  }
+
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(theme.shadowTintHex);
   scene.fog = new THREE.FogExp2(theme.fogColorHex, theme.fogDensity);
@@ -145,8 +162,8 @@ export function buildStageSceneGraph(options: {
   }
 
   // 3. Stage props & portals
-  for (const prop of stage.props) {
-    const propGroup = buildStagePropGroup(prop, theme);
+  for (const [index, prop] of stage.props.entries()) {
+    const propGroup = buildStagePropGroup(prop, propParts[index] ?? [], theme);
     stageRoot.add(propGroup);
     propGroups.set(prop.propId, propGroup);
     semanticIndex.set(prop.semanticId, propGroup);

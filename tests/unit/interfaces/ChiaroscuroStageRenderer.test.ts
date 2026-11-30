@@ -15,6 +15,9 @@ import {
   resolveSemanticIdFromObject,
 } from '../../../src/interfaces/three/ChiaroscuroStageRenderer.js';
 import { getSharedChiaroscuroGradientMap } from '../../../src/interfaces/three/StageKitbashBuilders.js';
+import { makeShapeLibrary } from '../../support/makeShapeLibrary.js';
+
+const shapes = makeShapeLibrary('oak_portal_door');
 
 describe('ChiaroscuroStageRenderer and StageKitbashBuilders', () => {
   it('builds a Three.js stage scene graph with all 6 canonical motifs, god-rays, props/portals, and character kitbash parts tagged with userData.semanticId', () => {
@@ -105,6 +108,7 @@ describe('ChiaroscuroStageRenderer and StageKitbashBuilders', () => {
     const built = buildStageSceneGraph({
       theme,
       stage,
+      shapes,
       characterVisuals: [sorrelVisual],
     });
 
@@ -229,6 +233,7 @@ describe('ChiaroscuroStageRenderer and StageKitbashBuilders', () => {
     const built = buildStageSceneGraph({
       theme,
       stage,
+      shapes,
       characterVisuals: [sorrelVisual],
     });
 
@@ -331,7 +336,7 @@ describe('ChiaroscuroStageRenderer and StageKitbashBuilders', () => {
     expect(rampDisposeSpy).not.toHaveBeenCalled();
 
     // Rebuilt stage reuses the same shared ramp texture, and disposeSharedRamp: true disposes it
-    const rebuilt = buildStageSceneGraph({ theme, stage });
+    const rebuilt = buildStageSceneGraph({ theme, stage, shapes });
     const rebuiltFloor = findObjectBySemanticId(
       rebuilt.stageRoot,
       'charnel_stairs.floor',
@@ -376,7 +381,7 @@ describe('ChiaroscuroStageRenderer and StageKitbashBuilders', () => {
         },
       ],
     });
-    const built = buildStageSceneGraph({ theme, stage, characterVisuals: [] });
+    const built = buildStageSceneGraph({ theme, stage, shapes, characterVisuals: [] });
     expect(built.entityGroups.size).toBe(0);
     const world = createInitialWorldState({
       epochId: 'epoch_1',
