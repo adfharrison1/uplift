@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 267
+revision: 275
 legacy_archives:
   - 2026-10-29-01-clean-scaffold-and-verify
   - 2026-11-05-01a-eslint-prettier-and-hooks
@@ -254,6 +254,52 @@ entries:
             with safe retry semantics
           parked_reason: Telemetry still omits rejected outcomes and assigns state before
             record; needs a dedicated telemetry owner
+  - id: IN05D-CTXMENU-01
+    summary: A keyup swallowed without a window blur (for example by a macOS context
+      menu) can leave a key held
+    source:
+      - path: openspec/changes/05d-input-and-control-frame/delivery-reviews.md
+        anchor: D1 — adversarial
+        description: "D1-03: bindInputEvents releases on blur, pagehide, a hidden page,
+          an editable focusin and Meta, but not on contextmenu."
+      - path: src/interfaces/composition/inputState.ts
+        anchor: export function bindInputEvents
+        description: "Release listeners: blur, pagehide, visibilitychange (hidden),
+          focusin (editable)."
+    severity: minor
+    status: open
+    fixing_change: 05d-locomotion-footprint
+    evidence: null
+    blocker: null
+    revisit_when: null
+    parked_reason: null
+    revision: 1
+    history:
+      - identity:
+          id: IN05D-CTXMENU-01
+        sequence: 1
+        operation: add
+        reason: Accepted finding
+        before: null
+        after:
+          summary: A keyup swallowed without a window blur (for example by a macOS context
+            menu) can leave a key held
+          source:
+            - path: openspec/changes/05d-input-and-control-frame/delivery-reviews.md
+              anchor: D1 — adversarial
+              description: "D1-03: bindInputEvents releases on blur, pagehide, a hidden page,
+                an editable focusin and Meta, but not on contextmenu."
+            - path: src/interfaces/composition/inputState.ts
+              anchor: export function bindInputEvents
+              description: "Release listeners: blur, pagehide, visibilitychange (hidden),
+                focusin (editable)."
+          severity: minor
+          status: open
+          fixing_change: 05d-locomotion-footprint
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
   - id: S3-08-rolls
     summary: Saved deterministic keyed rolls
     source:
@@ -2311,13 +2357,35 @@ entries:
           source excerpts supersede earlier descriptive/imprecise code anchors;
           accepted scope, status and owner remain unchanged.
     severity: minor
-    status: open
+    status: verified
     fixing_change: 05d-input-and-control-frame
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: ad7467e653f686f2e68c26e747de03fd21ef9fcf
+      tests:
+        - command: npx vitest run tests/unit/application/RenderFrameBuilder.test.ts
+            tests/unit/content/StarterHoldStage.test.ts
+          outcome: passed
+          locator:
+            kind: change
+            change_id: 05d-input-and-control-frame
+            relative_path: defect-review.md
+            sha256: 6908d55032390b018cfb1cf142935230b7c166bee0b3e5c5a470c94349a1534a
+      reviews:
+        - reviewer: claude-sonnet-defect-verification
+          brief: "S5-06: volume yaw, pitch and distance place the camera and reach the
+            view"
+          disposition: passed
+          locator:
+            kind: change
+            change_id: 05d-input-and-control-frame
+            relative_path: defect-review.md
+            sha256: 6908d55032390b018cfb1cf142935230b7c166bee0b3e5c5a470c94349a1534a
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 2
+    revision: 4
     history:
       - identity:
           id: S5-06
@@ -2397,6 +2465,154 @@ entries:
           blocker: null
           revisit_when: null
           parked_reason: null
+      - identity:
+          id: S5-06
+        sequence: 3
+        operation: transition
+        reason: Fixed by 05d-input-and-control-frame (ad7467e); verification under way
+        before:
+          summary: Camera volume pitch/yaw do not drive actual view orientation
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-06
+              description: Camera volume pitch/yaw do not drive actual view orientation
+            - path: src/interfaces/three/ChiaroscuroStageRenderer.ts
+              anchor: applyRenderFrameToScene camera position/lookAt
+              description: Camera volume pitch/yaw do not drive actual view orientation;
+                inspected against baseline 1c77ac7 without changing runtime
+                behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-06
+              description: Authoritative accepted provenance for S5-06. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/three/ChiaroscuroStageRenderer.ts
+              anchor: "L264: camera.lookAt(frame.camera.lookAt[0], frame.camera.lookAt[1],
+                frame.camera.lookAt[2]);"
+              description: Camera volume pitch/yaw do not drive actual view orientation. Exact
+                source excerpts supersede earlier descriptive/imprecise code
+                anchors; accepted scope, status and owner remain unchanged.
+          severity: minor
+          status: open
+          fixing_change: 05d-input-and-control-frame
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Camera volume pitch/yaw do not drive actual view orientation
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-06
+              description: Camera volume pitch/yaw do not drive actual view orientation
+            - path: src/interfaces/three/ChiaroscuroStageRenderer.ts
+              anchor: applyRenderFrameToScene camera position/lookAt
+              description: Camera volume pitch/yaw do not drive actual view orientation;
+                inspected against baseline 1c77ac7 without changing runtime
+                behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-06
+              description: Authoritative accepted provenance for S5-06. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/three/ChiaroscuroStageRenderer.ts
+              anchor: "L264: camera.lookAt(frame.camera.lookAt[0], frame.camera.lookAt[1],
+                frame.camera.lookAt[2]);"
+              description: Camera volume pitch/yaw do not drive actual view orientation. Exact
+                source excerpts supersede earlier descriptive/imprecise code
+                anchors; accepted scope, status and owner remain unchanged.
+          severity: minor
+          status: in_progress
+          fixing_change: 05d-input-and-control-frame
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S5-06
+        sequence: 4
+        operation: transition
+        reason: Independent verification passed (defect-review.md)
+        before:
+          summary: Camera volume pitch/yaw do not drive actual view orientation
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-06
+              description: Camera volume pitch/yaw do not drive actual view orientation
+            - path: src/interfaces/three/ChiaroscuroStageRenderer.ts
+              anchor: applyRenderFrameToScene camera position/lookAt
+              description: Camera volume pitch/yaw do not drive actual view orientation;
+                inspected against baseline 1c77ac7 without changing runtime
+                behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-06
+              description: Authoritative accepted provenance for S5-06. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/three/ChiaroscuroStageRenderer.ts
+              anchor: "L264: camera.lookAt(frame.camera.lookAt[0], frame.camera.lookAt[1],
+                frame.camera.lookAt[2]);"
+              description: Camera volume pitch/yaw do not drive actual view orientation. Exact
+                source excerpts supersede earlier descriptive/imprecise code
+                anchors; accepted scope, status and owner remain unchanged.
+          severity: minor
+          status: in_progress
+          fixing_change: 05d-input-and-control-frame
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Camera volume pitch/yaw do not drive actual view orientation
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-06
+              description: Camera volume pitch/yaw do not drive actual view orientation
+            - path: src/interfaces/three/ChiaroscuroStageRenderer.ts
+              anchor: applyRenderFrameToScene camera position/lookAt
+              description: Camera volume pitch/yaw do not drive actual view orientation;
+                inspected against baseline 1c77ac7 without changing runtime
+                behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-06
+              description: Authoritative accepted provenance for S5-06. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/three/ChiaroscuroStageRenderer.ts
+              anchor: "L264: camera.lookAt(frame.camera.lookAt[0], frame.camera.lookAt[1],
+                frame.camera.lookAt[2]);"
+              description: Camera volume pitch/yaw do not drive actual view orientation. Exact
+                source excerpts supersede earlier descriptive/imprecise code
+                anchors; accepted scope, status and owner remain unchanged.
+          severity: minor
+          status: verified
+          fixing_change: 05d-input-and-control-frame
+          evidence:
+            fix_ref:
+              kind: git
+              commit: ad7467e653f686f2e68c26e747de03fd21ef9fcf
+            tests:
+              - command: npx vitest run tests/unit/application/RenderFrameBuilder.test.ts
+                  tests/unit/content/StarterHoldStage.test.ts
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: 05d-input-and-control-frame
+                  relative_path: defect-review.md
+                  sha256: 6908d55032390b018cfb1cf142935230b7c166bee0b3e5c5a470c94349a1534a
+            reviews:
+              - reviewer: claude-sonnet-defect-verification
+                brief: "S5-06: volume yaw, pitch and distance place the camera and reach the
+                  view"
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: 05d-input-and-control-frame
+                  relative_path: defect-review.md
+                  sha256: 6908d55032390b018cfb1cf142935230b7c166bee0b3e5c5a470c94349a1534a
+          blocker: null
+          revisit_when: null
+          parked_reason: null
   - id: S5-07-merge
     summary: Character and prop parts are separate meshes and draw calls (about 4.5
       per character); no Tier-3 merge
@@ -2468,13 +2684,34 @@ entries:
           excerpts supersede earlier descriptive/imprecise code anchors;
           accepted scope, status and owner remain unchanged.
     severity: major
-    status: open
+    status: verified
     fixing_change: 05d-input-and-control-frame
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: bd47ab84ebc9598ecd82f4cb76995414c76e6c81
+      tests:
+        - command: npx vitest run tests/unit/interfaces/InputState.test.ts
+            tests/unit/interfaces/PlayInput.test.ts
+          outcome: passed
+          locator:
+            kind: change
+            change_id: 05d-input-and-control-frame
+            relative_path: defect-review.md
+            sha256: 6908d55032390b018cfb1cf142935230b7c166bee0b3e5c5a470c94349a1534a
+      reviews:
+        - reviewer: claude-sonnet-defect-verification
+          brief: "S5-09: code-keyed input state, releases, action table and page wiring"
+          disposition: passed
+          locator:
+            kind: change
+            change_id: 05d-input-and-control-frame
+            relative_path: defect-review.md
+            sha256: 6908d55032390b018cfb1cf142935230b7c166bee0b3e5c5a470c94349a1534a
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 2
+    revision: 4
     history:
       - identity:
           id: S5-09
@@ -2550,6 +2787,146 @@ entries:
           blocker: null
           revisit_when: null
           parked_reason: null
+      - identity:
+          id: S5-09
+        sequence: 3
+        operation: transition
+        reason: Fixed by 05d-input-and-control-frame (c5c68e4, bd47ab8); verification
+          under way
+        before:
+          summary: Stateless event.key input and unmanaged focus seam
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-09
+              description: Stateless event.key input and unmanaged focus seam
+            - path: src/interfaces/composition/playInput.ts
+              anchor: keyDown stateless event.key handling
+              description: Stateless event.key input and unmanaged focus seam; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-09
+              description: Authoritative accepted provenance for S5-09. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/composition/playInput.ts
+              anchor: "L41: keyDown(key: string, repeat?: boolean): void;"
+              description: Stateless event.key input and unmanaged focus seam. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: open
+          fixing_change: 05d-input-and-control-frame
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Stateless event.key input and unmanaged focus seam
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-09
+              description: Stateless event.key input and unmanaged focus seam
+            - path: src/interfaces/composition/playInput.ts
+              anchor: keyDown stateless event.key handling
+              description: Stateless event.key input and unmanaged focus seam; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-09
+              description: Authoritative accepted provenance for S5-09. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/composition/playInput.ts
+              anchor: "L41: keyDown(key: string, repeat?: boolean): void;"
+              description: Stateless event.key input and unmanaged focus seam. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: 05d-input-and-control-frame
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S5-09
+        sequence: 4
+        operation: transition
+        reason: Independent verification passed (defect-review.md)
+        before:
+          summary: Stateless event.key input and unmanaged focus seam
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-09
+              description: Stateless event.key input and unmanaged focus seam
+            - path: src/interfaces/composition/playInput.ts
+              anchor: keyDown stateless event.key handling
+              description: Stateless event.key input and unmanaged focus seam; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-09
+              description: Authoritative accepted provenance for S5-09. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/composition/playInput.ts
+              anchor: "L41: keyDown(key: string, repeat?: boolean): void;"
+              description: Stateless event.key input and unmanaged focus seam. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: 05d-input-and-control-frame
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Stateless event.key input and unmanaged focus seam
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-09
+              description: Stateless event.key input and unmanaged focus seam
+            - path: src/interfaces/composition/playInput.ts
+              anchor: keyDown stateless event.key handling
+              description: Stateless event.key input and unmanaged focus seam; inspected
+                against baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-09
+              description: Authoritative accepted provenance for S5-09. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/interfaces/composition/playInput.ts
+              anchor: "L41: keyDown(key: string, repeat?: boolean): void;"
+              description: Stateless event.key input and unmanaged focus seam. Exact source
+                excerpts supersede earlier descriptive/imprecise code anchors;
+                accepted scope, status and owner remain unchanged.
+          severity: major
+          status: verified
+          fixing_change: 05d-input-and-control-frame
+          evidence:
+            fix_ref:
+              kind: git
+              commit: bd47ab84ebc9598ecd82f4cb76995414c76e6c81
+            tests:
+              - command: npx vitest run tests/unit/interfaces/InputState.test.ts
+                  tests/unit/interfaces/PlayInput.test.ts
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: 05d-input-and-control-frame
+                  relative_path: defect-review.md
+                  sha256: 6908d55032390b018cfb1cf142935230b7c166bee0b3e5c5a470c94349a1534a
+            reviews:
+              - reviewer: claude-sonnet-defect-verification
+                brief: "S5-09: code-keyed input state, releases, action table and page wiring"
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: 05d-input-and-control-frame
+                  relative_path: defect-review.md
+                  sha256: 6908d55032390b018cfb1cf142935230b7c166bee0b3e5c5a470c94349a1534a
+          blocker: null
+          revisit_when: null
+          parked_reason: null
   - id: S5-11
     summary: Existing camera latch/zoom seam limitation
     source:
@@ -2571,13 +2948,36 @@ entries:
           supersede earlier descriptive/imprecise code anchors; accepted scope,
           status and owner remain unchanged.
     severity: major
-    status: open
+    status: verified
     fixing_change: 05d-input-and-control-frame
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: bd47ab84ebc9598ecd82f4cb76995414c76e6c81
+      tests:
+        - command: npx vitest run tests/unit/application/ControlFrame.test.ts
+            tests/unit/application/PlaySessionControls.test.ts
+            tests/unit/application/PlaySessionStage.test.ts
+            tests/unit/interfaces/PlayInput.test.ts
+          outcome: passed
+          locator:
+            kind: change
+            change_id: 05d-input-and-control-frame
+            relative_path: defect-review.md
+            sha256: 6908d55032390b018cfb1cf142935230b7c166bee0b3e5c5a470c94349a1534a
+      reviews:
+        - reviewer: claude-sonnet-defect-verification
+          brief: S5-11 latch, zoom and seam only; capture stack split to S5-11-capture
+          disposition: passed
+          locator:
+            kind: change
+            change_id: 05d-input-and-control-frame
+            relative_path: defect-review.md
+            sha256: 6908d55032390b018cfb1cf142935230b7c166bee0b3e5c5a470c94349a1534a
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 2
+    revision: 4
     history:
       - identity:
           id: S5-11
@@ -2653,6 +3053,199 @@ entries:
           blocker: null
           revisit_when: null
           parked_reason: null
+      - identity:
+          id: S5-11
+        sequence: 3
+        operation: transition
+        reason: Latch, zoom and seam fixed by 05d-input-and-control-frame (e55c01f,
+          1bd5934, bd47ab8); verification under way
+        before:
+          summary: Existing camera latch/zoom seam limitation
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-11
+              description: Existing camera latch/zoom seam limitation
+            - path: src/application/rendering/RenderFrameBuilder.ts
+              anchor: camera targetOffset/targetFov and freeCamOffset seam
+              description: Existing camera latch/zoom seam limitation; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-11
+              description: Authoritative accepted provenance for S5-11. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/rendering/RenderFrameBuilder.ts
+              anchor: "L528: const targetPosX = focusPos[0] + activeVolume.offset[0];"
+              description: Existing camera latch/zoom seam limitation. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: open
+          fixing_change: 05d-input-and-control-frame
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Existing camera latch/zoom seam limitation
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-11
+              description: Existing camera latch/zoom seam limitation
+            - path: src/application/rendering/RenderFrameBuilder.ts
+              anchor: camera targetOffset/targetFov and freeCamOffset seam
+              description: Existing camera latch/zoom seam limitation; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-11
+              description: Authoritative accepted provenance for S5-11. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/rendering/RenderFrameBuilder.ts
+              anchor: "L528: const targetPosX = focusPos[0] + activeVolume.offset[0];"
+              description: Existing camera latch/zoom seam limitation. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: 05d-input-and-control-frame
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: S5-11
+        sequence: 4
+        operation: transition
+        reason: Independent verification passed for the latch, zoom and seam
+          (defect-review.md); capture and return stack split to S5-11-capture
+        before:
+          summary: Existing camera latch/zoom seam limitation
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-11
+              description: Existing camera latch/zoom seam limitation
+            - path: src/application/rendering/RenderFrameBuilder.ts
+              anchor: camera targetOffset/targetFov and freeCamOffset seam
+              description: Existing camera latch/zoom seam limitation; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-11
+              description: Authoritative accepted provenance for S5-11. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/rendering/RenderFrameBuilder.ts
+              anchor: "L528: const targetPosX = focusPos[0] + activeVolume.offset[0];"
+              description: Existing camera latch/zoom seam limitation. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: in_progress
+          fixing_change: 05d-input-and-control-frame
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Existing camera latch/zoom seam limitation
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-11
+              description: Existing camera latch/zoom seam limitation
+            - path: src/application/rendering/RenderFrameBuilder.ts
+              anchor: camera targetOffset/targetFov and freeCamOffset seam
+              description: Existing camera latch/zoom seam limitation; inspected against
+                baseline 1c77ac7 without changing runtime behavior.
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-11
+              description: Authoritative accepted provenance for S5-11. This parent/finding
+                anchor supersedes any earlier nonexistent child-ID anchor in
+                that source.
+            - path: src/application/rendering/RenderFrameBuilder.ts
+              anchor: "L528: const targetPosX = focusPos[0] + activeVolume.offset[0];"
+              description: Existing camera latch/zoom seam limitation. Exact source excerpts
+                supersede earlier descriptive/imprecise code anchors; accepted
+                scope, status and owner remain unchanged.
+          severity: major
+          status: verified
+          fixing_change: 05d-input-and-control-frame
+          evidence:
+            fix_ref:
+              kind: git
+              commit: bd47ab84ebc9598ecd82f4cb76995414c76e6c81
+            tests:
+              - command: npx vitest run tests/unit/application/ControlFrame.test.ts
+                  tests/unit/application/PlaySessionControls.test.ts
+                  tests/unit/application/PlaySessionStage.test.ts
+                  tests/unit/interfaces/PlayInput.test.ts
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: 05d-input-and-control-frame
+                  relative_path: defect-review.md
+                  sha256: 6908d55032390b018cfb1cf142935230b7c166bee0b3e5c5a470c94349a1534a
+            reviews:
+              - reviewer: claude-sonnet-defect-verification
+                brief: S5-11 latch, zoom and seam only; capture stack split to S5-11-capture
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: 05d-input-and-control-frame
+                  relative_path: defect-review.md
+                  sha256: 6908d55032390b018cfb1cf142935230b7c166bee0b3e5c5a470c94349a1534a
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+  - id: S5-11-capture
+    summary: "No camera capture and return directive stack: world events cannot
+      capture the camera and hand it back"
+    source:
+      - path: reviews/2026-11-08-root-and-branch/register.md
+        anchor: S5-11
+        description: Camera capture, zoom and control-frame latch; the review ruled the
+          capture stack to 07.
+      - path: openspec/changes/05d-input-and-control-frame/defect-review.md
+        anchor: S5-11 — camera capture, zoom and the control-frame latch
+        description: "Split at 05d-input-and-control-frame: latch, zoom and the
+          setCameraFocusOverride seam verified there; the capture and return
+          directive stack is absent."
+    severity: major
+    status: open
+    fixing_change: 07-camera-directive-stack
+    evidence: null
+    blocker: null
+    revisit_when: null
+    parked_reason: null
+    revision: 1
+    history:
+      - identity:
+          id: S5-11-capture
+          parent_id: S5-11
+        sequence: 1
+        operation: add
+        reason: Accepted finding
+        before: null
+        after:
+          summary: "No camera capture and return directive stack: world events cannot
+            capture the camera and hand it back"
+          source:
+            - path: reviews/2026-11-08-root-and-branch/register.md
+              anchor: S5-11
+              description: Camera capture, zoom and control-frame latch; the review ruled the
+                capture stack to 07.
+            - path: openspec/changes/05d-input-and-control-frame/defect-review.md
+              anchor: S5-11 — camera capture, zoom and the control-frame latch
+              description: "Split at 05d-input-and-control-frame: latch, zoom and the
+                setCameraFocusOverride seam verified there; the capture and
+                return directive stack is absent."
+          severity: major
+          status: open
+          fixing_change: 07-camera-directive-stack
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+    parent_id: S5-11
   - id: S5-12
     summary: Existing settings/accessibility limitation
     source:

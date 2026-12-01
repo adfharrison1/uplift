@@ -6,7 +6,7 @@
  *   volume's yaw, pitch and offset length, with a single zoom-out
  * - Critically damped spring camera transitions (`stepCriticallyDampedSpring`)
  * - Emergency and orbital Zenith Burn camera tilts & fog modifiers (with `reduceMotionAndFlashing` accessibility clamp)
- * - `F3` De-Anchored Free-Cam overrides and `+0.40` desaturation boost
+ * - Lab-mode de-anchored free-cam overrides and `+0.40` desaturation boost
  * - Entity and prop/portal 3D render poses
  * - Shared wall/alcove segment world placement (`computeWallSegmentPlacement`)
  * - Pure 3D-to-NDC perspective projection with behind-camera (`clipW <= 1e-5`) frustum culling for `DebugInspectorCard`s

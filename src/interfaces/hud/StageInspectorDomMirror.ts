@@ -1,5 +1,5 @@
 /**
- * In-Game `F3` Stage, Lighting & Character Wardrobe Inspector Controller + Agent DOM Mirror
+ * In-Game lab-mode Stage, Lighting & Character Wardrobe Inspector Controller + Agent DOM Mirror
  * (`src/interfaces/hud/StageInspectorDomMirror.ts`).
  *
  * - Mirrors `AgentDomMirrorState` onto DOM attributes (`data-active-space-id`, `data-hovered-semantic-id`,
@@ -7,7 +7,7 @@
  *   inspection tools can read the exact 3D surface, prop, or character part under inspection.
  * - Populates `globalThis.__UPLIFT_STAGE_INSPECTOR__` with a deeply frozen snapshot of the active state
  *   and a structured list of inspectable `semanticId` targets.
- * - Provides pure, Zod-validated live `F3` Lab mutators for wall `motifs[]`, lights, camera volumes,
+ * - Provides pure, Zod-validated live lab mutators for wall `motifs[]`, lights, camera volumes,
  *   visual themes, and character posture/wardrobe slots.
  */
 import type { z } from 'zod';

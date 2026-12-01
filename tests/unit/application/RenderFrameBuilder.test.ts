@@ -353,7 +353,7 @@ describe('RenderFrameBuilder', () => {
     expect(reducedFrame.effectiveFogDensity).toBeCloseTo(0.025);
     expect(reducedFrame.suppressGodRays).toBe(true);
 
-    // F3 Debug Mode + cameraDeAnchored switches to debug_free_cam, applies freeCamOffset, and boosts desaturation by +0.40
+    // Lab-mode cameraDeAnchored switches to debug_free_cam, applies freeCamOffset, and boosts desaturation by +0.40
     const deAnchoredFrame = builderReduced.buildFrame({
       worldState: emergencyAndBurnWorld,
       theme,

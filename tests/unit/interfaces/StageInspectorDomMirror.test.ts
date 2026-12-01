@@ -17,7 +17,7 @@ import {
 } from '../../../src/interfaces/hud/StageInspectorDomMirror.js';
 import { buildStageSceneGraph } from '../../../src/interfaces/three/ChiaroscuroStageRenderer.js';
 
-describe('StageInspectorDomMirror, live F3 Lab mutators, and default Highglass scene content', () => {
+describe('StageInspectorDomMirror, live lab mutators, and default Highglass scene content', () => {
   it('mirrors AgentDomMirrorState to DOM attributes and deeply frozen globalThis.__UPLIFT_STAGE_INSPECTOR__ and indexes starter Highglass scene targets', () => {
     const sink = new InMemoryDomAttributeSink();
     const mirror = new StageInspectorDomMirror(sink);
@@ -83,7 +83,7 @@ describe('StageInspectorDomMirror, live F3 Lab mutators, and default Highglass s
     ).toBe(true);
   });
 
-  it('applies pure, schema-validated live F3 Lab edits (including partial motif updates and undefined-ignoring patches) without mutating inputs', () => {
+  it('applies pure, schema-validated live lab edits (including partial motif updates and undefined-ignoring patches) without mutating inputs', () => {
     const originalStage = structuredClone(DEFAULT_CHARNEL_STAIRS_STAGE_BLUEPRINT);
     const sorrelBlueprint = DEFAULT_HIGHGLASS_CHARACTER_VISUALS[1];
     if (sorrelBlueprint === undefined) {
@@ -188,7 +188,7 @@ describe('StageInspectorDomMirror, live F3 Lab mutators, and default Highglass s
     expect(DEFAULT_HIGHGLASS_CHARACTER_VISUALS[1]).toEqual(originalSorrel);
   });
 
-  it('rejects unknown semanticIds and invalid schema values in live F3 Lab mutators without corrupting state', () => {
+  it('rejects unknown semanticIds and invalid schema values in live lab mutators without corrupting state', () => {
     const stageSnapshot = structuredClone(DEFAULT_CHARNEL_STAIRS_STAGE_BLUEPRINT);
     const firstVisual = DEFAULT_HIGHGLASS_CHARACTER_VISUALS[0];
     if (firstVisual === undefined) {

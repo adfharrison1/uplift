@@ -158,7 +158,7 @@ At every checkpoint:
 
 ## 5. Closing evidence
 
-- [ ] 5.1 Closing evidence. **Commit:** `chore(input): close input and control frame evidence`
+- [x] 5.1 Closing evidence. **Commit:** `chore(input): close input and control frame evidence`
   - **Scope:**
     - Complete the G1–G6 scenario matrix: every spec scenario mapped to a named test or manual evidence, with its result.
     - Resolve the owned ledger defects with the checked commands:

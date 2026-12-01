@@ -1,0 +1,57 @@
+schema_version: 1
+change_id: 05d-input-and-control-frame
+reviews:
+  - dimension: adversarial
+    reviewer: claude-sonnet-delivery-adversarial
+    brief: G2/G4 key events, release paths, latch and toggles
+    disposition: passed
+    locator:
+      kind: change
+      change_id: 05d-input-and-control-frame
+      relative_path: delivery-reviews.md
+      sha256: ffe5551db021c5b527d1b61f46affccbb52c659a4b0fb32517a68625628c7760
+  - dimension: architecture-adherence
+    reviewer: claude-sonnet-delivery-architecture
+    brief: Layer imports, delta specs vs code, guide integrity
+    disposition: passed
+    locator:
+      kind: change
+      change_id: 05d-input-and-control-frame
+      relative_path: delivery-reviews.md
+      sha256: ffe5551db021c5b527d1b61f46affccbb52c659a4b0fb32517a68625628c7760
+  - dimension: performance
+    reviewer: claude-sonnet-delivery-performance
+    brief: G3 per-frame input and camera cost, measurement claims
+    disposition: passed
+    locator:
+      kind: change
+      change_id: 05d-input-and-control-frame
+      relative_path: delivery-reviews.md
+      sha256: ffe5551db021c5b527d1b61f46affccbb52c659a4b0fb32517a68625628c7760
+  - dimension: testing
+    reviewer: claude-sonnet-delivery-testing
+    brief: G6 82-scenario matrix and THEN-clause assertions
+    disposition: passed
+    locator:
+      kind: change
+      change_id: 05d-input-and-control-frame
+      relative_path: delivery-reviews.md
+      sha256: ffe5551db021c5b527d1b61f46affccbb52c659a4b0fb32517a68625628c7760
+  - dimension: logic-integrity
+    reviewer: claude-sonnet-delivery-logic
+    brief: Basis signs, latch, camera math, pause and lab states, G1
+    disposition: passed
+    locator:
+      kind: change
+      change_id: 05d-input-and-control-frame
+      relative_path: delivery-reviews.md
+      sha256: ffe5551db021c5b527d1b61f46affccbb52c659a4b0fb32517a68625628c7760
+  - dimension: design-coherence
+    reviewer: claude-sonnet-delivery-design
+    brief: Owner wording, design notes, roadmap downstream contracts
+    disposition: passed
+    locator:
+      kind: change
+      change_id: 05d-input-and-control-frame
+      relative_path: delivery-reviews.md
+      sha256: ffe5551db021c5b527d1b61f46affccbb52c659a4b0fb32517a68625628c7760

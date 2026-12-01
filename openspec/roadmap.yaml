@@ -373,6 +373,8 @@ entries:
       - pre-05d-renderer-shape
     specs_modified:
       - play-shell
+      - player-input
+      - encoded-visual-framework-and-render-frame
     status: planned
     note: Steer must wait on the stage residency's canDraw(), so input applied while
       a new room warms (at most 400 ms) never moves a body the player cannot
@@ -395,7 +397,9 @@ entries:
       of the mesh numbers. A footprint is the union of the parts' footprints,
       with radial and icosahedron extents from the same constants; moving a door
       pivot to its leaf edge is an offset edit. Revisit the deferred
-      blocksMovement flag here.
+      blocksMovement flag here. Dispatch the steer and turn that playInput's
+      applyInputFrame already returns each frame (gated on canDraw, pause and
+      lab mode); do not read keys again.
     scope: Camera-relative WASD for a direct-mode body, mesh-footprint prop blocking
       with the 0.03 m slop and 0.22 m body disc, and portal hops; the original
       05d tasks keep their meaning and NPCs stay on waypoint paths.
@@ -441,6 +445,11 @@ entries:
     specs_modified:
       - play-shell
     status: planned
+    note: Menus consume presses and suppress a still-held key until release
+      through a suppression mask on the shipped input state, not a change to
+      the InputFrame shape. P (shipped as a paused-bit toggle) and Escape must
+      share one pause path, so P with the pause menu open resumes and closes
+      it instead of unfreezing the room under an open menu.
     scope: A modal input stack consumes Space and Escape in the frame, proximity use
       selects the same-room target within 0.4 m and 45 degrees, and prop state
       variants live in the shape table. The selected target gets a warm mark
@@ -748,7 +757,9 @@ entries:
     status: planned
     scope: "A capture and return directive stack with its own scheduling: Space
       never skips, no captures in conversation, reduce-motion cuts, a max hold,
-      and the return-to-player seam left by 05d."
+      and the return-to-player seam left by 05d: PlaySession.setCameraFocusOverride
+      (a bare stage-local point, cleared on a room change), which the directive
+      wraps with its own framing and return blend."
   - id: 07-bubble-lace-skins-and-tone-blips
     title: "07 (amended) c: bubble and lace skins, captions, tone blips"
     milestone: M4

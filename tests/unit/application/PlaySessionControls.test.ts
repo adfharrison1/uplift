@@ -117,6 +117,7 @@ describe('PlaySession controls and frame behavior', () => {
     expect(coordinator.getWorldState().paused).toBe(true);
     expect(session.frame(0).renderFrame?.camera.cameraMode).toBe('debug_free_cam');
     session.setFreeCamOffset([1, 0, 0]);
+    expect(session.getFreeCamOffset()).toEqual([1, 0, 0]);
     expect(coordinator.getWorldState().entities['char_walker']?.position).toEqual(origin);
     session.setLabMode(false);
     expect(session.getLabMode()).toBe(false);

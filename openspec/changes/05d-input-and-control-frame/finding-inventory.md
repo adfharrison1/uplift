@@ -103,6 +103,39 @@ Task 4.1 reviewers: T4A correctness, edges and performance (`sonnet`); T4B archi
 | T4C-03 | nit | Delta review: no test covers the `onLabModeChange` to `clearSelection` wiring in `browserMain`. | rejected | Each side is unit-tested. The page needs WebGL, and the wiring is covered by the manual re-check row in `measurements.md`. |
 | T4B-03 | nit | No test drives `bootCampaignPage`'s input wiring. | rejected | The page needs WebGL. The wiring is covered by the `applyInputFrame` and `bindInputEvents` tests plus the manual checks in `measurements.md`. |
 
+## Delivery reviews (task 5.1)
+
+Six delivery reviewers on `sonnet`; the records are in `delivery-reviews.md`. The ledger defect review is in `defect-review.md`.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| D1-01 | major | `Space` on a focused dev-HUD button is prevented, so `Space` cannot activate it. | rejected (by design) | Design D2's dev-HUD trade-off and the play-shell scenario "Space and the move keys do not click the dev HUD". `Enter` and `Tab` keep the HUD operable, as the owner confirmed in run 1. |
+| D1-02 | minor | `clearSelection` skips the mirror sync when no stage is resident. | rejected | The pick and the renderer highlight clear anyway: `apply` reads `lab.selection()` each frame. A null resident stage occurs only before the first stage, when nothing can be picked. |
+| D1-03 | minor | A macOS context menu can swallow a `keyup` without a window `blur`, leaving a key held. | deferred to ledger | New finding IN05D-CTXMENU-01, owned by `05d-locomotion-footprint`, where a stuck key would keep the body walking. The fix (bind `contextmenu` to release) belongs in `inputState.ts`, which this task does not touch. |
+| D1-04 | nit | A sub-frame tap presses but never holds, and two taps of one action in one frame count once. | accepted (documented) | G4 limits in `closing-evidence.md`. |
+| D1-05, D5-01 | nit | Leaving lab mode keeps `freeCamOffset`, so re-entering resumes at the old offset. | rejected | This predates the change, and the offset is invisible while tracking. Left for the lab's owner. |
+| D2-01 | major | The interfaces README `hud/` entry still said `F3` is player pause. | accepted | It now says `P` is player pause. |
+| D2-02 | major | `tests/README.md` did not list `ControlFrame.test.ts` or `InputState.test.ts`. | accepted | Both are listed in their tier bullets. |
+| D2-03 | minor | The closing evidence named records that did not exist yet. | accepted | `defect-review.md`, `delivery-reviews.md` and `final-reviews.yaml` are written in this task. |
+| D2-04 | minor | Confirm the ledger state at close. | accepted | The approval package records the transitions and the reconcile result. |
+| D2-05 | nit | The requirement titles still say "F3 De-Anchored Free-Cam". | rejected | They must match the main-spec requirement header for a MODIFIED delta. |
+| D3-01 | minor | `fold` allocates about five small objects per frame, even when idle. | rejected (documented) | Negligible at 60 FPS. G3 now states the count. |
+| D3-02 | minor | The readout string is rebuilt every frame. | rejected | The DOM write is deduplicated, and the string is a dev aid. |
+| D3-03, D3-05 | major | G3 overstated the measurements and miscounted allocations. | accepted | G3 now says vsync-bound and not A/B, with no baseline, no key held and a load-time warm-up peak. The "under 2 s" claim is removed and the allocation count corrected. |
+| D3-04 | info | One distance spring replaces three position springs. | noted | No action. |
+| D4-01 | minor | The delta clamp is asserted inside an omnibus test. | accepted (matrix) | The matrix names the oversized `dtSeconds` block. |
+| D4-02 | minor | Several render-frame scenarios share two omnibus tests. | rejected | Each row's THEN clause is asserted; splitting the tests is outside this change. |
+| D4-03 | minor | PSC "couples lab mode…" did not assert the free-cam offset change. | accepted | It now asserts `getFreeCamOffset()` is `[1, 0, 0]`. |
+| D4-04 | nit | Real button prevention is evidenced only manually. | noted | Covered by the matrix limits. |
+| D4-05 | nit | The reviewer did not re-run `verify`. | noted | `npm run verify` passes at this checkpoint. |
+| D5-02 | nit | FOV and look-at still ease under reduced motion. | rejected | The spec cuts pitch, yaw and distance only; the look-at follows the body. |
+| D5-03 | info | Derived charnel angles differ from the old authored values. | noted | The picture is unchanged (SH "keeps every authored camera volume on focus plus offset"). |
+| D6-01 | minor | The shipped-lab prose in `DESIGN_NOTES.md` still said `F3`. | accepted | It now reads "backtick lab mode, formerly `F3`". The section heading and status-row label keep the historical name as anchors. |
+| D6-02 | minor | The sentence after the disposition table was stale. | accepted | It now says the zoom row's change has landed and the camera row stays until the directive stack. |
+| D6-03 | minor | What `P` does in lab mode was undocumented. | accepted | Session in `DESIGN_NOTES.md` now says `P` cannot unpause in lab mode (D5 confirmed the refusal). |
+| D6-04 | minor | `P` toggling the paused bit could unfreeze the room under an open pause menu. | accepted | The `05e-modal-stack-use-and-menu` roadmap note now says `P` and Escape share one pause path. |
+| D6-05, D6-06 | nit | Header, status row and artifacts coherent; closing records pending. | noted | Records written in this task. |
+
 ## Owner decisions during planning
 
 | ID | Decision | Recorded in |
