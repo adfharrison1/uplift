@@ -2,7 +2,8 @@
  * Pure WebGL-Independent `RenderFrameBuilder` (`src/application/rendering/RenderFrameBuilder.ts`).
  *
  * Computes:
- * - Volume-aware 3rd-person fixed-orientation tracking camera selection (`priority` + smallest AABB tie-break)
+ * - Volume-aware 3rd-person tracking camera selection (`priority` + smallest AABB tie-break), placed by the
+ *   volume's yaw, pitch and offset length, with a single zoom-out
  * - Critically damped spring camera transitions (`stepCriticallyDampedSpring`)
  * - Emergency and orbital Zenith Burn camera tilts & fog modifiers (with `reduceMotionAndFlashing` accessibility clamp)
  * - `F3` De-Anchored Free-Cam overrides and `+0.40` desaturation boost
@@ -27,7 +28,12 @@ import {
 } from './SceneVisualBlueprints.js';
 
 export const MAX_CAMERA_SPRING_DT_SECONDS = 0.25 as const;
+/** Distance factor for the single zoom-out; playtest-tunable. */
+export const CAMERA_ZOOM_OUT_FACTOR = 1.6 as const;
+/** Shortest camera distance; a shorter or non-finite volume offset uses this. */
+export const CAMERA_MIN_DISTANCE_METERS = 0.5 as const;
 const CLIP_W_EPSILON = 1e-5;
+const CAMERA_MAX_PITCH_DEGREES = 89;
 const DEG_TO_RAD = Math.PI / 180;
 
 export type CameraMode = 'tracking_volume' | 'debug_free_cam';
@@ -52,6 +58,8 @@ export interface CameraRenderState {
   readonly lookAt: readonly [number, number, number];
   readonly pitchDegrees: number;
   readonly yawDegrees: number;
+  /** The active volume's target yaw in `(-180, 180]`; it does not drift during a blend. */
+  readonly controlYawDegrees: number;
   readonly rollDegrees: number;
   readonly fovDegrees: number;
   readonly aspect: number;
@@ -134,6 +142,8 @@ export interface BuildRenderFrameInput {
   readonly hoveredSemanticId?: string | null | undefined;
   readonly selectedSemanticId?: string | null | undefined;
   readonly reduceMotionAndFlashing?: boolean | undefined;
+  /** Multiplies the camera distance by `CAMERA_ZOOM_OUT_FACTOR`. */
+  readonly zoomedOut?: boolean | undefined;
   /** World-space center of the drawn space. Entity and prop positions subtract it. */
   readonly spaceOrigin?: readonly [number, number, number] | undefined;
   /** Post-tick blend between `fromPoses` and `toPoses`; teleported entities snap to `to`. */
@@ -169,6 +179,25 @@ function sanitizeFiniteTriple(
     Number.isFinite(tuple[1]) ? tuple[1] : fallback[1],
     Number.isFinite(tuple[2]) ? tuple[2] : fallback[2],
   ];
+}
+
+function finiteSpring(spring: SpringScalarState, target: number): SpringScalarState {
+  return Number.isFinite(spring.value) && Number.isFinite(spring.velocity)
+    ? spring
+    : { value: target, velocity: 0 };
+}
+
+/** The camera distance for a volume: the offset's length, floored at the minimum. */
+function cameraDistanceMeters(
+  offset: readonly [number, number, number],
+  zoomedOut: boolean,
+): number {
+  const length = Math.hypot(offset[0], offset[1], offset[2]);
+  const base =
+    Number.isFinite(length) && length >= CAMERA_MIN_DISTANCE_METERS
+      ? length
+      : CAMERA_MIN_DISTANCE_METERS;
+  return zoomedOut ? base * CAMERA_ZOOM_OUT_FACTOR : base;
 }
 
 function normalizeDegrees180(angleDegrees: number): number {
@@ -535,9 +564,7 @@ function portalStateToHingeYaw(portalState: PortalState | undefined): number {
 export class RenderFrameBuilder {
   private initialized = false;
   private lastStageId: string | null = null;
-  private posX: SpringScalarState = { value: 0, velocity: 0 };
-  private posY: SpringScalarState = { value: 0, velocity: 0 };
-  private posZ: SpringScalarState = { value: 0, velocity: 0 };
+  private distance: SpringScalarState = { value: 10, velocity: 0 };
   private lookX: SpringScalarState = { value: 0, velocity: 0 };
   private lookY: SpringScalarState = { value: 0, velocity: 0 };
   private lookZ: SpringScalarState = { value: 0, velocity: 0 };
@@ -600,9 +627,7 @@ export class RenderFrameBuilder {
     const targetLookX = focusPos[0];
     const targetLookY = focusPos[1];
     const targetLookZ = focusPos[2];
-    const targetPosX = focusPos[0] + activeVolume.offset[0];
-    const targetPosY = focusPos[1] + activeVolume.offset[1];
-    const targetPosZ = focusPos[2] + activeVolume.offset[2];
+    const targetDistance = cameraDistanceMeters(activeVolume.offset, input.zoomedOut === true);
 
     let pitchOffsetDegrees = 0;
     let rollDegrees = 0;
@@ -622,86 +647,48 @@ export class RenderFrameBuilder {
       pitchOffsetDegrees -= 1.5;
     }
 
-    const targetPitch = activeVolume.pitchDegrees + pitchOffsetDegrees;
-    const targetYaw = activeVolume.yawDegrees;
+    const volumePitch = Number.isFinite(activeVolume.pitchDegrees) ? activeVolume.pitchDegrees : 0;
+    const targetPitch = volumePitch + pitchOffsetDegrees;
+    const targetYaw = Number.isFinite(activeVolume.yawDegrees) ? activeVolume.yawDegrees : 0;
     const targetFov = activeVolume.fovDegrees;
     const omega = activeVolume.springStiffness;
 
     if (!this.initialized) {
-      this.posX = { value: targetPosX, velocity: 0 };
-      this.posY = { value: targetPosY, velocity: 0 };
-      this.posZ = { value: targetPosZ, velocity: 0 };
       this.lookX = { value: targetLookX, velocity: 0 };
       this.lookY = { value: targetLookY, velocity: 0 };
       this.lookZ = { value: targetLookZ, velocity: 0 };
       this.pitch = { value: targetPitch, velocity: 0 };
       this.yaw = { value: normalizeDegrees180(targetYaw), velocity: 0 };
+      this.distance = { value: targetDistance, velocity: 0 };
       this.fov = { value: targetFov, velocity: 0 };
       this.initialized = true;
     } else {
-      this.posX = stepCriticallyDampedSpring(
-        this.posX.value,
-        this.posX.velocity,
-        targetPosX,
-        omega,
-        dtSeconds,
-      );
-      this.posY = stepCriticallyDampedSpring(
-        this.posY.value,
-        this.posY.velocity,
-        targetPosY,
-        omega,
-        dtSeconds,
-      );
-      this.posZ = stepCriticallyDampedSpring(
-        this.posZ.value,
-        this.posZ.velocity,
-        targetPosZ,
-        omega,
-        dtSeconds,
-      );
-      this.lookX = stepCriticallyDampedSpring(
-        this.lookX.value,
-        this.lookX.velocity,
-        targetLookX,
-        omega,
-        dtSeconds,
-      );
-      this.lookY = stepCriticallyDampedSpring(
-        this.lookY.value,
-        this.lookY.velocity,
-        targetLookY,
-        omega,
-        dtSeconds,
-      );
-      this.lookZ = stepCriticallyDampedSpring(
-        this.lookZ.value,
-        this.lookZ.velocity,
-        targetLookZ,
-        omega,
-        dtSeconds,
-      );
-      this.pitch = stepCriticallyDampedSpring(
-        this.pitch.value,
-        this.pitch.velocity,
-        targetPitch,
-        omega,
-        dtSeconds,
-      );
-      this.yaw = stepCriticallyDampedAngleDegrees(
-        this.yaw.value,
-        this.yaw.velocity,
-        targetYaw,
-        omega,
-        dtSeconds,
-      );
-      this.fov = stepCriticallyDampedSpring(
-        this.fov.value,
-        this.fov.velocity,
-        targetFov,
-        omega,
-        dtSeconds,
-      );
+      // A non-finite spring resets to its target, so one bad frame cannot poison later ones.
+      const step = (spring: SpringScalarState, target: number): SpringScalarState => {
+        const safe = finiteSpring(spring, target);
+        return stepCriticallyDampedSpring(safe.value, safe.velocity, target, omega, dtSeconds);
+      };
+      this.lookX = step(this.lookX, targetLookX);
+      this.lookY = step(this.lookY, targetLookY);
+      this.lookZ = step(this.lookZ, targetLookZ);
+      this.fov = step(this.fov, targetFov);
+      if (reduceMotion) {
+        // Framing changes and the zoom cut instead of swinging.
+        this.pitch = { value: targetPitch, velocity: 0 };
+        this.yaw = { value: normalizeDegrees180(targetYaw), velocity: 0 };
+        this.distance = { value: targetDistance, velocity: 0 };
+      } else {
+        this.pitch = step(this.pitch, targetPitch);
+        const yaw = finiteSpring(this.yaw, targetYaw);
+        this.yaw = stepCriticallyDampedAngleDegrees(
+          yaw.value,
+          yaw.velocity,
+          targetYaw,
+          omega,
+          dtSeconds,
+        );
+        this.distance = step(this.distance, targetDistance);
+      }
     }
 
     const freeCamOffset = cameraDeAnchored
@@ -709,26 +696,37 @@ export class RenderFrameBuilder {
       : ([0, 0, 0] as const);
     const cameraMode: CameraMode = cameraDeAnchored ? 'debug_free_cam' : 'tracking_volume';
 
-    // Apply atmospheric pitch delta to the lookAt Y target so pitch tilts shift both WebGL view and NDC projection
-    const pitchTiltDeltaY =
-      Math.tan(pitchOffsetDegrees * DEG_TO_RAD) *
-      Math.hypot(activeVolume.offset[0], activeVolume.offset[2]);
+    // The camera sits on the line given by the smoothed yaw and pitch, at the smoothed distance.
+    // Clamped short of straight down or up, so modifiers on a steep volume cannot flip the camera.
+    const placedPitch = Math.min(
+      CAMERA_MAX_PITCH_DEGREES,
+      Math.max(-CAMERA_MAX_PITCH_DEGREES, this.pitch.value),
+    );
+    const pitchRadians = placedPitch * DEG_TO_RAD;
+    const yawRadians = this.yaw.value * DEG_TO_RAD;
+    const horizontal = this.distance.value * Math.cos(pitchRadians);
+    const cameraOffset = sanitizeFiniteTriple([
+      horizontal * Math.sin(yawRadians),
+      -this.distance.value * Math.sin(pitchRadians),
+      horizontal * Math.cos(yawRadians),
+    ]);
 
     const camera: CameraRenderState = {
       activeVolumeId: activeVolume.id,
       cameraMode,
       position: [
-        this.posX.value + freeCamOffset[0],
-        this.posY.value + freeCamOffset[1],
-        this.posZ.value + freeCamOffset[2],
+        this.lookX.value + cameraOffset[0] + freeCamOffset[0],
+        this.lookY.value + cameraOffset[1] + freeCamOffset[1],
+        this.lookZ.value + cameraOffset[2] + freeCamOffset[2],
       ],
       lookAt: [
         this.lookX.value + freeCamOffset[0],
-        this.lookY.value + freeCamOffset[1] + pitchTiltDeltaY,
+        this.lookY.value + freeCamOffset[1],
         this.lookZ.value + freeCamOffset[2],
       ],
-      pitchDegrees: this.pitch.value,
+      pitchDegrees: placedPitch,
       yawDegrees: this.yaw.value,
+      controlYawDegrees: normalizeDegrees180(targetYaw),
       rollDegrees,
       fovDegrees: this.fov.value,
       aspect,

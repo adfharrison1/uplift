@@ -9,6 +9,8 @@ export const APPLICATION_LAYER_ID = 'application' as const;
 export {
   type AgentDomMirrorState,
   type BuildRenderFrameInput,
+  CAMERA_MIN_DISTANCE_METERS,
+  CAMERA_ZOOM_OUT_FACTOR,
   type CameraMode,
   type CameraRenderState,
   computeWallSegmentPlacement,

@@ -2,12 +2,15 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  RenderFrameBuilder,
   resolvePropShape,
   SimulationCoordinator,
   spaceOrigin,
   toLocal,
 } from '../../../src/application/index.js';
 import {
+  DEFAULT_CHARNEL_STAIRS_STAGE_BLUEPRINT,
+  DEFAULT_HIGHGLASS_VISUAL_THEME,
   STARTER_HOLD_CHAMBERS_STAGE,
   STARTER_HOLD_CHARACTER_VISUALS,
   STARTER_HOLD_PACK,
@@ -16,6 +19,7 @@ import {
 } from '../../../src/content/index.js';
 import { STARTER_HOLD_SHAPES } from '../../../src/content/scene/starterHoldStages.js';
 import {
+  createInitialWorldState,
   EpochModuleRegistry,
   FAST_EVAL_PACING_CONFIG,
   planWaypointPath,
@@ -150,6 +154,39 @@ describe('starter hold pack and stages', () => {
         expect(Math.abs(z)).toBeLessThanOrEqual(halfDepth);
       }
     }
+  });
+
+  it('keeps every authored camera volume on focus plus offset', () => {
+    const world = createInitialWorldState({ epochId: 'epoch_1', entities: {} });
+    const stages = [
+      STARTER_HOLD_YARD_STAGE,
+      STARTER_HOLD_CHAMBERS_STAGE,
+      DEFAULT_CHARNEL_STAIRS_STAGE_BLUEPRINT,
+    ];
+    let checked = 0;
+    for (const stage of stages) {
+      for (const volume of stage.cameraVolumes) {
+        const focus = [
+          (volume.boundsMin[0] + volume.boundsMax[0]) / 2,
+          (volume.boundsMin[1] + volume.boundsMax[1]) / 2,
+          (volume.boundsMin[2] + volume.boundsMax[2]) / 2,
+        ] as const;
+        const { camera } = new RenderFrameBuilder().buildFrame({
+          worldState: world,
+          theme: DEFAULT_HIGHGLASS_VISUAL_THEME,
+          stage,
+          focusPositionOverride: focus,
+        });
+        expect(camera.activeVolumeId).toBe(volume.id);
+        camera.position.forEach((value, axis) => {
+          const placed = value - (focus[axis] ?? Number.NaN);
+          expect(Math.abs(placed - (volume.offset[axis] ?? Number.NaN))).toBeLessThan(0.001);
+        });
+        checked += 1;
+      }
+    }
+    expect(checked).toBe(stages.reduce((sum, stage) => sum + stage.cameraVolumes.length, 0));
+    expect(checked).toBeGreaterThanOrEqual(4);
   });
 
   it('poses the chambers door as a portal on the yard stage', () => {

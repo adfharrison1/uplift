@@ -18,6 +18,19 @@ import {
   StageSceneBlueprintSchema,
 } from '../../interfaces/three/StageKitbashBuilders.js';
 
+/** Yaw and pitch that place the camera on its offset; only the offset's length sets the distance. */
+export function cameraAnglesFor(offset: readonly [number, number, number]): {
+  readonly offset: readonly [number, number, number];
+  readonly yawDegrees: number;
+  readonly pitchDegrees: number;
+} {
+  return {
+    offset,
+    yawDegrees: (Math.atan2(offset[0], offset[2]) * 180) / Math.PI,
+    pitchDegrees: (-Math.atan2(offset[1], Math.hypot(offset[0], offset[2])) * 180) / Math.PI,
+  };
+}
+
 function deepFreeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null) {
     Object.freeze(value);
@@ -191,9 +204,7 @@ export const DEFAULT_CHARNEL_STAIRS_STAGE_BLUEPRINT: StageSceneBlueprint = deepF
         priority: 0,
         boundsMin: [-8, 0, -7],
         boundsMax: [8, 6, 7],
-        offset: [0, 8.5, 10.5],
-        pitchDegrees: -32,
-        yawDegrees: 0,
+        ...cameraAnglesFor([0, 8.5, 10.5]),
         fovDegrees: 42,
         springStiffness: 12,
       },
@@ -203,9 +214,7 @@ export const DEFAULT_CHARNEL_STAIRS_STAGE_BLUEPRINT: StageSceneBlueprint = deepF
         priority: 10,
         boundsMin: [4, 0, -3],
         boundsMax: [8, 5, 3],
-        offset: [-2, 4.8, 5.8],
-        pitchDegrees: -24,
-        yawDegrees: -18,
+        ...cameraAnglesFor([-2, 4.8, 5.8]),
         fovDegrees: 35,
         springStiffness: 14,
       },

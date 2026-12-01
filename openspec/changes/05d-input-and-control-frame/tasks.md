@@ -31,7 +31,7 @@ At every checkpoint:
 
 ## 2. Camera and session
 
-- [ ] 2.1 Camera placed by yaw, pitch and distance. **Commit:** `feat(application): place the camera by volume yaw, pitch and distance`
+- [x] 2.1 Camera placed by yaw, pitch and distance. **Commit:** `feat(application): place the camera by volume yaw, pitch and distance`
   - **Files:**
     - `RenderFrameBuilder.ts` (design D3):
       - a distance spring replaces the position springs;

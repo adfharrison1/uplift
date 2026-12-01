@@ -54,6 +54,21 @@ Task 1.1 reviewers: T1A architecture, spec, types, coverage and document integri
 | T1B-06 | nit | The latch has no `reset`, and it keeps its yaw through a pause while keys stay held. | rejected (noted for 4.1) | Releasing every move key clears it, and `blur` releases all keys (task 3.1). Keeping the yaw while paused matches D5's "step every frame". |
 | T1B-07 | nit | `-0` components are possible. | rejected | Consumers compare numerically; nothing uses `Object.is` on the steer. |
 
+Task 2.1 reviewers: T2A correctness, edges and performance (`sonnet`); T2B architecture, spec, types, coverage and document integrity (`sonnet`).
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T2A-01 | minor | Pitch is not clamped after modifiers; a steep volume could pass `-90` and flip the camera. | accepted | The placed pitch is clamped to `±89°` and reported; test "clamps a steep pitch with modifiers so the camera stays above and in front". |
+| T2A-02 | minor | `cameraAnglesFor([0, y, 0])` gives pitch `-90`, and a zero offset gives pitch `0`. | rejected | No authored volume is near either case; the content test checks every authored volume lands on focus plus offset, and the builder clamp (T2A-01) and minimum distance cover the runtime. |
+| T2A-03, T2B-06 | nit | Look-at and FOV springs had no finite guard, so the README's "a non-finite spring resets" overstated the code. | accepted | Every camera spring steps through one guarded `step`; the docs match. |
+| T2A-04 | nit | The spec's older "without instantaneous snapping" scenario sits oddly beside the reduced-motion cut. | rejected | That scenario is scoped to the non-reduced path and the MODIFIED requirement's spring scenario states the reduced-motion cut. |
+| T2A-05 | nit | A NaN volume yaw reports control yaw `0` silently. | rejected (tested) | A finite fallback is the intended guard; test "falls back to a finite pitch and yaw for a non-finite volume angle". |
+| T2B-01 | minor | Emergency and burn were tested only together. | accepted | Test "tilts the real pitch for Emergency alone and for the zenith burn alone". |
+| T2B-02 | minor | The spring guard and non-finite pitch and yaw fallbacks had no test. | accepted | Test "falls back to a finite pitch and yaw for a non-finite volume angle", including recovery to a valid volume. |
+| T2B-03 | minor | `cameraAnglesFor` was copied into two content files. | accepted | `defaultStageContent.ts` exports it; `starterHoldStages.ts` imports it. |
+| T2B-04 | minor | The content test asserted a magic volume count of `4`. | accepted | The expected count is summed from the stages' volumes. |
+| T2B-05 | nit | The root README still said "fixed-orientation tracking camera". | accepted | Now "volume-framed tracking camera". |
+
 ## Owner decisions during planning
 
 | ID | Decision | Recorded in |

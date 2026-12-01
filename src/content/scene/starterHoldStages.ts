@@ -15,7 +15,7 @@ import {
   type StageSceneBlueprint,
   StageSceneBlueprintSchema,
 } from '../../interfaces/three/StageKitbashBuilders.js';
-import { DEFAULT_HIGHGLASS_VISUAL_THEME } from './defaultStageContent.js';
+import { cameraAnglesFor, DEFAULT_HIGHGLASS_VISUAL_THEME } from './defaultStageContent.js';
 
 function deepFreeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null) {
@@ -93,7 +93,7 @@ function stageFor(
           spaceId,
           boundsMin: [-halfWidth, 0, -halfDepth],
           boundsMax: [halfWidth, 4.5, halfDepth],
-          offset: [0, 6, 8],
+          ...cameraAnglesFor([0, 6, 8]),
         },
       ],
     }),

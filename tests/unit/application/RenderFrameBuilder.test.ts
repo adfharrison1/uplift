@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CAMERA_MIN_DISTANCE_METERS,
+  CAMERA_ZOOM_OUT_FACTOR,
+  type BuildRenderFrameInput,
+  type CameraRenderState,
   CharacterVisualBlueprintSchema,
   EpochVisualThemeSchema,
   projectWorldToNdc,
@@ -45,6 +49,31 @@ function makeEntity(
     inertiaPillars: [],
     pendingStimuli: [],
   };
+}
+
+/** Camera position relative to its look-at target for a yaw, pitch and distance. */
+function cameraOffsetFor(
+  yawDegrees: number,
+  pitchDegrees: number,
+  distance: number,
+): readonly [number, number, number] {
+  const yaw = (yawDegrees * Math.PI) / 180;
+  const pitch = (pitchDegrees * Math.PI) / 180;
+  return [
+    distance * Math.cos(pitch) * Math.sin(yaw),
+    -distance * Math.sin(pitch),
+    distance * Math.cos(pitch) * Math.cos(yaw),
+  ];
+}
+
+function expectTripleClose(
+  actual: readonly [number, number, number],
+  expected: readonly [number, number, number],
+  digits = 6,
+): void {
+  expect(actual[0]).toBeCloseTo(expected[0], digits);
+  expect(actual[1]).toBeCloseTo(expected[1], digits);
+  expect(actual[2]).toBeCloseTo(expected[2], digits);
 }
 
 function makeTheme(desaturationFactor = 0.3) {
@@ -231,13 +260,15 @@ describe('RenderFrameBuilder', () => {
     });
 
     expect(frame2.camera.activeVolumeId).toBe('vol_alcove_tight');
-    // Spring smoothly moves FOV (46 -> 34), pitch (-35 -> -22), and position Y (10 -> 4) without instantaneous snap
+    // Spring smoothly moves FOV (46 -> 34), pitch (-35 -> -22), and camera height without instantaneous snap
     expect(frame2.camera.fovDegrees).toBeLessThan(46);
     expect(frame2.camera.fovDegrees).toBeGreaterThan(34);
     expect(frame2.camera.pitchDegrees).toBeGreaterThan(-35);
     expect(frame2.camera.pitchDegrees).toBeLessThan(-22);
-    expect(frame2.camera.position[1]).toBeLessThan(10);
-    expect(frame2.camera.position[1]).toBeGreaterThan(4);
+    const courtyardHeight = cameraOffsetFor(170, -35, Math.hypot(10, 12))[1];
+    const alcoveHeight = cameraOffsetFor(-170, -22, Math.hypot(4, 5))[1];
+    expect(frame2.camera.position[1]).toBeLessThan(courtyardHeight);
+    expect(frame2.camera.position[1]).toBeGreaterThan(alcoveHeight);
 
     // Oversized dtSeconds spike (5.0s) is clamped to 0.25s without overshooting past target
     const spikeFrame = builder.buildFrame({
@@ -300,6 +331,10 @@ describe('RenderFrameBuilder', () => {
 
     // Base pitch -35, emergency -2.0, zenith burn -1.5 -> -38.5; roll +1.5; fogDensity * 1.35
     expect(normalFrame.camera.pitchDegrees).toBeCloseTo(-38.5);
+    // The modifiers tilt the real pitch: the camera moves and still looks at the target.
+    expectTripleClose(normalFrame.camera.lookAt, [6, 0, 6]);
+    const tilted = cameraOffsetFor(170, -38.5, Math.hypot(10, 12));
+    expectTripleClose(normalFrame.camera.position, [6 + tilted[0], tilted[1], 6 + tilted[2]]);
     expect(normalFrame.camera.rollDegrees).toBeCloseTo(1.5);
     expect(normalFrame.effectiveFogDensity).toBeCloseTo(0.025 * 1.35);
     expect(normalFrame.suppressGodRays).toBe(false);
@@ -329,7 +364,17 @@ describe('RenderFrameBuilder', () => {
       freeCamOffset: [3, 2, -4],
     });
     expect(deAnchoredFrame.camera.cameraMode).toBe('debug_free_cam');
-    expect(deAnchoredFrame.camera.position).toEqual([6 + 3, 10 + 2, 6 + 12 - 4]);
+    expectTripleClose(deAnchoredFrame.camera.lookAt, [6 + 3, 2, 6 - 4]);
+    const deAnchoredOffset = cameraOffsetFor(
+      deAnchoredFrame.camera.yawDegrees,
+      deAnchoredFrame.camera.pitchDegrees,
+      Math.hypot(10, 12),
+    );
+    expectTripleClose(deAnchoredFrame.camera.position, [
+      6 + 3 + deAnchoredOffset[0],
+      2 + deAnchoredOffset[1],
+      6 - 4 + deAnchoredOffset[2],
+    ]);
     expect(deAnchoredFrame.effectiveDesaturation).toBeCloseTo(0.7);
     expect(deAnchoredFrame.domMirror.cameraMode).toBe('debug_free_cam');
     expect(deAnchoredFrame.domMirror.debugPaused).toBe(true);
@@ -358,14 +403,18 @@ describe('RenderFrameBuilder', () => {
       accentColorHex: '#7a684b',
     });
 
-    // Camera at [0, 3, 4] looking at [0, 0, 0] (in vol_tie_smaller).
-    // char_in_front at [0, 0, 0] is in front; char_behind at [0, 8, 12] is behind; char_offscreen at [50, 0, 0] is off-screen right.
+    // Camera on vol_tie_smaller's yaw -170 and pitch -20 line, looking at [0, 0, 0].
+    // char_in_front at [0, 0, 0] is in front; char_behind sits twice as far out on the same line, behind the camera;
+    // char_offscreen sits 50 m along the camera's screen-right direction, off-screen right.
+    const behind = cameraOffsetFor(-170, -20, 2 * Math.hypot(4, 6));
+    const yawRadians = (-170 * Math.PI) / 180;
+    const offscreen = [50 * Math.cos(yawRadians), 0, -50 * Math.sin(yawRadians)] as const;
     const world = createInitialWorldState({
       epochId: 'epoch_1',
       entities: {
         char_in_front: makeEntity('char_in_front', [0, 0, 0]),
-        char_behind: makeEntity('char_behind', [0, 8, 12]),
-        char_offscreen: makeEntity('char_offscreen', [50, 0, 0]),
+        char_behind: makeEntity('char_behind', behind),
+        char_offscreen: makeEntity('char_offscreen', offscreen),
       },
       props: {
         door_01: {
@@ -523,5 +572,238 @@ describe('RenderFrameBuilder', () => {
     expect(frame.camera.cameraMode).toBe('debug_free_cam');
     expect(frame.inspectorCards).toEqual([]);
     expect(frame.effectiveDesaturation).toBeCloseTo(0.7);
+  });
+});
+
+interface CameraVolumeSpec {
+  readonly id: string;
+  readonly yawDegrees: number;
+  readonly pitchDegrees: number;
+  readonly offset: readonly [number, number, number];
+  readonly boundsMin?: readonly [number, number, number];
+  readonly boundsMax?: readonly [number, number, number];
+}
+
+const CAMERA_SPACE = 'camera_space';
+const EMPTY_WORLD = createInitialWorldState({ epochId: 'epoch_1', entities: {} });
+
+function cameraStage(volumes: readonly CameraVolumeSpec[]) {
+  return makeStageBlueprint(CAMERA_SPACE, {
+    cameraVolumes: volumes.map((volume) => ({
+      spaceId: CAMERA_SPACE,
+      boundsMin: [-10, 0, -10],
+      boundsMax: [10, 6, 10],
+      ...volume,
+    })),
+  });
+}
+
+function cameraFrame(
+  builder: RenderFrameBuilder,
+  stage: BuildRenderFrameInput['stage'],
+  focus: readonly [number, number, number],
+  extra: Partial<BuildRenderFrameInput> = {},
+): CameraRenderState {
+  return builder.buildFrame({
+    worldState: EMPTY_WORLD,
+    theme: makeTheme(),
+    stage,
+    focusPositionOverride: focus,
+    dtSeconds: 1 / 60,
+    ...extra,
+  }).camera;
+}
+
+function relative(camera: CameraRenderState): readonly [number, number, number] {
+  return [
+    camera.position[0] - camera.lookAt[0],
+    camera.position[1] - camera.lookAt[1],
+    camera.position[2] - camera.lookAt[2],
+  ];
+}
+
+function cameraDistance(camera: CameraRenderState): number {
+  const [x, y, z] = relative(camera);
+  return Math.hypot(x, y, z);
+}
+
+describe('camera placed by yaw, pitch and distance', () => {
+  const FLAT = { id: 'vol_flat', yawDegrees: 0, pitchDegrees: -30, offset: [0, 0, 10] } as const;
+
+  it('places the camera at yaw 0, pitch -30 and the offset length, looking at the target', () => {
+    const camera = cameraFrame(new RenderFrameBuilder(), cameraStage([FLAT]), [1, 0, 2]);
+    expectTripleClose(camera.lookAt, [1, 0, 2]);
+    expectTripleClose(relative(camera), [0, 5, 10 * Math.cos(Math.PI / 6)]);
+    expect(camera.controlYawDegrees).toBe(0);
+  });
+
+  it('turns the camera a quarter turn about the target at yaw 90', () => {
+    const camera = cameraFrame(
+      new RenderFrameBuilder(),
+      cameraStage([{ ...FLAT, yawDegrees: 90 }]),
+      [0, 0, 0],
+    );
+    expectTripleClose(relative(camera), [10 * Math.cos(Math.PI / 6), 5, 0]);
+  });
+
+  it('reads only the offset length, not its direction', () => {
+    const a = cameraFrame(new RenderFrameBuilder(), cameraStage([FLAT]), [0, 0, 0]);
+    const b = cameraFrame(
+      new RenderFrameBuilder(),
+      cameraStage([{ ...FLAT, offset: [6, 8, 0] }]),
+      [0, 0, 0],
+    );
+    expectTripleClose(a.position, b.position);
+  });
+
+  it('settles at the zoom-out factor times the distance with the same yaw and pitch', () => {
+    const builder = new RenderFrameBuilder();
+    const stage = cameraStage([FLAT]);
+    const normal = cameraFrame(builder, stage, [0, 0, 0]);
+    let zoomed = normal;
+    for (let i = 0; i < 300; i += 1) {
+      zoomed = cameraFrame(builder, stage, [0, 0, 0], { zoomedOut: true });
+    }
+    expect(cameraDistance(zoomed)).toBeCloseTo(10 * CAMERA_ZOOM_OUT_FACTOR, 6);
+    const scaled = relative(normal).map((v) => v * CAMERA_ZOOM_OUT_FACTOR);
+    expectTripleClose(relative(zoomed), [scaled[0] ?? 0, scaled[1] ?? 0, scaled[2] ?? 0]);
+  });
+
+  it('cuts the zoom on the next frame under reduced motion', () => {
+    const builder = new RenderFrameBuilder();
+    const stage = cameraStage([FLAT]);
+    cameraFrame(builder, stage, [0, 0, 0], { reduceMotionAndFlashing: true });
+    const zoomed = cameraFrame(builder, stage, [0, 0, 0], {
+      reduceMotionAndFlashing: true,
+      zoomedOut: true,
+    });
+    expect(cameraDistance(zoomed)).toBeCloseTo(10 * CAMERA_ZOOM_OUT_FACTOR, 9);
+  });
+
+  it('eases the zoom without reduced motion', () => {
+    const builder = new RenderFrameBuilder();
+    const stage = cameraStage([FLAT]);
+    cameraFrame(builder, stage, [0, 0, 0]);
+    const next = cameraDistance(cameraFrame(builder, stage, [0, 0, 0], { zoomedOut: true }));
+    expect(next).toBeGreaterThan(10);
+    expect(next).toBeLessThan(10 * CAMERA_ZOOM_OUT_FACTOR);
+  });
+
+  const SPLIT = (yawB: number) =>
+    cameraStage([
+      { ...FLAT, id: 'vol_west', boundsMin: [-10, 0, -10], boundsMax: [0, 6, 10] },
+      {
+        ...FLAT,
+        id: 'vol_east',
+        yawDegrees: yawB,
+        boundsMin: [0.5, 0, -10],
+        boundsMax: [10, 6, 10],
+      },
+    ]);
+
+  it('cuts a volume yaw change under reduced motion', () => {
+    const builder = new RenderFrameBuilder();
+    const stage = SPLIT(90);
+    cameraFrame(builder, stage, [-5, 0, 0], { reduceMotionAndFlashing: true });
+    const east = cameraFrame(builder, stage, [5, 0, 0], { reduceMotionAndFlashing: true });
+    expect(east.activeVolumeId).toBe('vol_east');
+    expect(east.yawDegrees).toBe(90);
+    expectTripleClose(relative(east), cameraOffsetFor(90, -30, 10));
+  });
+
+  it('reports the target volume yaw as the control yaw while the camera blends', () => {
+    const builder = new RenderFrameBuilder();
+    const stage = SPLIT(45);
+    cameraFrame(builder, stage, [-5, 0, 0]);
+    let previousYaw = 0;
+    for (let i = 0; i < 10; i += 1) {
+      const camera = cameraFrame(builder, stage, [5, 0, 0]);
+      expect(camera.controlYawDegrees).toBe(45);
+      expect(camera.yawDegrees).toBeGreaterThan(previousYaw);
+      expect(camera.yawDegrees).toBeLessThan(45);
+      previousYaw = camera.yawDegrees;
+    }
+    const back = cameraFrame(
+      new RenderFrameBuilder(),
+      cameraStage([{ ...FLAT, yawDegrees: -180 }]),
+      [0, 0, 0],
+    );
+    expect(back.controlYawDegrees).toBe(180);
+  });
+
+  it('keeps a zero-length or non-finite offset finite at the minimum distance', () => {
+    const zero = cameraStage([{ ...FLAT, offset: [0, 0, 0] }]);
+    const valid = cameraStage([FLAT]);
+    const nonFinite = {
+      ...valid,
+      cameraVolumes: valid.cameraVolumes.map((volume) => ({
+        ...volume,
+        offset: [Number.POSITIVE_INFINITY, Number.NaN, 0] as const,
+      })),
+    };
+    for (const stage of [zero, nonFinite]) {
+      const builder = new RenderFrameBuilder();
+      for (let i = 0; i < 2; i += 1) {
+        const camera = cameraFrame(builder, stage, [0, 0, 0]);
+        expect(camera.position.every(Number.isFinite)).toBe(true);
+        expect(cameraDistance(camera)).toBeCloseTo(CAMERA_MIN_DISTANCE_METERS, 9);
+      }
+    }
+  });
+  it('tilts the real pitch for Emergency alone and for the zenith burn alone', () => {
+    const stage = cameraStage([FLAT]);
+    const { state: emergencyWorld } = applyWorldEffects(EMPTY_WORLD, [
+      { type: 'trigger_emergency', emergencyId: 'emergency_plague' },
+    ]);
+    const { state: burnWorld } = applyWorldEffects(EMPTY_WORLD, [
+      { type: 'spend_orbital_delta', mode: 'burn', cost: 15 },
+    ]);
+    for (const [worldState, pitch] of [
+      [emergencyWorld, -32],
+      [burnWorld, -31.5],
+    ] as const) {
+      const camera = cameraFrame(new RenderFrameBuilder(), stage, [1, 0, 1], { worldState });
+      expect(camera.pitchDegrees).toBeCloseTo(pitch, 9);
+      expectTripleClose(camera.lookAt, [1, 0, 1]);
+      expectTripleClose(relative(camera), cameraOffsetFor(0, pitch, 10));
+    }
+  });
+
+  it('clamps a steep pitch with modifiers so the camera stays above and in front', () => {
+    const valid = cameraStage([FLAT]);
+    const steep = {
+      ...valid,
+      cameraVolumes: valid.cameraVolumes.map((volume) => ({ ...volume, pitchDegrees: -88 })),
+    };
+    const { state: worldState } = applyWorldEffects(EMPTY_WORLD, [
+      { type: 'trigger_emergency', emergencyId: 'emergency_plague' },
+      { type: 'spend_orbital_delta', mode: 'burn', cost: 15 },
+    ]);
+    const camera = cameraFrame(new RenderFrameBuilder(), steep, [0, 0, 0], { worldState });
+    expect(camera.pitchDegrees).toBe(-89);
+    expectTripleClose(relative(camera), cameraOffsetFor(0, -89, 10));
+    expect(relative(camera)[2]).toBeGreaterThan(0);
+  });
+
+  it('falls back to a finite pitch and yaw for a non-finite volume angle', () => {
+    const valid = cameraStage([FLAT]);
+    const broken = {
+      ...valid,
+      cameraVolumes: valid.cameraVolumes.map((volume) => ({
+        ...volume,
+        pitchDegrees: Number.NaN,
+        yawDegrees: Number.POSITIVE_INFINITY,
+      })),
+    };
+    const builder = new RenderFrameBuilder();
+    for (let i = 0; i < 3; i += 1) {
+      const camera = cameraFrame(builder, broken, [0, 0, 0]);
+      expect(camera.pitchDegrees).toBe(0);
+      expect(camera.yawDegrees).toBe(0);
+      expect(camera.controlYawDegrees).toBe(0);
+      expectTripleClose(relative(camera), [0, 0, 10]);
+    }
+    const recovered = cameraFrame(builder, valid, [0, 0, 0], { reduceMotionAndFlashing: true });
+    expectTripleClose(relative(recovered), cameraOffsetFor(0, -30, 10));
   });
 });
