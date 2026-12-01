@@ -71,7 +71,7 @@ At every checkpoint:
 
 ## 2. Direct motion
 
-- [ ] 2.1 Walking, facing, sliding and blocking. **Commit:** `feat(domain): walk direct bodies on the floor and around obstacles`
+- [x] 2.1 Walking, facing, sliding and blocking. **Commit:** `feat(domain): walk direct bodies on the floor and around obstacles`
   - **Files:**
     - Add `src/domain/simulation/DirectLocomotion.ts` (design D3, D4):
       - the constants and geometry types (rectangle and circle blockers, with an optional `hingeYawByState`);

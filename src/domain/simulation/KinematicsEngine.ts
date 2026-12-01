@@ -16,6 +16,12 @@ import {
   recordCognitivePhaseTransition,
   withCognitivePhase,
 } from './cognitivePhaseTransitions.js';
+import {
+  type DirectGeometry,
+  type DirectStepEvent,
+  stepDirectLocomotion,
+  stepYawTowards,
+} from './DirectLocomotion.js';
 import type { CognitivePhase, EntitySimulationState, WorldState } from './WorldState.js';
 import {
   type EmbodiedHashBody,
@@ -29,6 +35,7 @@ const SEPARATION_RADIUS_METERS = 0.75;
 const SEPARATION_SNAP_RADIUS_METERS = 0.05;
 const SEPARATION_METERS_PER_SECOND = 0.15;
 const SEPARATION_REMAINING_FRACTION = 0.25;
+const EMPTY_DIRECT_GEOMETRY: DirectGeometry = new Map();
 
 export interface WaypointArrivalEvent {
   readonly entityId: string;
@@ -51,6 +58,7 @@ export interface LocomotionTransitionEvent {
 
 export interface StepKinematicsOptions {
   readonly interruptedEntityIds?: ReadonlySet<string>;
+  readonly directGeometry?: DirectGeometry;
 }
 
 export interface KinematicsStepResult {
@@ -58,6 +66,7 @@ export interface KinematicsStepResult {
   readonly arrivals: ReadonlyArray<WaypointArrivalEvent>;
   readonly cognitiveTransitions: ReadonlyArray<CognitivePhaseTransitionEvent>;
   readonly locomotionTransitions: ReadonlyArray<LocomotionTransitionEvent>;
+  readonly directSteps?: ReadonlyArray<DirectStepEvent>;
 }
 
 interface PhaseStepOutcome {
@@ -125,26 +134,6 @@ const NO_SEPARATION: SeparationSample = {
   hasNeighbor: false,
   weight: 0,
 };
-
-function normalizeAngleRadians(angle: number): number {
-  let a = angle;
-  while (a <= -Math.PI) {
-    a += 2 * Math.PI;
-  }
-  while (a > Math.PI) {
-    a -= 2 * Math.PI;
-  }
-  return a;
-}
-
-function stepYawTowards(currentYaw: number, targetYaw: number, maxDeltaYaw: number): number {
-  const diff = Math.atan2(Math.sin(targetYaw - currentYaw), Math.cos(targetYaw - currentYaw));
-  if (Math.abs(diff) <= maxDeltaYaw) {
-    return normalizeAngleRadians(targetYaw);
-  }
-  const stepped = currentYaw + Math.sign(diff) * maxDeltaYaw;
-  return normalizeAngleRadians(stepped);
-}
 
 function advanceTimedCognitivePhases(
   entity: EntitySimulationState,
@@ -699,14 +688,26 @@ export function stepKinematics(
     );
   }
 
+  const waypointState: WorldState = {
+    ...state,
+    entities: nextEntities,
+  };
+  const directResult = stepDirectLocomotion(
+    waypointState,
+    dtSeconds,
+    options?.directGeometry ?? EMPTY_DIRECT_GEOMETRY,
+    spaceKinds,
+  );
+
   return {
     state: {
       ...state,
       elapsedSimulationSeconds: state.elapsedSimulationSeconds + dtSeconds,
-      entities: nextEntities,
+      entities: directResult.entities,
     },
     arrivals,
     cognitiveTransitions,
     locomotionTransitions,
+    ...(directResult.directSteps.length > 0 ? { directSteps: directResult.directSteps } : {}),
   };
 }

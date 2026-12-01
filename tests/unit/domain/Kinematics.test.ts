@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SpaceKind } from '../../../src/domain/registries/EpochBlueprints.js';
+import type { DirectGeometry } from '../../../src/domain/simulation/DirectLocomotion.js';
 import { stepKinematics } from '../../../src/domain/simulation/KinematicsEngine.js';
 import {
   insertEmbodiedBodies,
@@ -238,6 +239,62 @@ describe('stepKinematics and applyWorldEffects', () => {
     expect(multiStep.arrivals.map((a) => a.waypointId)).toEqual(['wp_zero', 'wp_mid', 'wp_end']);
     expect(multiStep.state.entities['npc_alpha']?.position).toEqual([2, 0, 0]);
     expect(multiStep.state.entities['npc_alpha']?.spaceId).toBe('space_beta');
+  });
+
+  it('runs the direct pass after waypoint kinematics and reports only actual direct movement', () => {
+    const directGeometry: DirectGeometry = new Map([
+      [
+        'space_alpha',
+        {
+          floor: { minX: -5, maxX: 5, minZ: -5, maxZ: 5 },
+          blockers: [],
+        },
+      ],
+    ]);
+    const state = makeWorldState({
+      entities: {
+        direct_body: makeWorldEntity('direct_body', {
+          locomotionMode: 'direct',
+          directSteer: [1, 0],
+        }),
+        waypoint_body: makeWorldEntity('waypoint_body', {
+          position: [0, 0, 2],
+          cognitivePhase: 'moving',
+          activePath: [{ waypointId: 'wp_end', spaceId: 'space_alpha', position: [1.4, 0, 2] }],
+        }),
+      },
+    });
+
+    const step = stepKinematics(state, 1 / 60, undefined, { directGeometry });
+    expect(step.state.entities['direct_body']?.position[0]).toBeCloseTo(1.4 / 60, 10);
+    expect(step.state.entities['waypoint_body']?.position[0]).toBeCloseTo(1.4 / 60, 10);
+    expect(step.directSteps).toEqual([
+      {
+        entityId: 'direct_body',
+        spaceId: 'space_alpha',
+        distanceMeters: expect.closeTo(1.4 / 60, 10),
+      },
+    ]);
+  });
+
+  it('preserves waypoint reversal direction for positive and negative pi yaw representations', () => {
+    const stepFromYaw = (yawRadians: number): number => {
+      const state = makeWorldState({
+        entities: {
+          waypoint_body: makeWorldEntity('waypoint_body', {
+            yawRadians,
+            cognitivePhase: 'moving',
+            activePath: [
+              { waypointId: 'wp_forward', spaceId: 'space_alpha', position: [0, 0, 10] },
+            ],
+          }),
+        },
+      });
+      return stepKinematics(state, 1 / 60).state.entities['waypoint_body']?.yawRadians ?? 0;
+    };
+
+    expect(stepFromYaw(Math.PI)).toBeCloseTo(Math.PI - 0.1, 10);
+    expect(stepFromYaw(-Math.PI)).toBeCloseTo(-Math.PI + 0.1, 10);
   });
 
   it('enforces human-paced cognitive phases and anti-thundering-herd stimulus backoff under DEFAULT_GAMEPLAY_PACING_CONFIG, and fast-forwards under FAST_EVAL_PACING_CONFIG', () => {

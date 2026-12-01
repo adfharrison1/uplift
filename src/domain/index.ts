@@ -162,6 +162,25 @@ export {
   type WorldEffectReducerResult,
 } from './simulation/WorldEffectReducer.js';
 export {
+  DIRECT_BODY_RADIUS_METERS,
+  type DirectBlocker,
+  type DirectCircleBlocker,
+  type DirectFloorBounds,
+  type DirectGeometry,
+  type DirectGroundPoint,
+  type DirectLocomotionResult,
+  DIRECT_MAX_SUBSTEP_SECONDS,
+  type DirectRectangleBlocker,
+  type DirectSpaceGeometry,
+  type DirectStepEvent,
+  normalizeAngleRadians,
+  PORTAL_CROSSING_MIN_COS,
+  PORTAL_CROSSING_RADIUS_METERS,
+  PORTAL_LANDING_FALLBACK_METERS,
+  stepDirectLocomotion,
+  stepYawTowards,
+} from './simulation/DirectLocomotion.js';
+export {
   type CognitivePhaseTransitionEvent,
   type KinematicsStepResult,
   type LocomotionOutcome,

@@ -76,7 +76,7 @@ After the existing per-entity pass, the step splits `dt` into sub-steps of at mo
 
 Each moving body is reported once per step as `directSteps: { entityId, spaceId, distanceMeters }`, for footsteps and noticing later (A3-04). Its cognitive phase is not `moving`. That is recorded here, so future readers of "who is walking" use `directSteps`.
 
-A direct body takes no separation slide, but waypoint NPCs still treat it as a neighbour, because the spatial hash includes every embodied body (A3-14). Discs use the positions at the start of each sub-step. A waypoint NPC that moved earlier in the same step can come up to one sub-step closer than `0.44` m, which the escape rule absorbs (A1-11).
+A direct body takes no separation slide, but waypoint NPCs still treat it as a neighbour, because the spatial hash includes every embodied body (A3-14). Every direct body proposes against disc positions at the start of the sub-step. The conflict pass measures the complete swept relative-motion segment between every pair of direct proposals. If that sweep would come closer than `0.44` m, or deepen an overlap they started with, both keep their starting position for that sub-step while retaining any facing change; the symmetric rollback avoids both mid-step pass-through and entity-id priority. A waypoint NPC that moved earlier in the step can come up to one sub-step closer than `0.44` m, which the escape rule absorbs (A1-11).
 
 ### D4. Legality uses signed clearance, with sliding and an escape rule
 
@@ -87,9 +87,9 @@ Each limit gives a signed clearance, which is negative when broken:
 - **Rectangle** (oriented, prop-local with slop): `signedDistance(point, rect) − 0.22`. Outside the rectangle this is the exact point-to-rectangle distance. Inside it is the negative of the depth to the nearest face (A1-03, A3-08).
 - **Circle:** `distance − (radius + 0.22)`.
 
-A candidate position is legal when, for every limit, either the clearance after the move is `≥ 0`, or the clearance before was `< 0` and the clearance after is `≥` the clearance before minus `1e-9`. A body may never break a new limit, or go deeper into one it already breaks.
+A candidate from a legal start is legal only when the complete swept segment keeps every clearance at least `−1e-9`; endpoint-only checks cannot tunnel through a thin blocker at a high authored speed. A body starting inside a limit may keep or improve its clearance within `1e-9` only while moving outward or tangent to that limit at the start. It may never break a new limit or initially move deeper into one it already breaks.
 
-Each sub-step applies the X part, then the Z part, keeping each part if it is legal. If both are dropped, it finds the limit with the lowest clearance at the attempted full position. It then projects the full move onto that limit's tangent (perpendicular to its outward normal at the nearest point) and keeps that if legal (A1-01). A space with no geometry has no floor, so no candidate is legal and the body stands.
+Each sub-step applies the X part, then the Z part. When a whole component would cross a limit, a fixed-iteration binary time-of-impact search keeps its longest legal prefix and drops the violating remainder, so a schema-valid high speed still reaches the blocker instead of freezing one stride away. If neither component advances, it finds the limit with the lowest clearance at the attempted full position, projects the full move onto the tangent at the body's current/contact normal, and keeps the longest legal prefix of that tangent (A1-01). A space with no geometry has no floor, so no candidate is legal and the body stands.
 
 ### D5. The application builds the geometry from the stages and the shape library
 

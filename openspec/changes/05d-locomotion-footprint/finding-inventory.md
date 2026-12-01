@@ -95,6 +95,21 @@ Task 1.2 reviewers: L2A correctness, edges and performance (`sonnet`); L2B archi
 | L2B-04 | minor | Entities without a blueprint keep their saved mode, unstated. | accepted | The application AGENTS and code comment say so. |
 | L2B-05 | nit | The rejection table chose the entity id by label. | accepted | The entity id is a table column. |
 
+Task 2.1 reviewers: T2.1-COR correctness, edges and performance (`gpt-5.6-sol`); L21B architecture, spec, types, coverage and document integrity (`gpt-5.6-sol`). Both reviewers independently inspected the implementation and returned to verify their findings after correction.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T2.1-COR-01 | major | A curved blocker used the attempted endpoint's radial normal, so an oblique circle/disc move stuck instead of sliding. | fixed | Tangent projection uses the current/contact normal; circle and body-disc regressions prove progress and confinement. |
+| T2.1-COR-02, L21B-05 | major/minor | Independent direct proposals could finish inside `0.44` m; a sequential correction would contradict D3 and give sorted ids priority. | fixed | All bodies propose against the sub-step snapshot; swept relative-motion conflicts symmetrically restore both positions while retaining yaw. D3 and the guides record that rule. |
+| T2.1-COR-03, L21B-06 | major/minor | Endpoint-only time sub-steps could tunnel at a schema-valid high speed, while dropping the whole component could freeze short of contact. | fixed | Complete swept clearances reject crossings, and a fixed-iteration time-of-impact search keeps the longest legal X, Z or tangent prefix. The `100 m/s` test reaches contact without tunnelling. |
+| T2.1-COR-04, T2.1-COR-05, L21B-03 | minor | Footprint/hinge tests could pass without progress, every portal state, leaf orientation or the sign of hinge yaw. | fixed | Contact assertions have lower bounds; the offset asymmetric leaf distinguishes `closed`, `barred`, `ajar`, `open` and positive hinge rotation. |
+| T2.1-COR-06 | major | Two fast direct bodies could cross at mid-step and finish safely apart because only final separation was checked. | fixed | Pair conflicts use the relative-motion segment's minimum separation; the perpendicular `120 m/s` regression restores both starts and emits no `directSteps`. |
+| T2.1-DOC-01 | minor | D3/D4 and shipped guides described the superseded endpoint and collision-order algorithms. | fixed | Design and domain guides now record swept confinement, contact clipping/normals and symmetric proposal rollback. |
+| L21B-01 | major | Moving the yaw helper changed waypoint exact-reversal behavior. | fixed | The public helper retains the old signed tie; direct walking uses a separate increasing-yaw tie. Waypoint `+π` and `−π` regressions pin compatibility. |
+| L21B-02 | minor | Motion and positive time at or below internal collision epsilons were silently discarded. | fixed | Time uses exact positive remainder and movement uses exact zero; a small positive steer/time test observes state and `directSteps`. |
+| L21B-04 | minor | Test README and AGENTS omitted the new suite and its ownership. | fixed | Both test guides list `DirectLocomotion.test.ts`, its responsibilities and the progress-plus-confinement assertion rule. |
+| L21B-07 | minor | Symmetric rollback promised to retain facing and omit movement events, but tests asserted only position. | fixed | The head-on test pins both yaws under reversed insertion order and omitted `directSteps`. |
+
 ## Owner decisions
 
 | ID | Decision | Recorded in |
