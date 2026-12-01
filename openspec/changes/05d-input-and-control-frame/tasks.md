@@ -73,7 +73,7 @@ At every checkpoint:
 
 ## 3. Input state
 
-- [ ] 3.1 Input state, frame and wiring. **Commit:** `feat(interfaces): read keys by code into an input frame`
+- [x] 3.1 Input state, frame and wiring. **Commit:** `feat(interfaces): read keys by code into an input frame`
   - **Files:**
     - Add `src/interfaces/composition/inputState.ts` (design D2): `DEFAULT_ACTION_TABLE`, `createInputState` with `keyDown`, `keyUp`, `releaseAll` and `fold`, and `bindInputEvents` with an unbind function.
   - **Tests (`tests/unit/interfaces/InputState.test.ts`), for every player-input key scenario:**

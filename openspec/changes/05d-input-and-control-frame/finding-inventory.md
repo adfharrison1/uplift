@@ -78,6 +78,16 @@ Task 2.2 reviewers: T2C correctness, edges and performance (`sonnet`); T2D archi
 | T2D-01 | nit | AGENTS described the override as "the seam a later camera directive wraps", which is planned design. | accepted | Clause removed; design D4 keeps the rationale. |
 | T2D-02 | nit | README names `getCameraFocusOverride` but AGENTS does not. | accepted | AGENTS now names it. The read-only getter is kept so tests can observe the override. |
 
+Task 3.1 reviewers: T3A correctness, edges and performance (`sonnet`); T3B architecture, spec, types, coverage and document integrity (`sonnet`).
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T3A-01, T3B-01 | minor | `Object.freeze` does not stop a `Set` changing, so "frozen sets" held only at the type level. | accepted | `fold()` builds each set as a `FrozenActionSet` that throws on `add`, `delete` and `clear`. The frozen-frames test asserts each throws. |
+| T3A-02 | minor | Test events were plain objects. A refactor to own-property reads would pass the tests and break on real `KeyboardEvent` accessors. | accepted | Test "reads keyboard fields from prototype accessors, as a real KeyboardEvent has". |
+| T3A-03 | nit | `focusin` and `keydown` see a shadow host, not an editable inside a shadow root. | rejected | The page has no shadow DOM. Revisit if a web-component HUD lands. |
+| T3B-02 | nit | AGENTS said "Bind listeners only through `bindInputEvents`" while `playInput.ts` still reads key events. | accepted | AGENTS now says the rule applies when the page binds it, and that the page does not bind it yet. |
+| T3B-03 | nit | The exported `domTargets` in the test is unused at runtime. | rejected | It is the compile-time proof that a real `Window` and `Document` satisfy the targets; a non-exported function would fail `noUnusedLocals`. |
+
 ## Owner decisions during planning
 
 | ID | Decision | Recorded in |
