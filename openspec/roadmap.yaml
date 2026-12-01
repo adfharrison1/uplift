@@ -399,11 +399,33 @@ entries:
     scope: Camera-relative WASD for a direct-mode body, mesh-footprint prop blocking
       with the 0.03 m slop and 0.22 m body disc, and portal hops; the original
       05d tasks keep their meaning and NPCs stay on waypoint paths.
-  - id: 05d-arrival-hold-readability
-    title: "05d (amended) part 3: arrival hold and readability test"
+  - id: 05d-reference-driven-agent-playtesting
+    title: "05d (amended) part 3: reference-driven agent design and playtesting"
     milestone: M2
     depends_on:
       - 05d-locomotion-footprint
+    specs_modified:
+      - (new) reference-driven-agent-playtesting
+      - play-shell
+      - review-process
+      - clean-architecture-and-quality-gate
+    status: planned
+    note: Revalidate the time-bounded proposal context in
+      notes/explorations/2026-11-30-reference-driven-agent-playtesting/README.md
+      before creating the change.
+    scope: Repository-local skills study owner-supplied game references, play and
+      inspect the shipped browser build through real controls, and make small
+      reference-driven prototypes only when requested. A versioned, bounded,
+      development-only observation contract, machine-installed Playwright and local
+      media tooling documented in the project README, a proving-pack pilot, and a
+      future-change impact rule with compatibility checks keep the workflow useful
+      as locations, interactions, residents and assets scale, without adding cloud
+      dependencies or a second runtime authority.
+  - id: 05d-arrival-hold-readability
+    title: "05d (amended) part 4: arrival hold and readability test"
+    milestone: M2
+    depends_on:
+      - 05d-reference-driven-agent-playtesting
     specs_modified:
       - play-shell
     status: planned

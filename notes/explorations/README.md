@@ -8,4 +8,4 @@ Snapshots may include alternatives and recommendations that were never approved.
 
 ## Snapshots
 
-- [30 November 2026 — Reference-driven agent playtesting](2026-11-30-reference-driven-agent-playtesting/README.md) — owner decisions and implementation exploration awaiting revalidation and canonical roadmap/proposal capture.
+- [30 November 2026 — Reference-driven agent playtesting](2026-11-30-reference-driven-agent-playtesting/README.md) — roadmap placement captured; implementation exploration awaits revalidation and an OpenSpec proposal.
