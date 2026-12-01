@@ -27,6 +27,8 @@ export interface StageLabPanel {
   saveVisual(characterId: string): void;
   requestSelectedPortal(portalState: PortalState): string | null;
   selection(): string | null;
+  /** Drops the pick and its mirror highlight, e.g. when lab mode ends. */
+  clearSelection(): void;
   attach(panel: HTMLElement): void;
 }
 
@@ -109,6 +111,24 @@ export function createStageLab(options: StageLabOptions): StageLabPanel {
     },
     selection(): string | null {
       return selectedSemanticId;
+    },
+    clearSelection(): void {
+      selectedSemanticId = null;
+      const stage = options.getStage();
+      if (stage === null) {
+        return;
+      }
+      options.mirror.syncMirrorState(
+        {
+          activeSpaceId: stage.spaceId,
+          hoveredSemanticId: null,
+          selectedSemanticId: null,
+          cameraMode: 'tracking_volume',
+          debugPaused: options.isPaused(),
+        },
+        stage,
+        options.getVisuals(),
+      );
     },
     requestSelectedPortal(portalState: PortalState): string | null {
       const propId = selectedPortalId();

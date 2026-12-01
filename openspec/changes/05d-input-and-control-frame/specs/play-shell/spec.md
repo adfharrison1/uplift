@@ -27,7 +27,12 @@ The shell SHALL route play input through authored waypoint and portal requests, 
 #### Scenario: Pause and free-cam controls
 
 - **WHEN** pause or free-cam input is handled
-- **THEN** A press of `P` SHALL toggle player pause on the domain freeze bit without entering lab mode. A press of backtick SHALL toggle lab mode, which SHALL also hold the freeze bit while active and SHALL gate the free-cam keys. While lab mode is active and an arrow key is held, free-cam SHALL move `freeCamOffset` at a fixed speed, in the camera's ground-plane directions, in proportion to the frame's elapsed time capped at `0.25` s, and SHALL NOT write an entity position.
+- **THEN** A press of `P` SHALL toggle player pause on the domain freeze bit without entering lab mode. A press of backtick SHALL toggle lab mode, which SHALL also hold the freeze bit while active and SHALL gate the free-cam keys. While lab mode is active and an arrow key is held, free-cam SHALL move `freeCamOffset` at a fixed speed, in the camera's ground-plane directions, in proportion to the frame's elapsed time capped at `0.25` s, and SHALL NOT write an entity position. The play status SHALL read `lab` while lab mode is active, and `paused` while only the freeze bit is held. Leaving lab mode SHALL clear the lab pick and its highlight.
+
+#### Scenario: Leaving lab mode is visible
+
+- **WHEN** lab mode is active with a picked surface, and backtick is pressed
+- **THEN** lab mode SHALL end, the play status SHALL read `paused`, the pick and its highlight SHALL be cleared, and a press of `P` SHALL then unpause with the status `ready`
 
 #### Scenario: A barred door does not change space
 

@@ -139,7 +139,7 @@ Reading only the offset's length makes yaw, pitch and distance three independent
 
 `playInput.ts` replaces `keyDown` with `applyInputFrame(frame, context)`. The context is `{ control: { stageId, yawDegrees } | null, currentStageId, canDraw, dtSeconds }`. The function does the following:
 
-- `pressed.has('pause')` toggles pause, and `pressed.has('lab')` toggles lab mode, with the same status text as today. By owner decision the pause key is `KeyP`; `F3` no longer pauses. When the pause menu lands, `P` opens it at any time, even with other menus open, and `Escape` opens it only on an empty menu stack.
+- `pressed.has('pause')` toggles pause, and `pressed.has('lab')` toggles lab mode. By owner decision during task 4.1, the play status reads `lab` while lab mode is on, `paused` while only the freeze bit is held, including after leaving lab mode until `P` is pressed, and `ready` otherwise. Leaving lab mode also clears the lab's pick and its highlight through `onLabModeChange`, so the picture shows that lab mode has ended. By owner decision the pause key is `KeyP`; `F3` no longer pauses. When the pause menu lands, `P` opens it at any time, even with other menus open, and `Escape` opens it only on an empty menu stack.
 - While lab mode is on, the held `free_cam_*` actions move `freeCamOffset` by `FREE_CAM_SPEED_METERS_PER_SECOND = 3` × `min(dtSeconds, 0.25)`. The movement follows `controlBasis` of the current control yaw, or of yaw `0` when there is none.
 - `pressed.has('zoom')` calls `session.toggleZoomOut()`, whether or not the game is paused.
 - `pressed.has('use')` increments a Space counter.

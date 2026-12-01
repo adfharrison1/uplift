@@ -106,14 +106,16 @@ At every checkpoint:
 
 ## 4. Page wiring
 
-- [ ] 4.1 Play controls from the input frame. **Commit:** `feat(interfaces): drive play controls from the input frame`
+- [x] 4.1 Play controls from the input frame. **Commit:** `feat(interfaces): drive play controls from the input frame`
   - **Files:**
     - `playInput.ts` (design D5):
       - replace `keyDown` with `applyInputFrame`;
       - free-cam at `FREE_CAM_SPEED_METERS_PER_SECOND` along the control basis, with `dt` capped at `0.25`;
       - the zoom toggle and the Space counter;
       - the latch stepped every frame, with output gated on `canDraw`, not paused and not in lab mode;
-      - `formatInputReadout` and `createInputReadoutLine`.
+      - `formatInputReadout` and `createInputReadoutLine`;
+      - the status reads `lab` in lab mode, and `onLabModeChange` reports each toggle (owner decision during the task).
+    - `stageLabPanel.ts`: `clearSelection`, which drops the pick and its mirror highlight.
     - `browserMain.ts`:
       - call `bindInputEvents`;
       - fold at frame start;
@@ -134,6 +136,7 @@ At every checkpoint:
       - it is empty while `canDraw` is false and becomes the latched forward when `canDraw` turns true;
       - a release and re-press during a hold re-latches to the new stage's yaw;
       - it is empty while paused or in lab mode;
+      - the status reads `lab` in lab mode and `paused` after leaving it, leaving lab mode clears the pick, and `P` then unpauses;
       - a first press on a swap frame does not latch the previous stage's yaw;
       - no action ever sets or clears the focus override.
     - **Readout:**

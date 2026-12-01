@@ -3,7 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  controlBasis,
+  type ControlYaw,
   EpochVisualThemeSchema,
+  type PlayAction,
   PlaySession,
   RenderFrameBuilder,
   SimulationCoordinator,
@@ -34,7 +37,19 @@ import {
   formatFrameReadout,
 } from '../../../src/interfaces/composition/frameReadout.js';
 import { createBridgeSaveTransport } from '../../../src/interfaces/composition/bridgeTransport.js';
-import { createPlayInput } from '../../../src/interfaces/composition/playInput.js';
+import {
+  createInputState,
+  type InputFrame,
+  type KeyEventLike,
+} from '../../../src/interfaces/composition/inputState.js';
+import {
+  createInputReadoutLine,
+  createPlayInput,
+  FREE_CAM_SPEED_METERS_PER_SECOND,
+  formatInputReadout,
+  type InputFrameContext,
+  type PlayInputController,
+} from '../../../src/interfaces/composition/playInput.js';
 import {
   createResidentPlayLists,
   createSpaceTopology,
@@ -247,6 +262,334 @@ function yardStage() {
   });
 }
 
+function inputFrame(held: readonly PlayAction[], pressed: readonly PlayAction[] = []): InputFrame {
+  return { held: new Set(held), pressed: new Set(pressed) };
+}
+
+const ROOM_STAGE = 'stage_space_room';
+const YARD_STAGE = 'stage_space_yard';
+
+function context(overrides: Partial<InputFrameContext> = {}): InputFrameContext {
+  return {
+    control: { stageId: ROOM_STAGE, yawDegrees: 0 },
+    currentStageId: ROOM_STAGE,
+    canDraw: true,
+    dtSeconds: 1 / 60,
+    ...overrides,
+  };
+}
+
+function press(input: PlayInputController, ...actions: PlayAction[]): void {
+  input.applyInputFrame(inputFrame([], actions), context());
+}
+
+function keyEvent(code: string, repeat = false): KeyEventLike {
+  return {
+    code,
+    repeat,
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    isComposing: false,
+    target: { tagName: 'CANVAS' },
+  };
+}
+
+function keyboardInput(): {
+  readonly coordinator: SimulationCoordinator;
+  readonly session: PlaySession;
+  readonly input: PlayInputController;
+} {
+  const { coordinator, session } = doorSession();
+  const input = createPlayInput({
+    session,
+    isPaused: () => coordinator.getWorldState().paused,
+    isLabMode: () => session.getLabMode(),
+    waypointIds: () => ['wp_inside'],
+    entityIds: () => ['char_walker'],
+    readPortalState: () => undefined,
+    raycastFloor: () => null,
+    raycastPortal: () => null,
+    raycastPick: () => null,
+    onPick: () => undefined,
+  });
+  return { coordinator, session, input };
+}
+
+function expectGround(
+  actual: readonly [number, number, number],
+  expected: readonly [number, number, number],
+): void {
+  actual.forEach((value, axis) => {
+    expect(value).toBeCloseTo(expected[axis] ?? Number.NaN, 9);
+  });
+}
+
+describe('play controls from the input frame', () => {
+  it('toggles pause once for a held P, and F3 no longer pauses', () => {
+    const { coordinator, input } = keyboardInput();
+    const keys = createInputState();
+    keys.keyDown(keyEvent('F3'));
+    input.applyInputFrame(keys.fold(), context());
+    expect(coordinator.getWorldState().paused).toBe(false);
+
+    keys.keyDown(keyEvent('KeyP'));
+    for (let frame = 0; frame < 4; frame += 1) {
+      keys.keyDown(keyEvent('KeyP', true));
+      input.applyInputFrame(keys.fold(), context());
+    }
+    expect(coordinator.getWorldState().paused).toBe(true);
+    expect(input.statusText()).toBe('paused');
+    keys.keyUp(keyEvent('KeyP'));
+    keys.keyDown(keyEvent('KeyP'));
+    input.applyInputFrame(keys.fold(), context());
+    expect(coordinator.getWorldState().paused).toBe(false);
+    expect(input.statusText()).toBe('ready');
+  });
+
+  it('keeps the lab status when P is pressed in lab mode', () => {
+    const { coordinator, session, input } = keyboardInput();
+    press(input, 'lab');
+    press(input, 'pause');
+    expect(session.getLabMode()).toBe(true);
+    expect(coordinator.getWorldState().paused).toBe(true);
+    expect(input.statusText()).toBe('lab');
+  });
+
+  it('toggles lab mode on backtick, shows lab as status, and reports each change', () => {
+    const { coordinator, session } = doorSession();
+    const changes: boolean[] = [];
+    const input = createPlayInput({
+      session,
+      isPaused: () => coordinator.getWorldState().paused,
+      isLabMode: () => session.getLabMode(),
+      waypointIds: () => ['wp_inside'],
+      entityIds: () => ['char_walker'],
+      readPortalState: () => undefined,
+      raycastFloor: () => null,
+      raycastPortal: () => null,
+      raycastPick: () => null,
+      onPick: () => undefined,
+      onLabModeChange: (enabled) => {
+        changes.push(enabled);
+      },
+    });
+    press(input, 'lab');
+    expect(session.getLabMode()).toBe(true);
+    expect(coordinator.getWorldState().paused).toBe(true);
+    expect(input.statusText()).toBe('lab');
+    expect(session.frame(0).renderFrame?.camera.cameraMode).toBe('debug_free_cam');
+    press(input, 'lab');
+    expect(session.getLabMode()).toBe(false);
+    expect(coordinator.getWorldState().paused).toBe(true);
+    expect(input.statusText()).toBe('paused');
+    press(input, 'pause');
+    expect(coordinator.getWorldState().paused).toBe(false);
+    expect(input.statusText()).toBe('ready');
+    expect(changes).toEqual([true, false]);
+  });
+
+  it('toggles the session zoom on Z, including while paused', () => {
+    const { session, input } = keyboardInput();
+    press(input, 'zoom');
+    expect(session.isZoomedOut()).toBe(true);
+    press(input, 'pause');
+    press(input, 'zoom');
+    expect(session.isZoomedOut()).toBe(false);
+    press(input, 'zoom');
+    expect(session.isZoomedOut()).toBe(true);
+  });
+
+  it('counts each Space press once', () => {
+    const { input } = keyboardInput();
+    const keys = createInputState();
+    for (let press = 0; press < 2; press += 1) {
+      keys.keyDown(keyEvent('Space'));
+      for (let frame = 0; frame < 3; frame += 1) {
+        keys.keyDown(keyEvent('Space', true));
+        input.applyInputFrame(keys.fold(), context());
+      }
+      keys.keyUp(keyEvent('Space'));
+      input.applyInputFrame(keys.fold(), context());
+    }
+    expect(input.inputReadout()).toContain('use 2');
+  });
+
+  it('moves the free-cam 3 m along -X for one second of a held left arrow at yaw 0', () => {
+    const { coordinator, session, input } = keyboardInput();
+    const before = coordinator.getWorldState().entities;
+    press(input, 'lab');
+    for (let frame = 0; frame < 4; frame += 1) {
+      input.applyInputFrame(inputFrame(['free_cam_left']), context({ dtSeconds: 0.25 }));
+    }
+    expectGround(session.getFreeCamOffset(), [-FREE_CAM_SPEED_METERS_PER_SECOND, 0, 0]);
+    expect(coordinator.getWorldState().entities).toBe(before);
+  });
+
+  it('moves the free-cam along the yaw-90 control basis', () => {
+    const { session, input } = keyboardInput();
+    press(input, 'lab');
+    input.applyInputFrame(
+      inputFrame(['free_cam_forward']),
+      context({ control: { stageId: ROOM_STAGE, yawDegrees: 90 }, dtSeconds: 0.25 }),
+    );
+    const [x, z] = controlBasis(90).forward;
+    expectGround(session.getFreeCamOffset(), [x * 0.75, 0, z * 0.75]);
+  });
+
+  it('caps a stalled frame at 0.75 m of free-cam travel', () => {
+    const { session, input } = keyboardInput();
+    press(input, 'lab');
+    input.applyInputFrame(
+      inputFrame(['free_cam_right', 'free_cam_back']),
+      context({ dtSeconds: 2 }),
+    );
+    const [x, y, z] = session.getFreeCamOffset();
+    expect(y).toBe(0);
+    expect(Math.hypot(x, z)).toBeLessThanOrEqual(0.75 + 1e-9);
+    expect(Math.hypot(x, z)).toBeCloseTo(0.75, 9);
+  });
+
+  it('ignores the free-cam keys outside lab mode', () => {
+    const { session, input } = keyboardInput();
+    input.applyInputFrame(inputFrame(['free_cam_left']), context({ dtSeconds: 0.25 }));
+    press(input, 'pause');
+    input.applyInputFrame(inputFrame(['free_cam_left']), context({ dtSeconds: 0.25 }));
+    expect(session.getFreeCamOffset()).toEqual([0, 0, 0]);
+  });
+
+  it('shows no steer while the stage cannot draw, then the latched forward', () => {
+    const { input } = keyboardInput();
+    const warming = input.applyInputFrame(inputFrame(['forward']), context({ canDraw: false }));
+    expect(warming.steer).toBeNull();
+    expect(warming.turn).toBeNull();
+    const drawn = input.applyInputFrame(
+      inputFrame(['forward']),
+      context({ control: { stageId: ROOM_STAGE, yawDegrees: 45 } }),
+    );
+    expect(drawn.latchedYawDegrees).toBe(0);
+    expect(drawn.steer?.[0]).toBeCloseTo(0, 9);
+    expect(drawn.steer?.[1]).toBeCloseTo(-1, 9);
+  });
+
+  it('re-latches to the new stage yaw after a release and re-press during a warm-up', () => {
+    const { input } = keyboardInput();
+    input.applyInputFrame(inputFrame(['forward']), context());
+    const yard: ControlYaw = { stageId: YARD_STAGE, yawDegrees: 90 };
+    const warm = { currentStageId: YARD_STAGE, canDraw: false };
+    input.applyInputFrame(inputFrame(['forward']), context(warm));
+    input.applyInputFrame(inputFrame([]), context({ ...warm, control: yard }));
+    const repressed = input.applyInputFrame(
+      inputFrame(['forward']),
+      context({ ...warm, control: yard }),
+    );
+    expect(repressed.steer).toBeNull();
+    expect(repressed.latchedYawDegrees).toBe(90);
+    const drawn = input.applyInputFrame(
+      inputFrame(['forward']),
+      context({ control: yard, currentStageId: YARD_STAGE }),
+    );
+    const [x, z] = controlBasis(90).forward;
+    expect(drawn.steer?.[0]).toBeCloseTo(x, 9);
+    expect(drawn.steer?.[1]).toBeCloseTo(z, 9);
+  });
+
+  it('shows no steer or turn while paused or in lab mode', () => {
+    const { input } = keyboardInput();
+    press(input, 'pause');
+    for (const held of [['forward'], ['left']] as const) {
+      const paused = input.applyInputFrame(inputFrame(held), context());
+      expect(paused.steer).toBeNull();
+      expect(paused.turn).toBeNull();
+    }
+    press(input, 'pause');
+    press(input, 'lab');
+    const lab = input.applyInputFrame(inputFrame(['forward']), context());
+    expect(lab.steer).toBeNull();
+    expect(lab.turn).toBeNull();
+  });
+
+  it('does not latch the previous stage yaw on a swap-frame first press', () => {
+    const { input } = keyboardInput();
+    const swap = input.applyInputFrame(
+      inputFrame(['forward']),
+      context({ currentStageId: YARD_STAGE }),
+    );
+    expect(swap.latchedYawDegrees).toBeNull();
+    expect(swap.steer).toBeNull();
+    const next = input.applyInputFrame(
+      inputFrame(['forward']),
+      context({ control: { stageId: YARD_STAGE, yawDegrees: 90 }, currentStageId: YARD_STAGE }),
+    );
+    expect(next.latchedYawDegrees).toBe(90);
+  });
+
+  it('never sets or clears the camera focus override', () => {
+    const { session, input } = keyboardInput();
+    const override = vi.spyOn(session, 'setCameraFocusOverride');
+    const every: PlayAction[] = [
+      'forward',
+      'back',
+      'left',
+      'right',
+      'use',
+      'zoom',
+      'pause',
+      'lab',
+      'free_cam_left',
+      'free_cam_right',
+      'free_cam_forward',
+      'free_cam_back',
+    ];
+    for (let frame = 0; frame < 6; frame += 1) {
+      input.applyInputFrame(inputFrame(every, every), context({ dtSeconds: 0.25 }));
+      session.frame(1 / 60);
+    }
+    expect(override).not.toHaveBeenCalled();
+    expect(session.getCameraFocusOverride()).toBeNull();
+  });
+
+  it('reads forward at yaw 0, then no steer and the Space count', () => {
+    const { input } = keyboardInput();
+    input.applyInputFrame(inputFrame(['forward']), context());
+    expect(input.inputReadout()).toBe(
+      'steer 0.00, -1.00 · yaw 0 · turn none · zoom normal · use 0',
+    );
+    press(input, 'use');
+    press(input, 'use');
+    press(input, 'zoom');
+    expect(input.inputReadout()).toBe('steer none · yaw none · turn none · zoom out · use 2');
+    expect(
+      formatInputReadout({
+        steer: [-0.0001, 0.70710678],
+        turn: 'left',
+        latchedYawDegrees: -0.2,
+        zoomedOut: false,
+        useCount: 0,
+      }),
+    ).toBe('steer 0.00, 0.71 · yaw 0 · turn left · zoom normal · use 0');
+  });
+
+  it('writes the input readout line only when its text changes, outside a live region', () => {
+    const doc = { createElement: (): FakeNode => fakeNode(doc) };
+    const panel = fakeNode(doc);
+    const setText = createInputReadoutLine(panel as unknown as HTMLElement);
+    const [line] = panel.children;
+    expect(line?.dataset['devReadout']).toBe('input');
+    expect(line?.attributes['aria-live']).toBeUndefined();
+    expect(line?.attributes['role']).toBeUndefined();
+    setText('steer none');
+    expect(line?.textContent).toBe('steer none');
+    if (line !== undefined) {
+      line.textContent = 'untouched';
+    }
+    setText('steer none');
+    expect(line?.textContent).toBe('untouched');
+    setText('steer 0.00, -1.00');
+    expect(line?.textContent).toBe('steer 0.00, -1.00');
+  });
+});
+
 describe('play input and the stage lab', () => {
   it('updates a portal from a pointer hit and does not raycast the floor or portal while paused', () => {
     const { coordinator, session } = doorSession();
@@ -276,7 +619,7 @@ describe('play input and the stage lab', () => {
     expect(input.statusText()).toBe('updated');
     expect(coordinator.getWorldState().props['prop_door']?.portalState).toBe('ajar');
 
-    input.keyDown('F3');
+    press(input, 'pause');
     input.pointerDown();
     expect(portalCasts).toBe(1);
     expect(floorCasts).toBe(0);
@@ -319,42 +662,6 @@ describe('play input and the stage lab', () => {
     input.pointerDown();
     expect(session.getSpaceOrigin()).toEqual([8, 0, 0]);
     expect(input.statusText()).toBe('already_there');
-  });
-
-  it('pauses on F3, toggles lab on backtick, and free-cam keys require lab mode', () => {
-    const { coordinator, session } = doorSession();
-    const input = createPlayInput({
-      session,
-      isPaused: () => coordinator.getWorldState().paused,
-      isLabMode: () => session.getLabMode(),
-      waypointIds: () => ['wp_inside', 'wp_lane'],
-      entityIds: () => ['char_walker'],
-      readPortalState: () => undefined,
-      raycastFloor: () => null,
-      raycastPortal: () => null,
-      raycastPick: () => null,
-      onPick: () => undefined,
-    });
-    const origin = coordinator.getWorldState().entities['char_walker']?.position;
-    input.keyDown('ArrowRight');
-    expect(session.getFreeCamOffset()).toEqual([0, 0, 0]);
-    input.keyDown('F3');
-    expect(coordinator.getWorldState().paused).toBe(true);
-    expect(session.getLabMode()).toBe(false);
-    input.keyDown('ArrowRight');
-    expect(session.getFreeCamOffset()).toEqual([0, 0, 0]);
-    input.keyDown('Backquote');
-    expect(session.getLabMode()).toBe(true);
-    input.keyDown('F3');
-    expect(coordinator.getWorldState().paused).toBe(true);
-    input.keyDown('ArrowRight');
-    expect(coordinator.getWorldState().entities['char_walker']?.position).toEqual(origin);
-    expect(session.getFreeCamOffset()).toEqual([0.5, 0, 0]);
-    const framed = session.frame(0);
-    expect(framed.renderFrame?.camera.cameraMode).toBe('debug_free_cam');
-    input.keyDown('Backquote');
-    expect(session.getLabMode()).toBe(false);
-    expect(coordinator.getWorldState().paused).toBe(true);
   });
 
   it('shows paused for a waypoint command and does not dispatch', () => {
@@ -431,6 +738,13 @@ describe('play input and the stage lab', () => {
     expect(sink.getAttribute('data-camera-mode')).toBe('debug_free_cam');
     expect(lab.requestSelectedPortal('closed')).toBe('paused');
     expect(coordinator.getWorldState().props['prop_door']?.portalState).toBe('open');
+    lab.clearSelection();
+    expect(lab.selection()).toBeNull();
+    expect(lab.requestSelectedPortal('closed')).toBeNull();
+    expect(sink.getAttribute('data-selected-semantic-id')).toBeNull();
+    expect(sink.getAttribute('data-hovered-semantic-id')).toBeNull();
+    expect(sink.getAttribute('data-camera-mode')).toBe('tracking_volume');
+    lab.pick('space_room.prop.prop_door', 'debug_free_cam');
     input.setFocus('char_other');
     expect(released).toBe('stage_space_room');
     expect(session.getResidentStage()?.spaceId).toBe('space_yard');
@@ -638,7 +952,7 @@ describe('play input and the stage lab', () => {
     expect(status.textContent).toBe('Saving');
     await vi.waitFor(() => expect(status.textContent).toMatch(/save failed/i), { interval: 1 });
     const failure = status.textContent;
-    input.keyDown('F3');
+    press(input, 'pause');
     input.activateWaypoint('wp_inside');
     for (let frame = 0; frame < 3; frame += 1) {
       session.frame(0);

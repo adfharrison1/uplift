@@ -2,13 +2,29 @@
  * Campaign play input (`src/interfaces/composition/playInput.ts`).
  *
  * Waypoint commands run while paused and while unpaused. Floor and portal
- * raycasts run only while unpaused. Free-cam writes the camera offset.
+ * raycasts run only while unpaused. Keyboard controls read one input frame per
+ * animation frame: pause, lab mode, the zoom toggle, the `Space` count, free-cam
+ * (which writes only the camera offset) and the latched steer, which is shown
+ * only while the stage draws and the simulation runs.
  */
-import { toWorld, type PlaySession } from '../../application/index.js';
+import {
+  controlBasis,
+  type ControlYaw,
+  createSteerLatch,
+  type LatchedSteer,
+  type PlayAction,
+  type PlaySession,
+  toWorld,
+} from '../../application/index.js';
 import type { PortalState } from '../../domain/index.js';
+import type { InputFrame } from './inputState.js';
 
 const PORTAL_STATES = ['open', 'ajar', 'closed', 'barred'] as const;
-const FREE_CAM_STEP_METERS = 0.5;
+export const FREE_CAM_SPEED_METERS_PER_SECOND = 3;
+/** A stalled frame moves the free-cam at most this long. */
+export const FREE_CAM_MAX_DT_SECONDS = 0.25;
+
+const NO_STEER: LatchedSteer = Object.freeze({ steer: null, turn: null, latchedYawDegrees: null });
 
 /** A floor hit in stage space. The play session's space origin converts it to world meters. */
 export interface FloorPoint {
@@ -38,11 +54,27 @@ export interface PlayInputController {
   activateWaypoint(waypointId: string): string;
   requestPortal(propId: string, portalState: PortalState): string;
   pointerDown(): void;
-  keyDown(key: string, repeat?: boolean): void;
+  /** Applies one folded input frame; returns the steer shown this frame. */
+  applyInputFrame(frame: InputFrame, context: InputFrameContext): LatchedSteer;
+  /** The dev input readout text for the last applied frame. */
+  inputReadout(): string;
   setFocus(entityId: string): void;
   statusText(): string;
   attach(panel: HTMLElement): void;
   sync(): void;
+}
+
+export interface InputFrameContext {
+  /** The previous render frame's stage and control yaw, or `null` before the first frame. */
+  readonly control: ControlYaw | null;
+  readonly currentStageId: string | null;
+  readonly canDraw: boolean;
+  readonly dtSeconds: number;
+}
+
+export interface InputReadoutState extends LatchedSteer {
+  readonly zoomedOut: boolean;
+  readonly useCount: number;
 }
 
 export interface PlayInputOptions {
@@ -57,6 +89,8 @@ export interface PlayInputOptions {
   readonly raycastPick: () => PickHit | null;
   readonly onPick: (semanticId: string) => void;
   readonly onFocusStage?: (releasedStageId: string | null) => void;
+  /** Called after a lab-mode toggle with the new state. */
+  readonly onLabModeChange?: (enabled: boolean) => void;
 }
 
 export function createPlayInput(options: PlayInputOptions): PlayInputController {
@@ -66,6 +100,9 @@ export function createPlayInput(options: PlayInputOptions): PlayInputController 
   let focusList: HTMLElement | null = null;
   let listedWaypoints: readonly string[] | null = null;
   let listedEntities: readonly string[] | null = null;
+  const latch = createSteerLatch();
+  let shownSteer: LatchedSteer = NO_STEER;
+  let useCount = 0;
   const bindings: PlayBinding[] = [
     {
       id: 'waypoint',
@@ -112,6 +149,9 @@ export function createPlayInput(options: PlayInputOptions): PlayInputController 
     }
   };
 
+  const modeStatus = (): string =>
+    options.isLabMode() ? 'lab' : options.isPaused() ? 'paused' : 'ready';
+
   const controller: PlayInputController = {
     bindings,
     waypointIds: options.waypointIds,
@@ -143,32 +183,51 @@ export function createPlayInput(options: PlayInputOptions): PlayInputController 
         }
       }
     },
-    keyDown(key: string, repeat = false): void {
-      const normalized = key === 'Backquote' ? '`' : key;
-      if (repeat && (normalized === 'F3' || normalized === '`')) {
-        return;
+    applyInputFrame(frame: InputFrame, context: InputFrameContext): LatchedSteer {
+      if (frame.pressed.has('pause')) {
+        options.session.setPaused(!options.isPaused());
+        // Lab mode refuses an unpause, so report the state the session kept.
+        setStatus(modeStatus());
       }
-      if (normalized === 'F3') {
-        const paused = !options.isPaused();
-        options.session.setPaused(paused);
-        setStatus(paused ? 'paused' : 'ready');
-        return;
-      }
-      if (normalized === '`') {
+      if (frame.pressed.has('lab')) {
         const lab = !options.isLabMode();
         options.session.setLabMode(lab);
-        setStatus(lab ? 'paused' : options.isPaused() ? 'paused' : 'ready');
-        return;
+        // Leaving lab mode keeps the freeze bit, so the status then reads `paused`.
+        setStatus(modeStatus());
+        options.onLabModeChange?.(lab);
       }
-      if (!options.isLabMode()) {
-        return;
+      if (frame.pressed.has('zoom')) {
+        options.session.toggleZoomOut();
       }
-      const offset = options.session.getFreeCamOffset();
-      const step = freeCamStep(normalized, offset);
-      if (step !== null) {
-        options.session.setFreeCamOffset(step);
+      if (frame.pressed.has('use')) {
+        useCount += 1;
       }
+      if (options.isLabMode()) {
+        const yaw = context.control?.yawDegrees ?? 0;
+        const step = freeCamStep(
+          frame.held,
+          Number.isFinite(yaw) ? yaw : 0,
+          context.dtSeconds,
+          options.session.getFreeCamOffset(),
+        );
+        if (step !== null) {
+          options.session.setFreeCamOffset(step);
+        }
+      }
+      // The latch follows the keys every frame, so a release during a warm-up re-latches.
+      const latched = latch.step(frame.held, context.control, context.currentStageId);
+      shownSteer =
+        context.canDraw && !options.isPaused() && !options.isLabMode()
+          ? latched
+          : Object.freeze({ ...NO_STEER, latchedYawDegrees: latched.latchedYawDegrees });
+      return shownSteer;
     },
+    inputReadout: () =>
+      formatInputReadout({
+        ...shownSteer,
+        zoomedOut: options.session.isZoomedOut(),
+        useCount,
+      }),
     setFocus(entityId: string): void {
       const releasedStageId = options.session.setFocusEntity(entityId);
       options.onFocusStage?.(releasedStageId);
@@ -226,23 +285,66 @@ function nextPortalState(current: PortalState | undefined): PortalState {
   return next ?? 'open';
 }
 
+/** Moves the free-cam along the control basis at a fixed speed for a capped frame time. */
 function freeCamStep(
-  key: string,
+  held: ReadonlySet<PlayAction>,
+  yawDegrees: number,
+  dtSeconds: number,
   offset: readonly [number, number, number],
 ): readonly [number, number, number] | null {
-  if (key === 'ArrowLeft') {
-    return [offset[0] - FREE_CAM_STEP_METERS, offset[1], offset[2]];
+  const along = (held.has('free_cam_forward') ? 1 : 0) - (held.has('free_cam_back') ? 1 : 0);
+  const across = (held.has('free_cam_right') ? 1 : 0) - (held.has('free_cam_left') ? 1 : 0);
+  const dt = Number.isFinite(dtSeconds)
+    ? Math.min(Math.max(dtSeconds, 0), FREE_CAM_MAX_DT_SECONDS)
+    : 0;
+  if ((along === 0 && across === 0) || dt === 0) {
+    return null;
   }
-  if (key === 'ArrowRight') {
-    return [offset[0] + FREE_CAM_STEP_METERS, offset[1], offset[2]];
-  }
-  if (key === 'ArrowUp') {
-    return [offset[0], offset[1], offset[2] - FREE_CAM_STEP_METERS];
-  }
-  if (key === 'ArrowDown') {
-    return [offset[0], offset[1], offset[2] + FREE_CAM_STEP_METERS];
-  }
-  return null;
+  const { forward, right } = controlBasis(yawDegrees);
+  // A diagonal moves at the same speed as one arrow.
+  const meters = (FREE_CAM_SPEED_METERS_PER_SECOND * dt) / Math.hypot(along, across);
+  return [
+    offset[0] + meters * (along * forward[0] + across * right[0]),
+    offset[1],
+    offset[2] + meters * (along * forward[1] + across * right[1]),
+  ];
+}
+
+function fixed(value: number, digits: number): string {
+  const text = value.toFixed(digits);
+  // `-0.00` and `-0` read as noise in a readout.
+  return Number(text) === 0 ? (0).toFixed(digits) : text;
+}
+
+/** One line: steer, latched yaw, turn, zoom and the `Space` count. */
+export function formatInputReadout(state: InputReadoutState): string {
+  const steer =
+    state.steer === null
+      ? 'steer none'
+      : `steer ${fixed(state.steer[0], 2)}, ${fixed(state.steer[1], 2)}`;
+  const yaw =
+    state.latchedYawDegrees === null ? 'yaw none' : `yaw ${fixed(state.latchedYawDegrees, 0)}`;
+  return [
+    steer,
+    yaw,
+    `turn ${state.turn ?? 'none'}`,
+    `zoom ${state.zoomedOut ? 'out' : 'normal'}`,
+    `use ${state.useCount}`,
+  ].join(' · ');
+}
+
+/** A dev readout paragraph that is not a live region; the setter writes only changed text. */
+export function createInputReadoutLine(panel: HTMLElement): (text: string) => void {
+  const line = panel.ownerDocument.createElement('p');
+  line.dataset['devReadout'] = 'input';
+  panel.append(line);
+  let written: string | null = null;
+  return (text): void => {
+    if (text !== written) {
+      written = text;
+      line.textContent = text;
+    }
+  };
 }
 
 function replaceButtons(

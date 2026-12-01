@@ -88,11 +88,27 @@ Task 3.1 reviewers: T3A correctness, edges and performance (`sonnet`); T3B archi
 | T3B-02 | nit | AGENTS said "Bind listeners only through `bindInputEvents`" while `playInput.ts` still reads key events. | accepted | AGENTS now says the rule applies when the page binds it, and that the page does not bind it yet. |
 | T3B-03 | nit | The exported `domTargets` in the test is unused at runtime. | rejected | It is the compile-time proof that a real `Window` and `Document` satisfy the targets; a non-exported function would fail `noUnusedLocals`. |
 
+Task 4.1 reviewers: T4A correctness, edges and performance (`sonnet`); T4B architecture, spec, types, coverage and document integrity (`sonnet`).
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T4A-01, T4B-04 | nit | `P` in lab mode showed `ready` while lab mode kept the freeze bit. | accepted | The status is read back from the session after `setPaused`; after O-04 it reads `lab`. Test "keeps the lab status when P is pressed in lab mode". |
+| T4A-02 | nit | A throw in `fold` or `applyInputFrame` skips that frame's tick. | rejected | Neither throws on valid input, and the loop already re-arms and shows `frame_error`. |
+| T4A-03 | nit | Gated frames allocate a frozen steer, and the readout string is built every frame. | rejected | A few small objects per frame are negligible, and the DOM write is already deduplicated. |
+| T4B-01 | nit | AGENTS said an offset edit "now" changes only distance. | accepted | "now" removed. |
+| T4B-02 | nit | The application README still named the de-anchored free-cam `F3`. | accepted | The README now says "lab-mode de-anchored free-cam". The `F3` names in source comments and `DESIGN_NOTES.md` stay for the task 5.1 wording update. |
+| T4M-01 | minor | Manual run (owner): "cannot un-pause/un-labmode". A key log showed each backtick press delivered cleanly, so lab mode did toggle. Leaving it showed only the `paused` status, the pick highlight stayed, and the freeze bit was kept. | accepted (owner option 2) | O-04: the status reads `lab` in lab mode; `clearSelection` clears the pick on exit. Test "toggles lab mode on backtick, shows lab as status, and reports each change" and the stage-lab pick test. The `measurements.md` re-check passed (owner). |
+| T4C-01 | nit | Delta review: a waypoint or portal request in lab mode replaces the `lab` status with its own result, such as `paused`. | rejected | The request's result is the status to show for that action. The next mode toggle shows the mode again. |
+| T4C-02 | nit | Delta review: `clearSelection` writes the mirror on every lab exit, even with no pick. | rejected | One attribute write per toggle is harmless and keeps the mirror state explicit. |
+| T4C-03 | nit | Delta review: no test covers the `onLabModeChange` to `clearSelection` wiring in `browserMain`. | rejected | Each side is unit-tested. The page needs WebGL, and the wiring is covered by the manual re-check row in `measurements.md`. |
+| T4B-03 | nit | No test drives `bootCampaignPage`'s input wiring. | rejected | The page needs WebGL. The wiring is covered by the `applyInputFrame` and `bindInputEvents` tests plus the manual checks in `measurements.md`. |
+
 ## Owner decisions during planning
 
 | ID | Decision | Recorded in |
 | --- | --- | --- |
 | O-01 | WASD becomes a latched steer shown in a dev readout here; body movement stays in `05d-locomotion-footprint`. | proposal Why, design D1/D5 |
 | O-02 | The single zoom-out is a toggle on `KeyZ`. | proposal, design D3/D5 |
+| O-04 | During task 4.1 (2026-12-01): lab mode must be visible. The status reads `lab`, and leaving lab mode clears the pick highlight; leaving still keeps the freeze bit until `P`. | design D5, play-shell delta, task 4.1 |
 | O-03 | `P` is the pause key now, replacing `F3`, and will be a pause-menu key (2026-12-01). Both ways in stay: `P` pauses at any time, even with menus open; `Escape` opens the pause menu only on an empty menu stack. | proposal, play-shell delta, design D2/D5, task 5.1 design-notes update |
 

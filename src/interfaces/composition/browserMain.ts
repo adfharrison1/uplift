@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import {
   type CharacterVisualBlueprint,
+  type ControlYaw,
   type EpochVisualTheme,
   PlaySession,
   RenderFrameBuilder,
@@ -54,7 +55,8 @@ import {
 } from '../three/ChiaroscuroStageRenderer.js';
 import { createStageResourceCache } from '../three/StageResourceCache.js';
 import { createBridgeSaveTransport, readBridgeToken } from './bridgeTransport.js';
-import { createPlayInput } from './playInput.js';
+import { bindInputEvents, createInputState } from './inputState.js';
+import { createInputReadoutLine, createPlayInput } from './playInput.js';
 import {
   countPrograms,
   createFrameReadout,
@@ -221,6 +223,11 @@ export function bootCampaignPage(
     onPick: (semanticId) => {
       lab.pick(semanticId, session.getLabMode() ? 'debug_free_cam' : 'tracking_volume');
     },
+    onLabModeChange: (enabled) => {
+      if (!enabled) {
+        lab.clearSelection();
+      }
+    },
     onFocusStage: (releasedStageId) => {
       if (releasedStageId === null) {
         return;
@@ -235,6 +242,7 @@ export function bootCampaignPage(
   const frameReadout = createFrameReadout();
   let programsCreated = 0;
   let setFrameReadout: ((text: string) => void) | null = null;
+  let setInputReadout: ((text: string) => void) | null = null;
   let visibilityChangedAtMs = Number.NEGATIVE_INFINITY;
   ownerDocument.addEventListener('visibilitychange', () => {
     visibilityChangedAtMs = ownerWindow.performance.now();
@@ -248,14 +256,16 @@ export function bootCampaignPage(
     input.attach(stagePanel);
     lab.attach(stagePanel);
     setFrameReadout = createFrameReadoutLine(stagePanel, frameReadout);
+    setInputReadout = createInputReadoutLine(stagePanel);
   }
   canvas.addEventListener('pointerdown', (event) => {
     pointer = { x: event.clientX, y: event.clientY };
     input.pointerDown();
   });
-  ownerWindow.addEventListener('keydown', (event) => {
-    input.keyDown(event.key, event.repeat);
-  });
+  const inputState = createInputState();
+  bindInputEvents(inputState, { window: ownerWindow, document: ownerDocument });
+  // The previous render frame's control yaw; this frame's camera is not built yet.
+  let control: ControlYaw | null = null;
 
   let previousMs = ownerWindow.performance.now();
   const onFrame = (nowMs: number): void => {
@@ -266,6 +276,13 @@ export function bootCampaignPage(
     }
     frameReadout.record(nowMs, nowMs - previousMs);
     previousMs = nowMs;
+    // Input first, so a pause or zoom pressed now affects this frame's tick and render.
+    input.applyInputFrame(inputState.fold(), {
+      control,
+      currentStageId: residency.stageId(),
+      canDraw: residency.canDraw(),
+      dtSeconds,
+    });
     const outcome = stepCampaignFrame({
       session,
       residency,
@@ -300,7 +317,14 @@ export function bootCampaignPage(
     if (outcome.roomChangeWorkMs !== null) {
       frameReadout.recordRoomChange(outcome.roomChangeWorkMs);
     }
+    const rendered = outcome.result.renderFrame;
+    const renderedStage = outcome.result.residentStage;
+    control =
+      rendered === null || renderedStage === null
+        ? null
+        : { stageId: renderedStage.stageId, yawDegrees: rendered.camera.controlYawDegrees };
     input.sync();
+    setInputReadout?.(input.inputReadout());
     if (setFrameReadout !== null) {
       const readoutText = frameReadout.publish(nowMs, readPrograms);
       if (readoutText !== null) {
