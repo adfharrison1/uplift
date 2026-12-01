@@ -354,6 +354,11 @@ entries:
       - play-shell
       - chiaroscuro-stage-and-kitbash-renderer
     status: archived
+    archive_protocol: v1
+    archive_receipt:
+      kind: change
+      change_id: pre-05d-renderer-shape
+      relative_path: defect-resolution.yaml
     scope: A content shape descriptor (primitive, dims, offset; box, cylinder, cone,
       icosahedron) is read by the renderer and the application footprint builder
       and also carries the surface attribute that footsteps need; unknown shape
@@ -361,11 +366,6 @@ entries:
       renderer builds only resident-space poses, caches geometry and materials
       with shared-resource-safe dispose, and warms up with compileAsync so a
       room change no longer hitches.
-    archive_protocol: v1
-    archive_receipt:
-      kind: change
-      change_id: pre-05d-renderer-shape
-      relative_path: defect-resolution.yaml
   - id: 05d-input-and-control-frame
     title: "05d (amended) part 1: InputFrame and control frame"
     milestone: M2
@@ -375,7 +375,7 @@ entries:
       - play-shell
       - player-input
       - encoded-visual-framework-and-render-frame
-    status: planned
+    status: archived
     note: Steer must wait on the stage residency's canDraw(), so input applied while
       a new room warms (at most 400 ms) never moves a body the player cannot
       see.
@@ -384,6 +384,11 @@ entries:
       yaw/pitch with latch and a single zoom-out so the dead fields drive the
       view. A return-to-player seam is left for the later capture directive
       stack, which is deferred to 07.
+    archive_protocol: v1
+    archive_receipt:
+      kind: change
+      change_id: 05d-input-and-control-frame
+      relative_path: defect-resolution.yaml
   - id: 05d-locomotion-footprint
     title: "05d (amended) part 2: direct locomotion and mesh footprints"
     milestone: M2
@@ -420,11 +425,11 @@ entries:
     scope: Repository-local skills study owner-supplied game references, play and
       inspect the shipped browser build through real controls, and make small
       reference-driven prototypes only when requested. A versioned, bounded,
-      development-only observation contract, machine-installed Playwright and local
-      media tooling documented in the project README, a proving-pack pilot, and a
-      future-change impact rule with compatibility checks keep the workflow useful
-      as locations, interactions, residents and assets scale, without adding cloud
-      dependencies or a second runtime authority.
+      development-only observation contract, machine-installed Playwright and
+      local media tooling documented in the project README, a proving-pack
+      pilot, and a future-change impact rule with compatibility checks keep the
+      workflow useful as locations, interactions, residents and assets scale,
+      without adding cloud dependencies or a second runtime authority.
   - id: 05d-arrival-hold-readability
     title: "05d (amended) part 4: arrival hold and readability test"
     milestone: M2
@@ -445,11 +450,11 @@ entries:
     specs_modified:
       - play-shell
     status: planned
-    note: Menus consume presses and suppress a still-held key until release
-      through a suppression mask on the shipped input state, not a change to
-      the InputFrame shape. P (shipped as a paused-bit toggle) and Escape must
-      share one pause path, so P with the pause menu open resumes and closes
-      it instead of unfreezing the room under an open menu.
+    note: Menus consume presses and suppress a still-held key until release through
+      a suppression mask on the shipped input state, not a change to the
+      InputFrame shape. P (shipped as a paused-bit toggle) and Escape must share
+      one pause path, so P with the pause menu open resumes and closes it
+      instead of unfreezing the room under an open menu.
     scope: A modal input stack consumes Space and Escape in the frame, proximity use
       selects the same-room target within 0.4 m and 45 degrees, and prop state
       variants live in the shape table. The selected target gets a warm mark
@@ -757,9 +762,10 @@ entries:
     status: planned
     scope: "A capture and return directive stack with its own scheduling: Space
       never skips, no captures in conversation, reduce-motion cuts, a max hold,
-      and the return-to-player seam left by 05d: PlaySession.setCameraFocusOverride
-      (a bare stage-local point, cleared on a room change), which the directive
-      wraps with its own framing and return blend."
+      and the return-to-player seam left by 05d:
+      PlaySession.setCameraFocusOverride (a bare stage-local point, cleared on a
+      room change), which the directive wraps with its own framing and return
+      blend."
   - id: 07-bubble-lace-skins-and-tone-blips
     title: "07 (amended) c: bubble and lace skins, captions, tone blips"
     milestone: M4
