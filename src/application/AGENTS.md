@@ -19,6 +19,13 @@
 - Look up library keys only with `Object.hasOwn`, so inherited names such as `constructor` are misses. Keep entry and part objects strict; add later entry fields explicitly. Library keys are matched untrimmed, and an own `__proto__` key is rejected.
 - The resolver does not mutate its inputs. Its prop surface is `prop.surfaceMaterial ?? entry.surface`, and each part's surface is `part.surface ?? prop surface`.
 
+## Control frame and steer
+
+- Keep `input/ControlFrame.ts` pure: no DOM, key codes, content ids or wall time. `PlayAction` names actions, including the free-cam ones; key codes stay outside application.
+- The basis is forward `(-sin θ, -cos θ)` and right `(cos θ, -sin θ)` in stage `(x, z)`: yaw `0` gives forward `-Z` and right `+X`, and yaw `90` gives forward `-X` and right `-Z`.
+- `steerFromHeld` normalises the summed move directions, returns `null` for a zero or non-finite sum, and returns a `left`/`right` turn only when neither forward nor back is held and exactly one of left or right is.
+- `createSteerLatch().step(held, control, currentStageId)` latches only a finite yaw whose `stageId` equals `currentStageId`, keeps it while any move action is held (including across a room change), and clears when none is. Without a latch it reports no steer, but still reports a turn. Results are frozen. Gating on pause, lab mode and `canDraw()` belongs to the caller.
+
 ## Adding New Application Use Cases or Coordinators
 
 1. Place application coordinators, the play session, headless harnesses, and pure frame builders in dedicated subdirectories (e.g., `src/application/simulation/`, `src/application/headless/`, `src/application/shell/`, `src/application/rendering/`). Use `runScenario` for golden scripts; advance simulation with `tick` only, combine checkpoint digests with persisted RNG, and reject non-finite scripted `dtSeconds`.

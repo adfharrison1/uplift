@@ -26,6 +26,20 @@ export {
   type WallSegmentPlacement,
 } from './rendering/RenderFrameBuilder.js';
 export {
+  type ControlBasis,
+  controlBasis,
+  type ControlYaw,
+  createSteerLatch,
+  type GroundVector,
+  isMoveHeld,
+  type LatchedSteer,
+  type PlayAction,
+  type Steer,
+  steerFromHeld,
+  type SteerLatch,
+  type SteerTurn,
+} from './input/ControlFrame.js';
+export {
   assertWaypointsOnStage,
   localXzInsideFootprint,
   spaceOrigin,

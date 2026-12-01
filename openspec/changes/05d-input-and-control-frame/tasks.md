@@ -12,7 +12,7 @@ At every checkpoint:
 
 ## 1. Control frame and steer
 
-- [ ] 1.1 Control frame, steer and latch. **Commit:** `feat(application): add control frame, steer and latch`
+- [x] 1.1 Control frame, steer and latch. **Commit:** `feat(application): add control frame, steer and latch`
   - **Files:**
     - Add `src/application/input/ControlFrame.ts` (design D1): `PlayAction`, `controlBasis`, `steerFromHeld` with the `left`/`right` turn, and `createSteerLatch` taking `{ stageId, yawDegrees } | null` and the current stage id.
     - Export it from `src/application/index.ts`.

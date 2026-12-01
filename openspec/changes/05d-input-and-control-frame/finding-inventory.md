@@ -37,6 +37,23 @@ Bootstrap G5 record for `05d-input-and-control-frame`. The checked ledger owns r
 | A3-13 | nit | The turn sign is not pinned to the domain yaw convention. | accepted | The turn is reported as `'left' | 'right'`, leaving the yaw sign to the locomotion change. |
 | A3-14 | nit | Use the existing clamped `dtSeconds`. | rejected | `computeFrameDeltaSeconds` does not clamp (`browserMain.ts:322-323`); the cap is added in `applyInputFrame` (A1-09). |
 
+## Task reviews
+
+Task 1.1 reviewers: T1A architecture, spec, types, coverage and document integrity (`sonnet`); T1B correctness, edges and performance (`sonnet`).
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T1B-01 | major | With nothing latched, left or right alone lost its turn, against the spec scenario "Left or right alone turns in place", which needs no yaw. | accepted | `turnFromHeld` reports the turn without a latch; steer still needs a latched yaw. Test "reports a turn with no yaw latched". |
+| T1B-02, T1B-03, T1A-01, T1A-02 | minor/nit | Gaps: the direct yaw-90 steer, forward+left, back diagonals, forward+back+left, a stale-stage or non-finite control while latched, the no-latch turn. | accepted | Tests "steers along the yaw-90 basis and a back diagonal", "steers, not turns, when forward or back is held with one side", "keeps the latch through a stale-stage or non-finite control". |
+| T1B-04, T1A-03 | nit | Only `NO_STEER` was frozen; other results were fresh mutable objects. | accepted | Every result and steer tuple is frozen; test "returns frozen results". |
+| T1A-04 | major | The README said the browser input frame consumes the steer, which does not exist until task 4.1. | accepted | Reworded to "Nothing consumes the steer yet." |
+| T1A-05 | major | The AGENTS said key codes map to `PlayAction` in interfaces and that free-cam shares the basis; neither has shipped. | accepted | Replaced by "`PlayAction` names actions, including the free-cam ones; key codes stay outside application." |
+| T1A-06 | minor | "Matching the camera yaw convention" is unverified until task 2.1. | accepted | The AGENTS now states the yaw `0` and `90` basis values only. |
+| T1A-07 | nit | The barrel bullet's "control-frame module" was vague. | accepted | It names `PlayAction` and the control-frame and steer helpers. |
+| T1B-05 | nit | A held frame allocates about six small objects. | rejected | It is negligible at 60 fps; caching the basis adds state for no measured cost. |
+| T1B-06 | nit | The latch has no `reset`, and it keeps its yaw through a pause while keys stay held. | rejected (noted for 4.1) | Releasing every move key clears it, and `blur` releases all keys (task 3.1). Keeping the yaw while paused matches D5's "step every frame". |
+| T1B-07 | nit | `-0` components are possible. | rejected | Consumers compare numerically; nothing uses `Object.is` on the steer. |
+
 ## Owner decisions during planning
 
 | ID | Decision | Recorded in |
