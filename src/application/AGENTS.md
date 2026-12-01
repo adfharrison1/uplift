@@ -42,7 +42,7 @@
 ## Waypoint requests
 
 - Do not import content packs. Build the space list and space-kind directory from `EpochModuleRegistry.getAllSpaces()` when the coordinator is constructed.
-- `requestWaypointMove` returns `paused` or `unknown_entity` before `dispatchEffects`. On a planned path, dispatch only `move_entity_to_waypoint`. Leave a deliberating entity in that phase. `already_there`, `blocked`, and `unknown_waypoint` do not change `WorldState`.
+- `requestWaypointMove` returns `paused`, `unknown_entity` or `direct_body` before `dispatchEffects`, in that order and before `zero_speed`; a direct body never gets a waypoint path. On load, the registry's locomotion mode wins over the saved one for every authored character (an entity without a blueprint keeps its saved mode), and a body that becomes direct while `moving` is idled through `set_cognitive_phase`. A rejected path for a direct body marks no locomotion interrupt. On a planned path, dispatch only `move_entity_to_waypoint`. Leave a deliberating entity in that phase. `already_there`, `blocked`, and `unknown_waypoint` do not change `WorldState`.
 - `requestSetPortalState` dispatches the existing `update_prop_state` effect. An unknown prop returns `unknown_prop`.
 - On an unpaused frame with `dtSeconds > 0`, truncate active paths once, including the hop off the current waypoint, and then call `stepKinematics` with the space-kind directory. Do not read portal state again during that step.
 - `dispatchEffects` still calls `applyWorldEffects` while `WorldState.paused` is true. `advanceTick: true` may still increment `worldTick`; omit it while frozen to hold the discrete tick. Player verbs (`requestWaypointMove`, `requestSetPortalState`) still return `paused` before dispatch.

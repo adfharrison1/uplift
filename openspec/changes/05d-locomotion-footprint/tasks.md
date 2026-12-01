@@ -42,7 +42,7 @@ At every checkpoint:
   - **Docs:** update `src/domain/README.md` and `AGENTS.md`.
   - **Verify:** `npx vitest run tests/unit/domain tests/golden`, `npm run verify`.
 
-- [ ] 1.2 Steer effect, waypoint refusal and mode reconciliation. **Commit:** `feat(domain): add direct steer effect and refuse waypoint paths for direct bodies`
+- [x] 1.2 Steer effect, waypoint refusal and mode reconciliation. **Commit:** `feat(domain): add direct steer effect and refuse waypoint paths for direct bodies`
   - **Files:**
     - `WorldState.ts` (design D2): the `set_direct_steer` effect schema.
     - `WorldEffectReducer.ts`:
@@ -138,6 +138,7 @@ At every checkpoint:
     - **Coordinator:**
       - telemetry names the body, portal and spaces;
       - a tick marks the crossing in `teleportEntityIds`;
+      - a coordinator save made after a crossing keeps the lockout with an equal hash (deferred from task 1.2);
       - existing coordinator and golden results are unchanged.
   - **Docs:** update the domain and application README and AGENTS.
   - **Verify:** `npx vitest run tests/unit/domain tests/unit/application tests/golden`, `npm run verify`.

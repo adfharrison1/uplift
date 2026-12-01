@@ -80,6 +80,21 @@ Task 1.1 reviewers: L1A correctness, edges and performance (`sonnet`); L1B archi
 | L1B-04 | nit | "A zero lockout" is not a default form, and the AGENTS bullet was dense. | accepted | The bullet is split into three. |
 | L1B (barrel) | — | Deferring the barrel exports to 2.1. | superseded by O-06 | The owner asked for the barrel in this task. |
 
+Task 1.2 reviewers: L2A correctness, edges and performance (`sonnet`); L2B architecture, spec, types, coverage and document integrity (`sonnet`).
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| L2A-01, L2B-02 | minor | A body that becomes direct on load keeps a stale `moving` phase and reports a spurious `Blocked`. | accepted | `loadFromSlot` idles such bodies through the domain's `set_cognitive_phase` reset; the coordinator test asserts `idle`. |
+| L2A-02 | minor | A rejected path for a direct body still marked a locomotion interrupt. | accepted | `dispatchEffects` skips direct bodies when marking interrupts. |
+| L2A-03 | nit | A `-0` steer might hash differently after a round trip. | rejected | Canonical JSON writes `-0` as `0`, so the encoded snapshot and the hash agree; the codec boundary test accepts `-0`. |
+| L2A-04 | nit | Each steer change records a telemetry entry under the default category. | rejected | The session dispatches only on change (task 3.2), and the browser log is capped at `2048`; analog input is future work. |
+| L2A-05 | nit | Why base characters rather than resolved ones? | accepted | Comment on `reconcileLocomotionModes`: legacy resolution changes drives only. |
+| L2A (gaps) | nit | A steer on a timed phase, and a coordinator unknown-entity steer. | accepted in part | Test "leaves a timed phase running"; the unknown-entity rejection is covered by the reducer suite. |
+| L2B-01 | major | The coordinator save test does not cover the lockout, silently. | accepted | Nothing can set a lockout before task 2.2. The test says so, the codec suite round-trips a stored lockout, and task 2.2 gains a coordinator-produced lockout save test. |
+| L2B-03 | minor | The tests guides do not list the new suites. | accepted | `tests/README.md` and `tests/AGENTS.md` updated. |
+| L2B-04 | minor | Entities without a blueprint keep their saved mode, unstated. | accepted | The application AGENTS and code comment say so. |
+| L2B-05 | nit | The rejection table chose the entity id by label. | accepted | The entity id is a table column. |
+
 ## Owner decisions
 
 | ID | Decision | Recorded in |

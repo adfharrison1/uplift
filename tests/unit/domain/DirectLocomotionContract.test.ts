@@ -5,6 +5,7 @@ import {
 } from '../../../src/domain/persistence/WorldStateCodec.js';
 import { hashWorldState } from '../../../src/domain/persistence/hashWorldState.js';
 import { CharacterBlueprintSchema } from '../../../src/domain/registries/EpochBlueprints.js';
+import { applyWorldEffects } from '../../../src/domain/simulation/WorldEffectReducer.js';
 import {
   type EntitySimulationState,
   isValidDirectSteer,
@@ -173,5 +174,103 @@ describe('direct entity fields in the world snapshot', () => {
     expect(() =>
       decodeWorldStateSnapshot(snapshot, { epochId: 'epoch_test', worldTick: 0 }),
     ).toThrow();
+  });
+});
+
+describe('set_direct_steer and the waypoint refusal', () => {
+  const path = [{ waypointId: 'wp_end', spaceId: 'space_alpha', position: [3, 0, 0] }] as const;
+
+  function steer(
+    world: WorldState,
+    value: readonly [number, number] | null,
+    turn: 'left' | 'right' | null = null,
+    entityId = 'npc_alpha',
+  ): ReturnType<typeof applyWorldEffects> {
+    return applyWorldEffects(world, [
+      { type: 'set_direct_steer', entityId, steer: value === null ? null : [...value], turn },
+    ]);
+  }
+
+  it('stores the steer, clears the path, and leaves position and yaw alone', () => {
+    const world = worldWith(
+      directEntity({ activePath: [...path], position: [1, 0, 2], yawRadians: 0.5 }),
+    );
+    const { state, rejectedEffects } = steer(world, [1, 0]);
+    expect(rejectedEffects).toEqual([]);
+    const entity = state.entities['npc_alpha'];
+    expect(entity?.directSteer).toEqual([1, 0]);
+    expect('directTurn' in (entity ?? {})).toBe(false);
+    expect(entity?.activePath).toEqual([]);
+    expect(entity?.position).toEqual([1, 0, 2]);
+    expect(entity?.yawRadians).toBe(0.5);
+    expect(world.entities['npc_alpha']?.activePath).toHaveLength(1);
+  });
+
+  it('turns a moving phase idle', () => {
+    const world = worldWith(directEntity({ cognitivePhase: 'moving', activePath: [...path] }));
+    expect(steer(world, [0, -1]).state.entities['npc_alpha']?.cognitivePhase).toBe('idle');
+  });
+
+  it('stores a turn, and clears both by leaving the fields out', () => {
+    const turning = steer(worldWith(directEntity({ directSteer: [1, 0] })), null, 'left').state;
+    expect(turning.entities['npc_alpha']?.directTurn).toBe('left');
+    expect('directSteer' in (turning.entities['npc_alpha'] ?? {})).toBe(false);
+    const cleared = steer(turning, null).state;
+    const entity = cleared.entities['npc_alpha'];
+    expect('directSteer' in (entity ?? {})).toBe(false);
+    expect('directTurn' in (entity ?? {})).toBe(false);
+    expect(() => encodeWorldState(cleared)).not.toThrow();
+  });
+
+  it.each([
+    [
+      'a waypoint body',
+      'npc_alpha',
+      worldWith(makeWorldEntity('npc_alpha')),
+      [1, 0],
+      null,
+      'not_direct_body',
+    ],
+    ['an unknown entity', 'npc_ghost', worldWith(directEntity()), [1, 0], null, 'unknown_entity'],
+    [
+      'a non-finite steer',
+      'npc_alpha',
+      worldWith(directEntity()),
+      [Number.NaN, 0],
+      null,
+      'invalid_steer',
+    ],
+    ['a zero steer', 'npc_alpha', worldWith(directEntity()), [0, 0], null, 'invalid_steer'],
+    ['an over-unit steer', 'npc_alpha', worldWith(directEntity()), [1.5, 0], null, 'invalid_steer'],
+    [
+      'a steer with a turn',
+      'npc_alpha',
+      worldWith(directEntity()),
+      [1, 0],
+      'left',
+      'invalid_steer',
+    ],
+  ] as const)('rejects %s', (_label, entityId, world, value, turn, reasonCode) => {
+    const result = steer(world, value, turn, entityId);
+    expect(result.rejectedEffects.map((rejected) => rejected.reasonCode)).toEqual([reasonCode]);
+    expect(result.state).toBe(world);
+  });
+
+  it('leaves a timed phase running', () => {
+    const world = worldWith(
+      directEntity({ cognitivePhase: 'deliberating', phaseRemainingSeconds: 2 }),
+    );
+    const entity = steer(world, [1, 0]).state.entities['npc_alpha'];
+    expect(entity?.cognitivePhase).toBe('deliberating');
+    expect(entity?.phaseRemainingSeconds).toBe(2);
+  });
+
+  it('rejects a waypoint path for a direct body with direct_body', () => {
+    const world = worldWith(directEntity());
+    const result = applyWorldEffects(world, [
+      { type: 'move_entity_to_waypoint', entityId: 'npc_alpha', path: [...path] },
+    ]);
+    expect(result.rejectedEffects.map((rejected) => rejected.reasonCode)).toEqual(['direct_body']);
+    expect(result.state.entities['npc_alpha']?.activePath).toEqual([]);
   });
 });

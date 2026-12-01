@@ -12,6 +12,7 @@ import { phaseRemainingForTarget, withCognitivePhase } from './cognitivePhaseTra
 import { withHopMetersOnPath } from './WaypointNavigator.js';
 import {
   type EntitySimulationState,
+  isValidDirectSteer,
   type PendingStimulus,
   type PropSimulationState,
   type WorldEffect,
@@ -42,6 +43,9 @@ export const WORLD_EFFECT_REJECTION_REASON_CODES = [
   'orbital_phase_invalid',
   'orbital_delta_insufficient',
   'zero_speed_locomotion',
+  'not_direct_body',
+  'invalid_steer',
+  'direct_body',
 ] as const;
 
 export type WorldEffectRejectionReasonCode = (typeof WORLD_EFFECT_REJECTION_REASON_CODES)[number];
@@ -112,10 +116,44 @@ function applySingleWorldEffect(
       });
     }
 
+    case 'set_direct_steer': {
+      const entity = state.entities[effect.entityId];
+      if (entity === undefined) {
+        return rejectEffect('unknown_entity');
+      }
+      if (entity.locomotionMode !== 'direct') {
+        return rejectEffect('not_direct_body');
+      }
+      if (effect.steer !== null && (effect.turn !== null || !isValidDirectSteer(effect.steer))) {
+        return rejectEffect('invalid_steer');
+      }
+      // Cleared fields are left out, never written as `undefined`, so saves and hashes stay valid.
+      const { directSteer: _steer, directTurn: _turn, ...rest } = entity;
+      void _steer;
+      void _turn;
+      const steered: EntitySimulationState = {
+        ...rest,
+        activePath: [],
+        ...(effect.steer !== null ? { directSteer: [effect.steer[0], effect.steer[1]] } : {}),
+        ...(effect.turn !== null ? { directTurn: effect.turn } : {}),
+      };
+      return appliedState({
+        ...state,
+        entities: {
+          ...state.entities,
+          [entity.entityId]:
+            steered.cognitivePhase === 'moving' ? withCognitivePhase(steered, 'idle') : steered,
+        },
+      });
+    }
+
     case 'move_entity_to_waypoint': {
       const entity = state.entities[effect.entityId];
       if (entity === undefined) {
         return rejectEffect('unknown_entity');
+      }
+      if (entity.locomotionMode === 'direct') {
+        return rejectEffect('direct_body');
       }
       if (!(entity.walkSpeedMetersPerSec > 0)) {
         return rejectEffect('zero_speed_locomotion');

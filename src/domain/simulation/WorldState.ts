@@ -188,6 +188,19 @@ export const WorldEffectSchema = z.discriminatedUnion('type', [
     path: z.array(WaypointTargetSchema).min(1).readonly(),
   }),
   z.object({
+    type: z.literal('set_direct_steer'),
+    entityId: z.string().trim().min(1),
+    // Any number passes the schema; the reducer rejects a non-finite or out-of-range steer
+    // with `invalid_steer` so callers see one reason for every bad steer.
+    steer: z
+      .tuple([
+        z.custom<number>((value) => typeof value === 'number'),
+        z.custom<number>((value) => typeof value === 'number'),
+      ])
+      .nullable(),
+    turn: z.enum(['left', 'right']).nullable(),
+  }),
+  z.object({
     type: z.literal('set_separation_weight'),
     entityId: z.string().trim().min(1),
     weight: z.number().min(0).max(1),

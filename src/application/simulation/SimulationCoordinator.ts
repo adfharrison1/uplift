@@ -136,7 +136,8 @@ export type WaypointMoveRequestStatus =
   | 'unknown_waypoint'
   | 'unknown_entity'
   | 'paused'
-  | 'zero_speed';
+  | 'zero_speed'
+  | 'direct_body';
 
 export type PortalStateRequestStatus = 'updated' | 'unknown_prop' | 'paused';
 
@@ -173,9 +174,52 @@ function buildInitialEntities(
       inertiaPillars: char.inertiaPillars.map((p) => ({ ...p })),
       pendingStimuli: [],
       separationWeight: char.separationWeight ?? 1,
+      ...(char.locomotionMode === 'direct' ? { locomotionMode: 'direct' as const } : {}),
     };
   }
   return entities;
+}
+
+/**
+ * The locomotion mode is authored, so a loaded world takes it from the registry for every
+ * authored character; an entity with no blueprint keeps what it was saved with. The base
+ * registry characters are the right source because legacy resolution changes drives only.
+ * A body that loads as a waypoint body keeps no direct steer, turn or lockout.
+ */
+function reconcileLocomotionModes(
+  entities: Readonly<Record<string, EntitySimulationState>>,
+  characters: ReadonlyArray<CharacterBlueprint>,
+): Record<string, EntitySimulationState> {
+  const direct = new Set(
+    characters.filter((char) => char.locomotionMode === 'direct').map((char) => char.id),
+  );
+  const authored = new Set(characters.map((char) => char.id));
+  const next: Record<string, EntitySimulationState> = {};
+  for (const [id, entity] of Object.entries(entities)) {
+    if (!authored.has(id)) {
+      next[id] = entity;
+    } else if (direct.has(id)) {
+      // A body that becomes direct on load drops its waypoint path, which it can no longer follow.
+      next[id] =
+        entity.locomotionMode === 'direct'
+          ? entity
+          : { ...entity, locomotionMode: 'direct', activePath: [] };
+    } else {
+      const {
+        locomotionMode: _mode,
+        directSteer: _steer,
+        directTurn: _turn,
+        portalHopCooldownSeconds: _lockout,
+        ...waypointBody
+      } = entity;
+      void _mode;
+      void _steer;
+      void _turn;
+      void _lockout;
+      next[id] = waypointBody;
+    }
+  }
+  return next;
 }
 
 function freezeLegacyClampNotes(
@@ -658,6 +702,9 @@ export class SimulationCoordinator {
     if (entity === undefined) {
       return 'unknown_entity';
     }
+    if (entity.locomotionMode === 'direct') {
+      return 'direct_body';
+    }
     if (!(entity.walkSpeedMetersPerSec > 0)) {
       return 'zero_speed';
     }
@@ -764,8 +811,10 @@ export class SimulationCoordinator {
         continue;
       }
       const before = this.state.entities[effect.entityId];
+      // A path for a direct body is rejected, so it must not mark an interrupt either.
       if (
         before !== undefined &&
+        before.locomotionMode !== 'direct' &&
         before.cognitivePhase === 'moving' &&
         before.activePath.length > 0
       ) {
@@ -1091,11 +1140,34 @@ export class SimulationCoordinator {
 
     const { snapshotVersion: _snapshotVersion, ...worldFields } = worldSnapshot;
     void _snapshotVersion;
-    const nextState: WorldState = {
+    const reconciledEntities = reconcileLocomotionModes(worldFields.entities, baseCharacters);
+    const reconciled: WorldState = {
       ...worldFields,
+      entities: reconciledEntities,
       pacingConfig: nextPacing,
       stateSlices: nextSlices,
     };
+    // A body that became direct while walking a path is idled by the domain's own phase reset,
+    // so it neither keeps a stale `moving` phase nor reports a spurious blocked path.
+    const nowDirectMoving = Object.keys(reconciledEntities)
+      .sort()
+      .filter(
+        (id) =>
+          reconciledEntities[id]?.locomotionMode === 'direct' &&
+          reconciledEntities[id]?.cognitivePhase === 'moving',
+      );
+    const nextState: WorldState =
+      nowDirectMoving.length === 0
+        ? reconciled
+        : applyWorldEffects(
+            reconciled,
+            nowDirectMoving.map((entityId) => ({
+              type: 'set_cognitive_phase' as const,
+              entityId,
+              phase: 'idle' as const,
+              durationSeconds: 0,
+            })),
+          ).state;
 
     this.telemetry.record({
       epochId: nextState.epochId,
