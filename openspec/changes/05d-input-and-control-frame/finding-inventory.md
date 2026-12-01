@@ -69,6 +69,15 @@ Task 2.1 reviewers: T2A correctness, edges and performance (`sonnet`); T2B archi
 | T2B-04 | minor | The content test asserted a magic volume count of `4`. | accepted | The expected count is summed from the stages' volumes. |
 | T2B-05 | nit | The root README still said "fixed-orientation tracking camera". | accepted | Now "volume-framed tracking camera". |
 
+Task 2.2 reviewers: T2C correctness, edges and performance (`sonnet`); T2D architecture, spec, types, coverage and document integrity (`sonnet`).
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T2C-01, T2D-03 | nit | The room-change test checked only the getter, so it would not catch an override that was never passed to the builder, or a stale override built into the arrival frame. | accepted | The test spies on `buildFrame`. It asserts that the pre-arrival frames pass the override, and that the arrival frame passes none but still passes `zoomedOut`. |
+| T2C-02 | nit | `settle` runs a fixed 600 frames. | rejected | Frame inputs are fixed, so settling is deterministic. A slower spring would fail the test loudly, not silently. |
+| T2D-01 | nit | AGENTS described the override as "the seam a later camera directive wraps", which is planned design. | accepted | Clause removed; design D4 keeps the rationale. |
+| T2D-02 | nit | README names `getCameraFocusOverride` but AGENTS does not. | accepted | AGENTS now names it. The read-only getter is kept so tests can observe the override. |
+
 ## Owner decisions during planning
 
 | ID | Decision | Recorded in |

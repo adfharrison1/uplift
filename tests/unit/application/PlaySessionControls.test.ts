@@ -1,12 +1,103 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  CAMERA_ZOOM_OUT_FACTOR,
   MAX_CATCHUP_STEPS_PER_FRAME,
   PlaySession,
+  type PlayFrameResult,
   RenderFrameBuilder,
 } from '../../../src/application/index.js';
 import { makeStageBlueprint } from '../../support/makeStageBlueprint.js';
 import { makeShapeLibrary } from '../../support/makeShapeLibrary.js';
 import { THEME, character, coordinatorFor, doorSession } from './PlaySessionFixtures.js';
+
+const ROOM_OFFSET_LENGTH = Math.hypot(0, 8, 10);
+
+function cameraDistance(result: PlayFrameResult): number {
+  const camera = result.renderFrame?.camera;
+  if (camera === undefined) {
+    return Number.NaN;
+  }
+  return Math.hypot(
+    camera.position[0] - camera.lookAt[0],
+    camera.position[1] - camera.lookAt[1],
+    camera.position[2] - camera.lookAt[2],
+  );
+}
+
+function settle(session: PlaySession, frames = 600): PlayFrameResult {
+  let last = session.frame(1 / 60);
+  for (let i = 1; i < frames; i += 1) {
+    last = session.frame(1 / 60);
+  }
+  return last;
+}
+
+function expectLookAt(result: PlayFrameResult, expected: readonly number[]): void {
+  const lookAt = result.renderFrame?.camera.lookAt;
+  expect(lookAt).toBeDefined();
+  lookAt?.forEach((value, axis) => {
+    expect(value).toBeCloseTo(expected[axis] ?? Number.NaN, 3);
+  });
+}
+
+describe('PlaySession zoom-out and camera focus override', () => {
+  it('toggles the zoom-out and builds frames at the zoomed distance', () => {
+    const { session } = doorSession('open');
+    session.setReduceMotionAndFlashing(true);
+    expect(session.isZoomedOut()).toBe(false);
+    expect(cameraDistance(session.frame(1 / 60))).toBeCloseTo(ROOM_OFFSET_LENGTH, 6);
+    expect(session.toggleZoomOut()).toBe(true);
+    expect(session.isZoomedOut()).toBe(true);
+    expect(cameraDistance(session.frame(1 / 60))).toBeCloseTo(
+      ROOM_OFFSET_LENGTH * CAMERA_ZOOM_OUT_FACTOR,
+      6,
+    );
+    expect(session.toggleZoomOut()).toBe(false);
+    expect(session.isZoomedOut()).toBe(false);
+    expect(cameraDistance(session.frame(1 / 60))).toBeCloseTo(ROOM_OFFSET_LENGTH, 6);
+  });
+
+  it('keeps the zoom-out through pause and lab mode, and paused frames use it', () => {
+    const { coordinator, session } = doorSession('open');
+    session.setReduceMotionAndFlashing(true);
+    session.toggleZoomOut();
+    session.setPaused(true);
+    expect(coordinator.getWorldState().paused).toBe(true);
+    expect(session.isZoomedOut()).toBe(true);
+    expect(cameraDistance(session.frame(1 / 60))).toBeCloseTo(
+      ROOM_OFFSET_LENGTH * CAMERA_ZOOM_OUT_FACTOR,
+      6,
+    );
+    session.setLabMode(true);
+    expect(session.isZoomedOut()).toBe(true);
+    const lab = session.frame(1 / 60);
+    expect(lab.renderFrame?.camera.cameraMode).toBe('debug_free_cam');
+    expect(cameraDistance(lab)).toBeCloseTo(ROOM_OFFSET_LENGTH * CAMERA_ZOOM_OUT_FACTOR, 6);
+    session.setLabMode(false);
+    session.setPaused(false);
+    expect(session.isZoomedOut()).toBe(true);
+  });
+
+  it('frames an override point, then hands the camera back to the focus entity', () => {
+    const { coordinator, session } = doorSession('open');
+    const walker = coordinator.getWorldState().entities['char_walker'];
+    const origin = session.getSpaceOrigin();
+    const walkerLocal = [0, 1, 2].map(
+      (axis) => (walker?.position[axis] ?? Number.NaN) - (origin[axis] ?? 0),
+    );
+    expectLookAt(settle(session), walkerLocal);
+
+    const point = [3, 1, -2] as const;
+    session.setCameraFocusOverride(point);
+    expect(session.getCameraFocusOverride()).toEqual(point);
+    expect(session.getCameraFocusOverride()).not.toBe(point);
+    expectLookAt(settle(session), point);
+
+    session.setCameraFocusOverride(null);
+    expect(session.getCameraFocusOverride()).toBeNull();
+    expectLookAt(settle(session), walkerLocal);
+  });
+});
 
 describe('PlaySession controls and frame behavior', () => {
   it('refreshes status when a portal succeeds after a blocked move', () => {

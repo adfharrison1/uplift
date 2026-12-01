@@ -59,7 +59,7 @@ At every checkpoint:
     - update `src/content/README.md` and `AGENTS.md`: volumes derive yaw and pitch from the offset, and only its length places the camera.
   - **Verify:** `npx vitest run tests/unit/application tests/unit/content tests/unit/interfaces/StageInspectorDomMirror.test.ts tests/unit/interfaces/ChiaroscuroStageRenderer.test.ts`, `npm run verify`.
 
-- [ ] 2.2 Zoom flag and camera focus override. **Commit:** `feat(application): add session zoom-out and camera focus override`
+- [x] 2.2 Zoom flag and camera focus override. **Commit:** `feat(application): add session zoom-out and camera focus override`
   - **Files:**
     - `PlaySession.ts` (design D4): `toggleZoomOut` and `isZoomedOut`, and `setCameraFocusOverride`, passed through `frame()`. The override is cleared on a resident-stage change.
   - **Tests (`PlaySessionControls.test.ts` and `PlaySessionStage.test.ts`):**

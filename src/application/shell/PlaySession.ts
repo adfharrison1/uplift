@@ -5,7 +5,9 @@
  * and focus entity. The constructor rejects a bad shape library or unknown prop shapes before
  * it touches the coordinator.
  * Each frame calls the coordinator fixed-step tick once, then builds one render frame
- * for the resident stage. No DOM, Three.js, or content pack.
+ * for the resident stage. The session also holds the zoom-out flag, which survives room
+ * changes, pause and lab mode, and an optional stage-local camera focus override, which a
+ * resident-stage change clears. No DOM, Three.js, or content pack.
  */
 import type { PortalState } from '../../domain/index.js';
 import type { RenderFrame, RenderFrameBuilder } from '../rendering/RenderFrameBuilder.js';
@@ -70,6 +72,8 @@ export class PlaySession {
   private reduceMotionAndFlashing = false;
   private cameraDeAnchored = false;
   private freeCamOffset: readonly [number, number, number] = [0, 0, 0];
+  private zoomedOut = false;
+  private cameraFocusOverride: readonly [number, number, number] | null = null;
 
   public constructor(
     coordinator: SimulationCoordinator,
@@ -168,6 +172,28 @@ export class PlaySession {
     this.freeCamOffset = [offset[0], offset[1], offset[2]];
   }
 
+  /** Flips the single zoom-out flag; it is session state, not stage state. */
+  public toggleZoomOut(): boolean {
+    this.zoomedOut = !this.zoomedOut;
+    return this.zoomedOut;
+  }
+
+  public isZoomedOut(): boolean {
+    return this.zoomedOut;
+  }
+
+  /**
+   * Frames a stage-local point instead of the focus entity; `null` hands the camera back.
+   * A resident-stage change also clears it. Player input never calls this.
+   */
+  public setCameraFocusOverride(point: readonly [number, number, number] | null): void {
+    this.cameraFocusOverride = point === null ? null : [point[0], point[1], point[2]];
+  }
+
+  public getCameraFocusOverride(): readonly [number, number, number] | null {
+    return this.cameraFocusOverride;
+  }
+
   public setReduceMotionAndFlashing(enabled: boolean): void {
     this.reduceMotionAndFlashing = enabled;
   }
@@ -239,6 +265,10 @@ export class PlaySession {
       stage: residentStage,
       characterVisuals: this.characterVisuals,
       focusEntityId: this.focusEntityId,
+      ...(this.cameraFocusOverride !== null
+        ? { focusPositionOverride: this.cameraFocusOverride }
+        : {}),
+      zoomedOut: this.zoomedOut,
       dtSeconds,
       ...(input?.aspect !== undefined && Number.isFinite(input.aspect) && input.aspect > 0
         ? { aspect: input.aspect }
@@ -334,6 +364,7 @@ export class PlaySession {
     }
     const releasedStageId = this.residentStage?.stageId ?? null;
     this.residentStage = next;
+    this.cameraFocusOverride = null;
     return releasedStageId;
   }
 }

@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  CAMERA_ZOOM_OUT_FACTOR,
   formatPropSemanticId,
   PlaySession,
   RenderFrameBuilder,
@@ -118,6 +119,48 @@ describe('PlaySession stage selection and rendering', () => {
     expect(barred.coordinator.getWorldState()).toBe(before);
     expect(barred.session.getResidentStage()?.spaceId).toBe('space_room');
     expect(barred.session.getStatus()).toBe('blocked');
+  });
+
+  it('keeps the zoom-out and clears the focus override when the resident stage changes', () => {
+    const { coordinator, session } = doorSession('open');
+    const build = vi.spyOn(RenderFrameBuilder.prototype, 'buildFrame');
+    session.setReduceMotionAndFlashing(true);
+    session.toggleZoomOut();
+    session.setCameraFocusOverride([3, 1, -2]);
+    expect(session.requestMove('wp_lane')).toBe('path');
+    let arrived = session.frame(1 / 60);
+    for (let i = 1; i < 600 && arrived.releasedStageId === null; i += 1) {
+      arrived = session.frame(1 / 60);
+      if (arrived.releasedStageId === null) {
+        expect(session.getCameraFocusOverride()).toEqual([3, 1, -2]);
+        expect(build.mock.lastCall?.[0].focusPositionOverride).toEqual([3, 1, -2]);
+      }
+    }
+    expect(arrived.residentStage?.spaceId).toBe('space_yard');
+    expect(build.mock.lastCall?.[0].focusPositionOverride).toBeUndefined();
+    expect(build.mock.lastCall?.[0].zoomedOut).toBe(true);
+    build.mockRestore();
+    expect(session.getCameraFocusOverride()).toBeNull();
+    expect(session.isZoomedOut()).toBe(true);
+    const camera = arrived.renderFrame?.camera;
+    expect(camera?.activeVolumeId).toBe('vol_space_yard');
+    expect(
+      Math.hypot(
+        (camera?.position[0] ?? Number.NaN) - (camera?.lookAt[0] ?? Number.NaN),
+        (camera?.position[1] ?? Number.NaN) - (camera?.lookAt[1] ?? Number.NaN),
+        (camera?.position[2] ?? Number.NaN) - (camera?.lookAt[2] ?? Number.NaN),
+      ),
+    ).toBeCloseTo(Math.hypot(0, 8, 10) * CAMERA_ZOOM_OUT_FACTOR, 6);
+
+    let settled = arrived;
+    for (let i = 0; i < 600; i += 1) {
+      settled = session.frame(1 / 60);
+    }
+    const walker = coordinator.getWorldState().entities['char_walker'];
+    const origin = session.getSpaceOrigin();
+    settled.renderFrame?.camera.lookAt.forEach((value, axis) => {
+      expect(value).toBeCloseTo((walker?.position[axis] ?? Number.NaN) - (origin[axis] ?? 0), 3);
+    });
   });
 
   it('keeps the resident stage and reports missing_stage for an unregistered space', () => {
