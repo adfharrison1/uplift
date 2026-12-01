@@ -1,0 +1,72 @@
+# Finding inventory
+
+## Proposal audits
+
+The auditors were A1 (architecture, adversarial, determinism and hardware), A2 (completeness, design alignment and atomicity) and A3 (game standards, safety, accessibility and extensibility), all on `sonnet`. The verification notes are in [proposal-reviews.md](proposal-reviews.md).
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| A1-01 | major | X-then-Z dropping sticks on oblique faces and discs. | accepted | D4 tangent slide when both parts are dropped; spec "slides along an angled face". |
+| A1-02, A3-01 | major | The crossing direction compares waypoints in two overlapping room frames, and a half-plane test lets a walker teleport past a door. | accepted | D5/D6: a per-room crossing direction from the door prop in that room, a `60°` cone, and warnings for sides without a direction; specs "walking past or away does not cross" and "a side with no crossing direction". |
+| A1-03, A3-08 | major | The escape rule needs signed clearance, a floor metric, an epsilon and oscillation tests. | accepted | D4 signed clearances for the floor, discs, rectangles and circles with a `1e-9` tolerance; task 2.1 escape tests, including a leaf closing on the body. |
+| A1-04, A2-04 | major | An ajar landing at the leaf centre is blocked, and the door numbers were unpinned and contradictory. | accepted | D8 pins both door positions and yaws with no waypoint moves; clearances of `0.5` m in every state; spec "every passable landing and approach is clear"; ajar walks both ways. |
+| A1-05 | minor | Render hinge angles should not be domain constants. | accepted | D5: application bakes `hingeYawByState` from the exported `portalHingeYawRadians`; domain only looks it up. |
+| A1-06, A2-13 | minor | The roadmap's `blocksMovement` revisit was not decided, and overhead parts block. | accepted (decision) | D5: every stage prop blocks, with no flag; overhead parts are a recorded gap; proposal non-goal. |
+| A1-07 | minor | Codec cross-field validation and closed rejection codes. | accepted | D1 codec validation; D2 lists `not_direct_body`, `invalid_steer` and `direct_body`; tasks 1.1 and 1.2. |
+| A1-08 | minor | `.default()` changes every parsed blueprint, and the mode can drift from saves. | accepted | D1: optional field; `loadFromSlot` takes the registry mode; spec "loading takes the mode from the registry". |
+| A1-09 | minor | A rejected steer leaves the body walking and is retried every frame. | accepted | D7 clear-on-rejection; spec "a rejected steer clears instead of repeating". |
+| A1-10 | minor | Steer effects have no step ordering, and crossings are untelemetered. | partly accepted | Crossings and refusals are logged (D6). `worldTick` is not advanced per steer, because other systems read it; the telemetry sequence orders effects against kinematics records (D2). |
+| A1-11, A2-10 | minor | The `0.44` m and `0.22` m limits can be short by one step. | accepted | Specs state "within one sub-step"; D3 notes that NPCs moved earlier in the step can come one sub-step closer. |
+| A1-12, A2-11, A3-10 | minor | Square footprints over-block round parts, and the constants claim is vacuous. | accepted | D5 circle blockers containing every vertex; spec "radial and icosahedron parts"; task 3.1 vertex-containment test. |
+| A1-13 | minor | Silent skips and an immobile body with no stage; warm-up after a crossing is untested. | accepted | D5 warnings, recorded as telemetry; D7 launch refusal; task 3.2 tests for warm-up after a crossing and an empty steer while warming. Telemetry is capped at `2048` (D Risks). |
+| A1-14 | nit | Test the hinge swing sign and the 180° turn. | accepted | Task 2.1. |
+| A1-15 | nit | Loose code claims: hinge site, `stepFrame` teleport, stale `Blocked`, private helpers, result fields, turn convention, stale `waypointId`. | accepted | Design Context, D2 (`moving` → `idle`), D3 (helpers moved, optional result arrays, own-frame turn), D6 (`tick` only). `waypointId` is the last crossed or spawned waypoint for a walking direct body. |
+| A2-01 | major | A `.default()` mode breaks the typecheck on every character literal. | accepted | D1 optional field (A1-08). |
+| A2-02 | major | The input-frame-to-body seam is manual only. | accepted | D7; task 4.1 chains `applyInputFrame` into `session.frame`; task 4.2 key walks use the chain; spec "the page's keys reach the body". |
+| A2-03 | major | Holding `W` cannot cross both ways, and `±X` is unreachable. | accepted | D8: the yard is crossed with `W` and the chambers with `S`; specs reworded. |
+| A2-05, A3-09 | minor | A large `dt` tunnels. | accepted | D3 sub-steps of at most `1/60` s; spec "a large step is sub-stepped". |
+| A2-06 | minor | Crossings are not logged. | accepted | D6 `portal_crossing` telemetry; spec "a crossing is logged". |
+| A2-07 | minor | `stepFrame` has no `teleportEntityIds`. | accepted | D6 and task 2.2: `tick` only. |
+| A2-08 | minor | The save scenarios ended at the codec. | accepted | Task 1.2 coordinator save and load; codec rejection tests in 1.1. |
+| A2-09 | minor | Missing scenarios: diagonal, steer with turn, zero speed, no-geometry crossing, warm-up, missing stage, rejected retry, far floor click, status order. | accepted | Added to the `direct-locomotion` spec and tasks 1.2, 2.1, 3.2; D2 order `paused` → `unknown_entity` → `direct_body` → `zero_speed`. |
+| A2-12 | minor | The angle helpers are private. | accepted | D3: moved to `DirectLocomotion.ts`. |
+| A2-14 | minor | One commit leaves the operative immovable, and the closed-across claim is untested. | accepted | Tasks reordered: page 4.1, content 4.2; task 4.2 tests the closed leaf across the crossing line. |
+| A2-15 | minor | Main specs for registries, kinematics and shapes get no delta, and the roadmap notation is wrong. | accepted in part | The new behaviour is ADDED in `direct-locomotion` and existing waypoint behaviour is unchanged, so no MODIFIED delta is needed; task 5.1 writes `(new) direct-locomotion`. |
+| A2-16, A3-02 | major | The chambers side had no door: an invisible trigger and an invisible wall. | accepted | D8: both stages draw the door; task 4.2 checks prop sharing. |
+| A2-17 | nit | Facing lag, and commit scopes. | accepted (recorded) | D Risks; the tasks preamble notes the scopes. |
+| A3-03 | major | A blocked landing silently soft-locks. | accepted | D6 two fallbacks, a refusal report and status `landing_blocked` (O-02). |
+| A3-04 | major | No event source for footsteps or noticing. | accepted | D3 `directSteps`; spec "a walking step is reported"; task 5.1 roadmap notes. |
+| A3-05 | major | A unit-only steer is a dead end for analog input. | accepted | D2: lengths in `(0, 1]`; spec "a shorter steer walks slower". |
+| A3-06 | minor | Chord release leaks into turn-in-place. | accepted | D7 `0.1` s turn grace; specs "a brief turn between chords is ignored" and "a held turn turns the body". |
+| A3-07 | minor | Moonwalk on reversal, and an undefined 180° tie. | accepted in part | The tie is pinned to increasing yaw (spec and task 2.1). Movement is not gated on facing, following the owner's instant start-and-stop design; walk and yaw speeds are tunable content; the manual run records a feel verdict. |
+| A3-11 | minor | The camera at a room change was unspecified. | accepted | D6: the stage change re-initialises the springs; spec "a crossing swaps the stage and cuts the camera". |
+| A3-12 | minor | Release during pause. | accepted | D7; spec "pausing stops the body and keeps it stopped". |
+| A3-13 | minor | Hold-or-toggle seam. | accepted | D7: `PlayFrameInput.steer` is source-agnostic, and the input layer owns stop conditions. |
+| A3-14 | minor | Direct and waypoint separation, and multiple direct bodies. | accepted | D3 states both. |
+| A3-15 | nit | Determinism overclaim, mid-walk save, no-geometry diagnostic, reachability test. | accepted | D Risks reworded; D7 launch refusal and warnings; task 4.2 approach-clearance test. |
+
+## Delta audit (third room, O-04)
+
+One auditor (`sonnet`) checked the D8 and D10 geometry numerically and confirmed every door leaf, swing, threshold clearance (`0.50` m closed, `0.68` m ajar, `0.76` m open), landing, fallback and prop placement.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| X-01 | major | D10 used the mean for origins; `spaceOrigin` is the bounding-box midpoint. | accepted | Verified in `SpaceFrame.ts`. Hall `[21, 0, 0]`, chambers `[7, 0, −0.5]`, yard `[2, 0, 1.5]`, with floors corrected; every placement still fits. |
+| X-02 | major | `PlayInput.test.ts` asserts exact `waypointIds()` lists, which the new waypoints change. | accepted | D10 fixes the `connectedSpaceIds` order and append rule; task 4.3 updated-tests list. |
+| X-03 | minor | `crate_stack` offsets made the multi-part case vacuous. | accepted | D10: L-shaped union, with the second box at `[0.7, 0.3, 0.3]`. |
+| X-04 | minor | "Opened from the dev HUD" was imprecise: leaf clicks cycle through `barred`. | accepted | D10 and the manual list name the leaf clicks and the stage-lab buttons. |
+| X-05 | minor | Ordering constraints for existing tests were unstated. | accepted | D10 and task 4.3: the hall is third, the clerk visual last, header comments updated. |
+| X-06 | minor | Collision prop ids were unspecified. | accepted | D10: a unique `propId` per collision prop. Stage-only props are accepted by launch checks. |
+| X-07 | nit | The barrel radius should use the schema's field names. | accepted | D10 `radiusTop` and `radiusBottom`. |
+| X-08 | nit | The yaw-`π` crossing has float residue. | accepted | D10: compare with `toBeCloseTo`. |
+| X-09 | nit | The hall's required space fields were unlisted. | accepted | D10 hall space fields. |
+
+## Owner decisions
+
+| ID | Decision | Recorded in |
+| --- | --- | --- |
+| O-01 | The larger change is fine: four runtime layers and nine tasks (2026-12-01). | proposal Impact, tasks preamble |
+| O-02 | A crossing lands in the room on the far side of the door; the door waypoint is fine, as long as the room transition has visibly occurred (2026-12-01). | design D6, spec crossing requirement |
+| O-03 | Ajar crossing by the portal rule is fine for now; a "player opens door" animation may be asked for later (2026-12-01). | proposal non-goals, design D8 |
+| O-04 | For testing, add a third room with an ajar door from the second room, a closed door at the opposite ends of rooms 1 and 3, props in each room for navigation and collision testing, and another NPC in room 3 (2026-12-01). Clarified: the closed doors are one portal joining the yard and the hall (a loop). | proposal What Changes, design D10, task 4.3, starter-hold delta |
+| O-05 | The room 3 NPC stands idle (2026-12-01). | design D10 |
