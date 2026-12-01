@@ -1,0 +1,47 @@
+# Finding inventory
+
+Bootstrap G5 record for `05d-input-and-control-frame`. The checked ledger owns runtime defects S5-06, S5-09 and S5-11 for this change; this file records review findings and their dispositions.
+
+## Proposal audits
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| A1-01 | major | A `keyup` in an editable target would not release the key. | accepted | `keyUp` releases wherever the focus is; editable `focusin` releases all. Spec "A release inside a text field still releases", "Focusing a text field releases held keys"; design D2. |
+| A1-02, A3-01, A2-03 | major | Modifier chords are hijacked, and macOS withholds `keyup` while Cmd is held. | accepted | Ctrl, Meta and Alt chords are ignored and not prevented; Meta releases all. Spec requirement "Shortcuts, text entry and composition are left alone", scenario "Meta releases held keys"; design D2 rules 1–2. |
+| A1-03, A3-04 | major | Skipping the latch while not drawable leaves a stale yaw after a release and re-press during a warm-up. | accepted | The latch steps every frame and only the output is gated. Spec "Release and re-press during a warm-up re-latches"; design D5. |
+| A1-04 | major | The control yaw is stale on a swap frame, and absent with no render frame. | accepted | The latch takes `{ stageId, yawDegrees }` and latches only a yaw for the current stage; `null` gives no steer. Spec "A stale yaw is not latched", "A missing or non-finite yaw gives no steer"; design D1. |
+| A2-02 | major | The latch's behaviour across a room change is undecided. | accepted | It persists while keys stay held (fixed-camera convention). Spec "A room change mid-walk keeps the held direction"; design D1 alternatives. |
+| A1-05, A3-07 | major/minor | The charnel and fixture volumes change picture, and the offset direction becomes dead data. | accepted | Every authored volume derives yaw and pitch from its offset (`Math.atan2`); the spec requires every authored volume to land on `focus + offset`; fixtures are updated; README and AGENTS say lab offset edits change only distance. A schema refinement was rejected because it would reject saved lab JSON. |
+| A3-02 | major | Reduced motion cut only the zoom while the newly real yaw swings. | accepted | Reduced motion snaps pitch, yaw and distance. Spec "Reduced motion cuts a volume's yaw change"; design D3. Resolves A1-12. |
+| A3-03 | major | Free-cam stays in world axes after yaw becomes real. | accepted | Free-cam follows `controlBasis`. Spec "Free-cam follows the camera's yaw". |
+| A2-01 | major | The page wiring for lost keys has no test. | accepted | `bindInputEvents` takes event-target-shaped objects and is tested in task 3.1; task 4.1 adds a manual tab-switch check. |
+| A1-06, A2-05d | minor | A non-finite offset poisons the distance spring; the non-finite zoom-factor scenario is untestable. | accepted | A finite target fallback and non-finite spring reset. The scenario is reworded to "A degenerate offset does not escape". |
+| A1-07, A2-08 | minor | `releaseAll` does not say it drops pending presses; duplicate downs are undefined. | accepted | `releaseAll` clears both. Spec "A press just before focus loss is dropped", "A second keydown for a held key is not a new press". |
+| A1-08 | minor | A repeat for a released code could revive it. | accepted | A repeat never presses or revives. Spec "Auto-repeat is not a new press and does not revive a key"; design D2 rule 5. |
+| A1-09, A2-07 | minor | The free-cam delta is unbounded. | accepted | Capped at `0.25` s. Spec "A stalled frame does not throw the free-cam". |
+| A1-10, A3-09 | minor | The focus override has no lifecycle across room changes. | accepted | Cleared on a resident-stage change. Spec "A room change clears the override"; D4 says `07` wraps it in a directive object. |
+| A1-11, A3-06 | minor | `Space` activation on HUD buttons is dropped without a record. | accepted (documented) | Design D2 "Dev-HUD trade-off"; `Enter` keeps activation, so the HUD stays keyboard operable; the spec scenario says so. The narrower "prevent only on buttons" option was not taken, because Space and the arrows would then scroll the page. |
+| A1-12 | minor | The reduced-motion distance snap mixed with eased angles. | accepted | Superseded by A3-02: all three snap. |
+| A1-13 | nit | A duplicate visibility listener and no `pagehide`. | accepted | The input state registers its own listeners, including `pagehide`; the frame readout keeps its own. |
+| A1-14 | nit | Two codes bound to one action are unspecified. | accepted | Held per code; an action is held while any bound code is held. Spec requirement text; task 3.1 test. |
+| A1-15, A3-12 | nit | Zoom fog and legibility are unchecked; IME composition is not handled. | accepted | `isComposing` is ignored (spec "Composition input is ignored"); task 4.1 manual evidence records legibility and fog per room. |
+| A2-04 | minor | The roadmap row and the 07 row are not planned for update. | accepted | Task 5.1 updates this row's `specs_modified`, the `07` scope and the `05e` menu note. |
+| A2-05a–c | minor | Zoom over pause, input never touching the override, and the readout write-on-change lack tests. | accepted | Spec "The zoom survives pause and lab mode" and "Player input never moves the override"; tests in tasks 2.2 and 4.1; readout write-on-change tested through `createInputReadoutLine`. |
+| A2-06, A3-10 | minor | Steer is live while paused or in lab mode. | accepted | Steer is gated on not paused and not in lab mode. Spec "No steer while paused or in lab mode". |
+| A2-09 | minor | The manual list omits the move key on a HUD button. | accepted | Task 4.1 manual evidence covers `Space` and `W` on a focused HUD button, plus `Enter`. Text-field checks stay unit-only, because the page has no text field. |
+| A2-10 | nit | The task order is not inward-out. | accepted | Application and content (1.1, 2.1, 2.2) now precede interfaces (3.1, 4.1); the tasks note that G1 closes at 4.1. |
+| A2-11 | nit | The zenith burn pitch is untested. | accepted | Spec "Modifiers tilt the real pitch" names both modifiers; task 2.1 tests both. |
+| A3-05 | minor | Menus will need press consumption and suppress-until-release; reused sets would mutate. | accepted in part | Frames are frozen values (spec "Frames are independent values"). The suppression mask is deferred to `05e-modal-stack-use-and-menu`, which has the first consumer; task 5.1 adds the roadmap note. |
+| A3-08 | minor | The zoom factor has no acceptance criterion. | accepted | `1.6` is stated as playtest-tunable; task 4.1 manual evidence records legibility, walls and fog per room. |
+| A3-11 | minor | Key labels via `getLayoutMap` exist only in Chromium. | accepted (documented) | Design risk "Layouts and labels" records the fallback and the 05e remap. |
+| A3-13 | nit | The turn sign is not pinned to the domain yaw convention. | accepted | The turn is reported as `'left' | 'right'`, leaving the yaw sign to the locomotion change. |
+| A3-14 | nit | Use the existing clamped `dtSeconds`. | rejected | `computeFrameDeltaSeconds` does not clamp (`browserMain.ts:322-323`); the cap is added in `applyInputFrame` (A1-09). |
+
+## Owner decisions during planning
+
+| ID | Decision | Recorded in |
+| --- | --- | --- |
+| O-01 | WASD becomes a latched steer shown in a dev readout here; body movement stays in `05d-locomotion-footprint`. | proposal Why, design D1/D5 |
+| O-02 | The single zoom-out is a toggle on `KeyZ`. | proposal, design D3/D5 |
+| O-03 | `P` is the pause key now, replacing `F3`, and will be a pause-menu key (2026-12-01). Both ways in stay: `P` pauses at any time, even with menus open; `Escape` opens the pause menu only on an empty menu stack. | proposal, play-shell delta, design D2/D5, task 5.1 design-notes update |
+
