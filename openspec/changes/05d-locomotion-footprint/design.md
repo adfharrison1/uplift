@@ -40,7 +40,8 @@ What ships today, from the code:
   - `directSteer?: readonly [number, number]`;
   - `directTurn?: 'left' | 'right'`;
   - `portalHopCooldownSeconds?: number`.
-- **Codec.** `WorldStateCodec` lists the four fields and validates them across fields. The steer must be finite with length in `(0, 1 + 1e-6]`. The lockout must be finite in `[0, 0.4]`. Steer and turn may not both be present. None may appear without `locomotionMode: 'direct'`. A failure is the codec's existing validation error, so no world loads.
+- **Codec.** `WorldStateCodec` lists the four fields and validates them across fields. The steer must be finite with length in `(0, 1 + 1e-6]`. The lockout must be finite in `(0, 0.4]`; no lockout is stored only by omission, so it cannot hash two ways. Steer and turn may not both be present. None may appear without `locomotionMode: 'direct'`. A failure is the codec's existing validation error, so no world loads.
+- **Shared constants.** `PORTAL_CROSSING_LOCKOUT_SECONDS` and `isValidDirectSteer` live in `WorldState.ts` because the codec (D1) and the reducer (D2) share them. `DirectLocomotion.ts` (D3) imports them rather than redefining them.
 - **Load reconciliation.** `SimulationCoordinator.loadFromSlot` re-applies each entity's mode from the registered blueprint. A body that loads as waypoint drops any steer, turn and lockout. The mode is authored, not dynamic, so an old save of the proving pack still lets the operative walk (A1-08). Geometry is derived from the launch and never saved.
 
 ### D2. `set_direct_steer` is a discrete effect with explicit rejection codes

@@ -18,7 +18,7 @@ At every checkpoint:
 
 ## 1. Direct-mode contract
 
-- [ ] 1.1 Locomotion mode and direct entity fields. **Commit:** `feat(domain): add direct locomotion mode and entity fields`
+- [x] 1.1 Locomotion mode and direct entity fields. **Commit:** `feat(domain): add direct locomotion mode and entity fields`
   - **Files:**
     - `EpochBlueprints.ts` (design D1): optional `locomotionMode` on `CharacterBlueprintSchema`.
     - `WorldState.ts`: the optional `locomotionMode`, `directSteer`, `directTurn` and `portalHopCooldownSeconds` on `EntitySimulationState`, omitted at their defaults.
@@ -35,7 +35,7 @@ At every checkpoint:
       - **Rejected:**
         - a non-finite steer;
         - a steer length of `0` or more than `1`;
-        - a lockout outside `[0, 0.4]`;
+        - a lockout of `0` or outside `(0, 0.4]`;
         - a steer and a turn together;
         - direct fields without the direct mode.
     - **Goldens:** the golden scenario digests are unchanged.

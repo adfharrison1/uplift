@@ -130,6 +130,10 @@ export type AcousticBias = z.infer<typeof AcousticBiasSchema>;
 export const CharacterTierSchema = z.enum(['utility_schemer', 'role_routine', 'ambient_crowd']);
 export type CharacterTier = z.infer<typeof CharacterTierSchema>;
 
+/** How a body moves: along planned waypoint paths, or by a stored direct steer. */
+export const LocomotionModeSchema = z.enum(['waypoint', 'direct']);
+export type LocomotionMode = z.infer<typeof LocomotionModeSchema>;
+
 export const CharacterBlueprintSchema = z.object({
   id: EntityIdSchema,
   name: NonEmptyIdSchema,
@@ -145,6 +149,8 @@ export const CharacterBlueprintSchema = z.object({
   emergencyVice: NonEmptyIdSchema,
   inertiaPillars: z.array(InertiaPillarSchema).readonly(),
   separationWeight: z.number().min(0).max(1).optional(),
+  /** Omitted means `waypoint`. */
+  locomotionMode: LocomotionModeSchema.optional(),
 });
 export type CharacterBlueprint = z.infer<typeof CharacterBlueprintSchema>;
 

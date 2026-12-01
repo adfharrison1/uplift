@@ -99,6 +99,31 @@ export interface EntitySimulationState {
   readonly pendingStimuli: ReadonlyArray<PendingStimulus>;
   /** Omitted means `1` (personal space). `0` keeps packed authored spacing. */
   readonly separationWeight?: number | undefined;
+  /** Present only for a direct body; omitted means a waypoint body. */
+  readonly locomotionMode?: 'direct' | undefined;
+  /** Ground `[x, z]` direction of length `(0, 1]` held by a direct body; omitted when none. */
+  readonly directSteer?: readonly [number, number] | undefined;
+  /** Turn-in-place sign held by a direct body with no steer; omitted when none. */
+  readonly directTurn?: DirectTurn | undefined;
+  /** Seconds until a direct body may cross a portal again; omitted at `0`. */
+  readonly portalHopCooldownSeconds?: number | undefined;
+}
+
+export type DirectTurn = 'left' | 'right';
+
+/** A direct body may not cross another portal for this long after crossing one. */
+export const PORTAL_CROSSING_LOCKOUT_SECONDS = 0.4;
+/** A direct steer longer than `1` by more than this is invalid. */
+export const DIRECT_STEER_LENGTH_TOLERANCE = 1e-6;
+
+/** True when `steer` is a finite ground direction whose length is in `(0, 1]`, within tolerance. */
+export function isValidDirectSteer(steer: readonly [number, number]): boolean {
+  const [x, z] = steer;
+  if (!Number.isFinite(x) || !Number.isFinite(z)) {
+    return false;
+  }
+  const length = Math.hypot(x, z);
+  return length > 0 && length <= 1 + DIRECT_STEER_LENGTH_TOLERANCE;
 }
 
 export interface PropSimulationState {

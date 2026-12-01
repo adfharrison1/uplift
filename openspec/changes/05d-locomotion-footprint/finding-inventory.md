@@ -61,6 +61,25 @@ One auditor (`sonnet`) checked the D8 and D10 geometry numerically and confirmed
 | X-08 | nit | The yaw-`π` crossing has float residue. | accepted | D10: compare with `toBeCloseTo`. |
 | X-09 | nit | The hall's required space fields were unlisted. | accepted | D10 hall space fields. |
 
+## Task reviews
+
+Task 1.1 reviewers: L1A correctness, edges and performance (`sonnet`); L1B architecture, spec, types, coverage and document integrity (`sonnet`).
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| L1A-01 | minor | Explicit `undefined` on an optional entity field throws at encode, although the type allows it. | accepted (documented) | Matches the existing `separationWeight` behaviour. Domain AGENTS now says to clear a field by leaving it out; the later reducer tasks follow it. |
+| L1A-02 | minor | A stored lockout of `0` and an omitted lockout hash differently. | accepted | The codec requires a positive lockout (`(0, 0.4]`), so omission is the only "no lockout". Spec, design D1, task 1.1, README and AGENTS updated; test "a zero lockout, which must be omitted". |
+| L1A-03 | nit | Hash quantisation (`1e-5`) collapses steers shorter than that. | rejected | By design of the existing digest. Decode is lossless, and keyboard steers are unit length. |
+| L1A-04 | nit | The lockout bound is an exact float compare. | rejected (no action) | The lockout is only set to the constant and then decreased. |
+| L1A-05 | minor | The hash round-trip test refilled dropped fields from the original. | accepted | It now rebuilds from the decoded entity alone. |
+| L1A-06 | minor | Nothing asserts the hash distinguishes the new fields. | accepted | Test "gives each direct field its own hash". |
+| L1A-07 | nit | Boundaries and messages were untested. | accepted | Tests for `1 + 1e-6`, `-0` and exactly `0.4` accepted; `1 + 2e-6`, `0` and `0.4 + 1e-9` rejected; messages asserted; comment on the stored-mode literal. |
+| L1B-01 | minor | D3 says `DirectLocomotion.ts` owns the lockout constant, but this task put it in `WorldState.ts`. | accepted | Design D1 "Shared constants": the codec and reducer share them, and `DirectLocomotion.ts` imports them. |
+| L1B-02 | minor | No pinned hash of an old snapshot. | rejected | The golden suite pins pre-change digests and passes unchanged; the key-set test shows a waypoint body gains no key. |
+| L1B-03 | nit | Four names for one lockout. | accepted (documented) | Domain AGENTS says `portalHopCooldownSeconds` holds the portal-crossing lockout; names follow design D1. |
+| L1B-04 | nit | "A zero lockout" is not a default form, and the AGENTS bullet was dense. | accepted | The bullet is split into three. |
+| L1B (barrel) | — | Deferring the barrel exports to 2.1. | superseded by O-06 | The owner asked for the barrel in this task. |
+
 ## Owner decisions
 
 | ID | Decision | Recorded in |
@@ -70,3 +89,4 @@ One auditor (`sonnet`) checked the D8 and D10 geometry numerically and confirmed
 | O-03 | Ajar crossing by the portal rule is fine for now; a "player opens door" animation may be asked for later (2026-12-01). | proposal non-goals, design D8 |
 | O-04 | For testing, add a third room with an ajar door from the second room, a closed door at the opposite ends of rooms 1 and 3, props in each room for navigation and collision testing, and another NPC in room 3 (2026-12-01). Clarified: the closed doors are one portal joining the yard and the hall (a loop). | proposal What Changes, design D10, task 4.3, starter-hold delta |
 | O-05 | The room 3 NPC stands idle (2026-12-01). | design D10 |
+| O-06 | Task 1.1 may touch a fourth source file, `src/domain/index.ts`, to export the new symbols now (2026-12-01). | task 1.1 |

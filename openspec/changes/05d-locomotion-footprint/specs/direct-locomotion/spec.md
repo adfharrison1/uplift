@@ -40,7 +40,7 @@ A character blueprint MAY declare `locomotionMode` as `waypoint` or `direct`; an
 
 #### Scenario: A malformed direct snapshot is rejected
 
-- **WHEN** a snapshot gives an entity a steer with a non-finite component or a length outside `(0, 1]`, a lockout outside `[0, 0.4]`, both a steer and a turn, or a steer, turn or lockout without the direct mode
+- **WHEN** a snapshot gives an entity a steer with a non-finite component or a length outside `(0, 1]`, a lockout of `0` or outside `(0, 0.4]` (no lockout is stored by omission), both a steer and a turn, or a steer, turn or lockout without the direct mode
 - **THEN** decoding SHALL fail with a validation error and no world SHALL be loaded
 
 ### Requirement: A direct steer is stored without moving the body

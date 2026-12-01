@@ -7,7 +7,11 @@ import {
   PortalStateSchema,
   validateEntityId,
 } from '../registries/EpochBlueprints.js';
-import type { WorldState } from '../simulation/WorldState.js';
+import {
+  isValidDirectSteer,
+  PORTAL_CROSSING_LOCKOUT_SECONDS,
+  type WorldState,
+} from '../simulation/WorldState.js';
 
 const NonEmptyString = z.string().min(1);
 const NonNegativeInteger = z.number().int().nonnegative();
@@ -69,35 +73,67 @@ const InertiaPillarSnapshotSchema = z.strictObject({
   holderEntityId: ExactId.optional(),
 });
 
-const EntitySnapshotSchema = z.strictObject({
-  entityId: EntityIdSchema,
-  lineageId: NonEmptyString,
-  spaceId: NonEmptyString,
-  waypointId: NonEmptyString,
-  position: z.tuple([z.number(), z.number(), z.number()]),
-  yawRadians: z.number(),
-  walkSpeedMetersPerSec: z.number().nonnegative(),
-  yawSpeedRadiansPerSec: z.number().nonnegative(),
-  cognitivePhase: z.enum([
-    'idle',
-    'deliberating',
-    'moving',
-    'performing_dwell',
-    'cooldown',
-    'awaiting_trigger',
-  ]),
-  phaseRemainingSeconds: z.number().nonnegative(),
-  activeBehaviorId: NonEmptyString.optional(),
-  pendingDwellSeconds: z.number().nonnegative(),
-  pendingCooldownSeconds: z.number().nonnegative(),
-  requiresExternalTrigger: z.boolean(),
-  activePath: z.array(WaypointTargetSnapshotSchema),
-  drives: z.record(z.string(), z.number().min(0).max(1)),
-  emergencyVice: NonEmptyString,
-  inertiaPillars: z.array(InertiaPillarSnapshotSchema),
-  pendingStimuli: z.array(PendingStimulusSnapshotSchema),
-  separationWeight: z.number().min(0).max(1).optional(),
-});
+const EntitySnapshotSchema = z
+  .strictObject({
+    entityId: EntityIdSchema,
+    lineageId: NonEmptyString,
+    spaceId: NonEmptyString,
+    waypointId: NonEmptyString,
+    position: z.tuple([z.number(), z.number(), z.number()]),
+    yawRadians: z.number(),
+    walkSpeedMetersPerSec: z.number().nonnegative(),
+    yawSpeedRadiansPerSec: z.number().nonnegative(),
+    cognitivePhase: z.enum([
+      'idle',
+      'deliberating',
+      'moving',
+      'performing_dwell',
+      'cooldown',
+      'awaiting_trigger',
+    ]),
+    phaseRemainingSeconds: z.number().nonnegative(),
+    activeBehaviorId: NonEmptyString.optional(),
+    pendingDwellSeconds: z.number().nonnegative(),
+    pendingCooldownSeconds: z.number().nonnegative(),
+    requiresExternalTrigger: z.boolean(),
+    activePath: z.array(WaypointTargetSnapshotSchema),
+    drives: z.record(z.string(), z.number().min(0).max(1)),
+    emergencyVice: NonEmptyString,
+    inertiaPillars: z.array(InertiaPillarSnapshotSchema),
+    pendingStimuli: z.array(PendingStimulusSnapshotSchema),
+    separationWeight: z.number().min(0).max(1).optional(),
+    locomotionMode: z.literal('direct').optional(),
+    directSteer: z.tuple([z.number(), z.number()]).optional(),
+    directTurn: z.enum(['left', 'right']).optional(),
+    // Omission is the only form of no lockout, so a stored `0` cannot hash differently.
+    portalHopCooldownSeconds: z.number().positive().max(PORTAL_CROSSING_LOCKOUT_SECONDS).optional(),
+  })
+  .superRefine((entity, context) => {
+    const direct = entity.locomotionMode === 'direct';
+    for (const field of ['directSteer', 'directTurn', 'portalHopCooldownSeconds'] as const) {
+      if (!direct && entity[field] !== undefined) {
+        context.addIssue({
+          code: 'custom',
+          path: [field],
+          message: `${field} requires locomotionMode 'direct'`,
+        });
+      }
+    }
+    if (entity.directSteer !== undefined && !isValidDirectSteer(entity.directSteer)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['directSteer'],
+        message: 'directSteer must be finite with a length in (0, 1]',
+      });
+    }
+    if (entity.directSteer !== undefined && entity.directTurn !== undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['directTurn'],
+        message: 'directSteer and directTurn cannot both be set',
+      });
+    }
+  });
 
 const EntitiesSnapshotSchema = z
   .record(z.string(), EntitySnapshotSchema)
