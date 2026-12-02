@@ -7,9 +7,13 @@
  * Each frame calls the coordinator fixed-step tick once, then builds one render frame
  * for the resident stage. The session also holds the zoom-out flag, which survives room
  * changes, pause and lab mode, and an optional stage-local camera focus override, which a
- * resident-stage change clears. No DOM, Three.js, or content pack.
+ * resident-stage change clears. It builds the direct-locomotion geometry for the launch and
+ * passes the frame's steer to a direct focus body whenever it changes. No DOM, Three.js, or
+ * content pack.
  */
-import type { PortalState } from '../../domain/index.js';
+import type { DirectTurn, PortalState } from '../../domain/index.js';
+import type { GroundVector, SteerTurn } from '../input/ControlFrame.js';
+import { buildDirectGeometry } from '../locomotion/DirectGeometry.js';
 import type { RenderFrame, RenderFrameBuilder } from '../rendering/RenderFrameBuilder.js';
 import {
   checkStageShapes,
@@ -33,7 +37,21 @@ import type {
 export const FLOOR_WAYPOINT_RADIUS_METERS = 1.5;
 
 export type PlaySessionStatus =
-  WaypointMoveRequestStatus | PortalStateRequestStatus | 'missing_stage' | 'ready';
+  | WaypointMoveRequestStatus
+  | PortalStateRequestStatus
+  | 'missing_stage'
+  | 'ready'
+  | 'landing_blocked';
+
+/** A turn in place counts only once it has been held this long, so chord releases do not spin. */
+export const DIRECT_TURN_GRACE_SECONDS = 0.1;
+/** One frame adds at most this much to the turn grace, so a single hitch frame cannot satisfy it. */
+const MAX_TURN_GRACE_STEP_SECONDS = 1 / 30;
+
+export interface PlayFrameSteer {
+  readonly steer: GroundVector | null;
+  readonly turn: SteerTurn | null;
+}
 
 export type FloorClickResult = WaypointMoveRequestStatus | 'miss';
 
@@ -49,6 +67,8 @@ export interface PlaySessionLaunch {
 export interface PlayFrameInput {
   readonly reduceMotionAndFlashing?: boolean | undefined;
   readonly aspect?: number | undefined;
+  /** The page's steer for a direct focus body; omitted means no steer input this frame. */
+  readonly steer?: PlayFrameSteer | undefined;
 }
 
 export interface PlayFrameResult {
@@ -74,6 +94,10 @@ export class PlaySession {
   private freeCamOffset: readonly [number, number, number] = [0, 0, 0];
   private zoomedOut = false;
   private cameraFocusOverride: readonly [number, number, number] | null = null;
+  private heldTurn: SteerTurn | null = null;
+  private heldTurnSeconds = 0;
+  /** The last steer the reducer rejected, so the same input is not retried every frame. */
+  private rejectedSteerKey: string | null = null;
 
   public constructor(
     coordinator: SimulationCoordinator,
@@ -97,6 +121,20 @@ export class PlaySession {
     this.theme = launch.theme;
     this.focusEntityId = launch.focusEntityId;
     this.assertStageFloors();
+    this.assertDirectCharactersHaveStages();
+    // A stage for a space the registry lacks is tolerated, as before; it simply has no floor.
+    const registeredSpaces = coordinator.getRegistry().getAllSpaces();
+    const registeredIds = new Set(registeredSpaces.map((space) => space.id));
+    const geometry = buildDirectGeometry({
+      stages: new Map([...stages].filter(([spaceId]) => registeredIds.has(spaceId))),
+      shapes: launch.shapes,
+      spaces: registeredSpaces,
+    });
+    coordinator.setDirectGeometry({
+      spaces: geometry.spaces,
+      portalSides: geometry.portalSides,
+      shapeWarnings: geometry.warnings,
+    });
     this.resolveResident();
   }
 
@@ -204,6 +242,10 @@ export class PlaySession {
       this.status = 'unknown_entity';
       return null;
     }
+    if (entityId !== this.focusEntityId) {
+      this.clearDirectSteer(this.focusEntityId);
+      this.resetSteerMemory();
+    }
     this.focusEntityId = entityId;
     const released = this.resolveResident();
     if (this.status !== 'missing_stage') {
@@ -235,6 +277,13 @@ export class PlaySession {
       this.status = paused;
       return paused;
     }
+    if (
+      this.coordinator.getWorldState().entities[this.focusEntityId]?.locomotionMode === 'direct'
+    ) {
+      const direct: FloorClickResult = 'direct_body';
+      this.status = direct;
+      return direct;
+    }
     const waypointId = this.nearestActiveWaypoint(x, z);
     if (waypointId === null) {
       return 'miss';
@@ -248,7 +297,20 @@ export class PlaySession {
     if (input?.reduceMotionAndFlashing !== undefined) {
       this.reduceMotionAndFlashing = input.reduceMotionAndFlashing;
     }
+    if (input?.steer !== undefined) {
+      this.applyFrameSteer(input.steer, dtSeconds);
+    }
     this.lastTick = this.coordinator.tick(dtSeconds);
+    const refused =
+      this.lastTick.portalCrossingRefusals?.some(
+        (refusal) => refusal.entityId === this.focusEntityId,
+      ) === true;
+    if (refused) {
+      this.status = 'landing_blocked';
+    } else if (this.status === 'landing_blocked') {
+      // The refusal is a live condition, so a frame without one clears it.
+      this.status = 'ready';
+    }
     const releasedStageId = this.resolveResident();
     const residentStage = this.residentStage;
     if (residentStage === null) {
@@ -296,6 +358,83 @@ export class PlaySession {
     };
   }
 
+  /**
+   * Dispatches the frame's steer to a direct focus body when it differs from what the body
+   * holds. A turn counts only after `DIRECT_TURN_GRACE_SECONDS`; a rejected steer is cleared
+   * and not retried until the input changes.
+   */
+  private applyFrameSteer(input: PlayFrameSteer, dtSeconds: number): void {
+    const entity = this.coordinator.getWorldState().entities[this.focusEntityId];
+    if (entity?.locomotionMode !== 'direct') {
+      this.resetSteerMemory();
+      return;
+    }
+    let turn: DirectTurn | null = null;
+    if (input.steer === null && input.turn !== null) {
+      const step = Math.min(Math.max(dtSeconds, 0), MAX_TURN_GRACE_STEP_SECONDS);
+      this.heldTurnSeconds = input.turn === this.heldTurn ? this.heldTurnSeconds + step : step;
+      this.heldTurn = input.turn;
+      // A small tolerance so six 1/60 s frames reach the 0.1 s grace.
+      turn = this.heldTurnSeconds >= DIRECT_TURN_GRACE_SECONDS - 1e-9 ? input.turn : null;
+    } else {
+      this.heldTurn = null;
+      this.heldTurnSeconds = 0;
+    }
+    const steer = input.steer === null ? null : ([input.steer[0], input.steer[1]] as const);
+    const held = entity.directSteer;
+    const sameSteer =
+      steer === null
+        ? held === undefined
+        : held !== undefined && held[0] === steer[0] && held[1] === steer[1];
+    if (sameSteer && (entity.directTurn ?? null) === turn) {
+      // The input matches the body again, so a later rejected value may be retried.
+      this.rejectedSteerKey = null;
+      return;
+    }
+    const key = JSON.stringify([steer, turn]);
+    if (key === this.rejectedSteerKey) {
+      return;
+    }
+    const result = this.coordinator.dispatchEffects(
+      [
+        {
+          type: 'set_direct_steer',
+          entityId: this.focusEntityId,
+          steer: steer === null ? null : [steer[0], steer[1]],
+          turn,
+        },
+      ],
+      { actorId: this.focusEntityId },
+    );
+    if (result.rejectedEffects.length === 0) {
+      this.rejectedSteerKey = null;
+      return;
+    }
+    this.rejectedSteerKey = key;
+    this.clearDirectSteer(this.focusEntityId);
+  }
+
+  /** Clears a direct body's steer and turn, if it holds either. */
+  private clearDirectSteer(entityId: string): void {
+    const entity = this.coordinator.getWorldState().entities[entityId];
+    if (
+      entity?.locomotionMode !== 'direct' ||
+      (entity.directSteer === undefined && entity.directTurn === undefined)
+    ) {
+      return;
+    }
+    this.coordinator.dispatchEffects(
+      [{ type: 'set_direct_steer', entityId, steer: null, turn: null }],
+      { actorId: entityId },
+    );
+  }
+
+  private resetSteerMemory(): void {
+    this.heldTurn = null;
+    this.heldTurnSeconds = 0;
+    this.rejectedSteerKey = null;
+  }
+
   private nearestActiveWaypoint(x: number, z: number): string | null {
     const entity = this.coordinator.getWorldState().entities[this.focusEntityId];
     if (entity === undefined) {
@@ -336,6 +475,17 @@ export class PlaySession {
       return [0, 0, 0];
     }
     return spaceOrigin(space.waypoints.map((waypoint) => waypoint.position));
+  }
+
+  /** A direct character can only walk on a stage, so its starting space must have one. */
+  private assertDirectCharactersHaveStages(): void {
+    for (const character of this.coordinator.getRegistry().getAllCharacters()) {
+      if (character.locomotionMode === 'direct' && !this.stages.has(character.startingSpaceId)) {
+        throw new Error(
+          `Direct character '${character.id}' starts in space '${character.startingSpaceId}', which has no stage`,
+        );
+      }
+    }
   }
 
   private assertStageFloors(): void {

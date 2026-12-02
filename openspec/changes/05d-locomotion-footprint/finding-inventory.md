@@ -138,6 +138,27 @@ The original independent slots, `/root/task_3_1_correctness` and `/root/task_3_1
 | --- | --- | --- | --- |
 | T31P-01 | minor, test coverage | The transformed-box test derived the comparison yaw from the emitted blocker, so a wrong emitted yaw could pass the corner comparison. | fixed by primary; explicit authored-yaw and world-pivot assertions accompany the Three.js transform comparison. Focused suites pass 2 files/34 tests. Initially lacked independent evidence after the restart; independently verified and closed by the owner-requested architecture rerun. |
 
+## Task 3.2 review dispositions
+
+Task 3.2 reviewers: L32A correctness, edges and performance (`sonnet`); L32B architecture, spec, types, coverage and document integrity (`sonnet`). Both ran independently in Claude Code (Claude list step 1, first run, no fallback).
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| L32A-01 | major | The builder throws for a stage whose space the registry lacks, so a launch the session used to tolerate now fails. | accepted | `PlaySession` filters stages to registered spaces before building geometry; test "tolerates a stage for a space the registry lacks". |
+| L32A-02, L32B-04 | minor | `landing_blocked` stays set after the condition ends. | accepted | A frame without a refusal clears it to `ready`; the refusal test asserts the clear. |
+| L32A-03 | minor | A flipped turn, or a steer becoming a turn, stands the body for the `0.1` s grace. | accepted (documented) | Intended by the grace (chord releases must not spin); the application README says the body stands while a new or flipped turn waits. |
+| L32A-04, L32B-08 | minor | One long frame satisfies the turn grace at once. | accepted | Each frame adds at most `1/30` s; test "does not let one long frame satisfy the turn grace". Paused frames are by contract empty input from the page. |
+| L32A-05, L32B-09 | nit | The rejected-steer memory outlives a matching input. | accepted | Cleared whenever the input matches the body again. |
+| L32A-06 | nit | Per-frame allocation. | rejected (no action) | `JSON.stringify` runs only when a dispatch is needed; the rest is a small tuple. |
+| L32A-07 | minor | Weak or missing tests: turn flip, steer interrupt, post-dispatch state, same-id focus, shape warnings, unregistered stage. | accepted | Tests "restarts the grace when the turn flips or a steer interrupts it", post-dispatch `directSteer`, same-id focus keeps the steer, coordinator `missing_shape` telemetry, the unregistered-stage test. A missing shape cannot reach the builder through `PlaySession`, because `assertLaunchShapes` throws first, so forwarding is covered at the coordinator. |
+| L32B-01 | major | The "paused, lab mode or warming" test covered pause only. | accepted | Parameterised over pause and lab mode. Warming is a page state; it is covered by task 4.1's chained page test. |
+| L32B-02 | major | The camera-cut test could pass vacuously and did not prove no blend. | accepted | It now requires both render frames, asserts the crossing frame looks at the body, and asserts the previous room frame's look-at is more than `1` m away, so an eased camera would fail. |
+| L32B-03 | minor | The application README still said nothing consumes the steer. | accepted | It now says `PlaySession.frame` consumes it. |
+| L32B-05 | minor | The `shapeWarnings` telemetry path was untested. | accepted | Coordinator test "records each unresolved shape as a missing_shape warning". |
+| L32B-06 | minor | Three source files where the task lists one. | accepted (recorded) | `SimulationCoordinator.ts` gains the optional `shapeWarnings` field (`PlaySession` has no telemetry port, and D7 requires the warnings be recorded); `index.ts` exports `PlayFrameSteer` and `DIRECT_TURN_GRACE_SECONDS` for the page. Three files, within the cap; recorded in task evidence. |
+| L32B-07 | minor | The tests guides did not mention `directDoorSession`. | accepted | `tests/README.md` and `tests/AGENTS.md` updated. |
+| L32B-10 | nit | A hard-coded walk speed in a test. | accepted | Derived from the fixture body. |
+
 ## Owner decisions
 
 | ID | Decision | Recorded in |

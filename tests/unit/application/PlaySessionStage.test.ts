@@ -19,7 +19,13 @@ import {
 } from '../../../src/content/index.js';
 import { makeStageBlueprint } from '../../support/makeStageBlueprint.js';
 import { makeShapeLibrary } from '../../support/makeShapeLibrary.js';
-import { THEME, character, coordinatorFor, doorSession } from './PlaySessionFixtures.js';
+import {
+  THEME,
+  character,
+  coordinatorFor,
+  directDoorSession,
+  doorSession,
+} from './PlaySessionFixtures.js';
 
 describe('PlaySession stage selection and rendering', () => {
   it('does not name a content pack or an exemplar place or character', () => {
@@ -538,5 +544,126 @@ describe('PlaySession stage selection and rendering', () => {
         },
       );
     });
+  });
+});
+
+describe('PlaySession with a direct focus body at a portal', () => {
+  const DT = 1 / 60;
+
+  it('crosses into the next room, swaps the stage that frame, and cuts the camera', () => {
+    const { coordinator, session } = directDoorSession('open');
+    expect(session.getResidentStage()?.spaceId).toBe('space_room');
+    const before = session.frame(DT);
+    const crossed = session.frame(DT, { steer: { steer: [0, 1], turn: null } });
+    const walker = coordinator.getWorldState().entities['char_walker'];
+    expect(walker?.spaceId).toBe('space_yard');
+    expect(crossed.residentStage?.spaceId).toBe('space_yard');
+    expect(crossed.releasedStageId).toBe('stage_space_room');
+    expect(session.getLastTick()?.teleportEntityIds).toContain('char_walker');
+    // The camera is placed for the new stage on that frame, looking at the body, not blending
+    // from the room's look-at, which differs.
+    const origin = session.getSpaceOrigin();
+    const lookAt = crossed.renderFrame?.camera.lookAt;
+    const previousLookAt = before.renderFrame?.camera.lookAt;
+    if (lookAt === undefined || previousLookAt === undefined) {
+      throw new Error('expected render frames on both sides of the crossing');
+    }
+    const expected = [0, 1, 2].map(
+      (axis) => (walker?.position[axis] ?? Number.NaN) - (origin[axis] ?? 0),
+    );
+    lookAt.forEach((value, axis) => {
+      expect(value).toBeCloseTo(expected[axis] ?? Number.NaN, 6);
+    });
+    expect(
+      Math.hypot(...previousLookAt.map((value, axis) => value - (expected[axis] ?? 0))),
+    ).toBeGreaterThan(1);
+  });
+
+  it('stays put and reports landing_blocked when every landing is covered', () => {
+    const { coordinator, session } = directDoorSession('open', { blockLanding: true });
+    const result = session.frame(DT, { steer: { steer: [0, 1], turn: null } });
+    expect(coordinator.getWorldState().entities['char_walker']?.spaceId).toBe('space_room');
+    expect(result.status).toBe('landing_blocked');
+    expect(session.getStatus()).toBe('landing_blocked');
+    // The refusal is live: a frame without one clears it.
+    session.frame(DT, { steer: { steer: null, turn: null } });
+    expect(session.getStatus()).toBe('ready');
+  });
+
+  it('tolerates a stage for a space the registry lacks', () => {
+    const base = directDoorSession();
+    const session = new PlaySession(base.coordinator, new RenderFrameBuilder(), {
+      stages: new Map([
+        ['space_room', makeStageBlueprint('space_room')],
+        ['space_yard', makeStageBlueprint('space_yard')],
+        ['space_unregistered', makeStageBlueprint('space_unregistered')],
+      ]),
+      shapes: makeShapeLibrary(),
+      characterVisuals: [],
+      theme: THEME,
+      focusEntityId: 'char_walker',
+    });
+    expect(session.getResidentStage()?.spaceId).toBe('space_room');
+  });
+
+  it('does not cross a closed door', () => {
+    const { coordinator, session } = directDoorSession('closed');
+    for (let frame = 0; frame < 10; frame += 1) {
+      session.frame(DT, { steer: { steer: [0, 1], turn: null } });
+    }
+    expect(coordinator.getWorldState().entities['char_walker']?.spaceId).toBe('space_room');
+  });
+
+  it('refuses a launch whose direct character starts in a space without a stage', () => {
+    const coordinator = coordinatorFor(
+      {
+        epochId: 'epoch_play',
+        packId: 'test_direct_missing_stage',
+        packVersion: 1,
+        imports: [],
+        spaces: [
+          {
+            id: 'space_room',
+            name: 'Room',
+            kind: 'indoor_room',
+            earshotRadiusMeters: 6,
+            surfaceMaterial: 'stone',
+            acousticClass: 'tight_interior',
+            ambientMaskLoudness: 0.1,
+            connectedSpaceIds: [],
+            waypoints: [{ id: 'wp_inside', position: [0, 0, 0] }],
+          },
+          {
+            id: 'space_cellar',
+            name: 'Cellar',
+            kind: 'indoor_room',
+            earshotRadiusMeters: 6,
+            surfaceMaterial: 'stone',
+            acousticClass: 'tight_interior',
+            ambientMaskLoudness: 0.1,
+            connectedSpaceIds: [],
+            waypoints: [{ id: 'wp_cellar', position: [0, 0, 0] }],
+          },
+        ],
+        props: [],
+        characters: [
+          character('char_watcher', 'space_room', 'wp_inside'),
+          { ...character('char_digger', 'space_cellar', 'wp_cellar'), locomotionMode: 'direct' },
+        ],
+      },
+      'fast',
+    );
+    const before = coordinator.getWorldState();
+    expect(
+      () =>
+        new PlaySession(coordinator, new RenderFrameBuilder(), {
+          stages: new Map([['space_room', makeStageBlueprint('space_room')]]),
+          shapes: makeShapeLibrary(),
+          characterVisuals: [],
+          theme: THEME,
+          focusEntityId: 'char_watcher',
+        }),
+    ).toThrow(/Direct character 'char_digger' starts in space 'space_cellar', which has no stage/);
+    expect(coordinator.getWorldState()).toBe(before);
   });
 });

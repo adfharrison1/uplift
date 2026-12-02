@@ -8,7 +8,13 @@ import {
 } from '../../../src/application/index.js';
 import { makeStageBlueprint } from '../../support/makeStageBlueprint.js';
 import { makeShapeLibrary } from '../../support/makeShapeLibrary.js';
-import { THEME, character, coordinatorFor, doorSession } from './PlaySessionFixtures.js';
+import {
+  THEME,
+  character,
+  coordinatorFor,
+  directDoorSession,
+  doorSession,
+} from './PlaySessionFixtures.js';
 
 const ROOM_OFFSET_LENGTH = Math.hypot(0, 8, 10);
 
@@ -330,5 +336,206 @@ describe('PlaySession controls and frame behavior', () => {
     expect(session.requestPortalState('prop_missing', 'barred')).toBe('unknown_prop');
     expect(coordinator.getWorldState()).toBe(before);
     expect(session.getStatus()).toBe('unknown_prop');
+  });
+});
+
+describe('PlaySession drives a direct focus body from the frame steer', () => {
+  const DT = 1 / 60;
+  const NONE = { steer: null, turn: null } as const;
+
+  function steerDispatches(spy: {
+    readonly mock: { readonly calls: ReadonlyArray<readonly unknown[]> };
+  }): unknown[] {
+    return spy.mock.calls
+      .flatMap((call) => {
+        const effects: unknown = call[0];
+        return Array.isArray(effects) ? (effects as unknown[]) : [];
+      })
+      .filter(
+        (effect) =>
+          typeof effect === 'object' &&
+          effect !== null &&
+          'type' in effect &&
+          effect.type === 'set_direct_steer',
+      );
+  }
+
+  function walker(session: ReturnType<typeof directDoorSession>) {
+    return session.coordinator.getWorldState().entities['char_walker'];
+  }
+
+  it('walks the focus body while a steer is held', () => {
+    const fixture = directDoorSession();
+    const speed = walker(fixture)?.walkSpeedMetersPerSec ?? Number.NaN;
+    for (let frame = 0; frame < 60; frame += 1) {
+      fixture.session.frame(DT, { steer: { steer: [-1, 0], turn: null } });
+    }
+    const body = walker(fixture);
+    expect(body?.position[0]).toBeCloseTo(8 - speed, 3);
+    expect(body?.position[2]).toBeCloseTo(0, 9);
+    expect(body?.spaceId).toBe('space_room');
+  });
+
+  it('dispatches a held steer once', () => {
+    const fixture = directDoorSession();
+    const spy = vi.spyOn(fixture.coordinator, 'dispatchEffects');
+    for (let frame = 0; frame < 30; frame += 1) {
+      fixture.session.frame(DT, { steer: { steer: [-1, 0], turn: null } });
+    }
+    expect(steerDispatches(spy)).toEqual([
+      { type: 'set_direct_steer', entityId: 'char_walker', steer: [-1, 0], turn: null },
+    ]);
+    expect(walker(fixture)?.directSteer).toEqual([-1, 0]);
+  });
+
+  it('clears the steer on release, and the body stays still', () => {
+    const fixture = directDoorSession();
+    for (let frame = 0; frame < 10; frame += 1) {
+      fixture.session.frame(DT, { steer: { steer: [-1, 0], turn: null } });
+    }
+    fixture.session.frame(DT, { steer: NONE });
+    const stopped = walker(fixture)?.position;
+    expect('directSteer' in (walker(fixture) ?? {})).toBe(false);
+    for (let frame = 0; frame < 10; frame += 1) {
+      fixture.session.frame(DT, { steer: NONE });
+    }
+    expect(walker(fixture)?.position).toEqual(stopped);
+  });
+
+  it('ignores a turn shorter than the grace and turns after it', () => {
+    const fixture = directDoorSession();
+    const spy = vi.spyOn(fixture.coordinator, 'dispatchEffects');
+    fixture.session.frame(DT, { steer: { steer: [-1, 0], turn: null } });
+    for (let frame = 0; frame < 3; frame += 1) {
+      fixture.session.frame(DT, { steer: { steer: null, turn: 'left' } });
+    }
+    fixture.session.frame(DT, { steer: { steer: [-1, 0], turn: null } });
+    expect(steerDispatches(spy).some((effect) => (effect as { turn: unknown }).turn !== null)).toBe(
+      false,
+    );
+
+    fixture.session.frame(DT, { steer: NONE });
+    const beforeTurn = walker(fixture)?.yawRadians ?? Number.NaN;
+    for (let frame = 0; frame < 5; frame += 1) {
+      fixture.session.frame(DT, { steer: { steer: null, turn: 'left' } });
+    }
+    expect(walker(fixture)?.directTurn).toBeUndefined();
+    expect(walker(fixture)?.yawRadians).toBe(beforeTurn);
+    fixture.session.frame(DT, { steer: { steer: null, turn: 'left' } });
+    expect(walker(fixture)?.directTurn).toBe('left');
+    fixture.session.frame(DT, { steer: { steer: null, turn: 'left' } });
+    expect(walker(fixture)?.yawRadians).not.toBe(beforeTurn);
+  });
+
+  it('restarts the grace when the turn flips or a steer interrupts it', () => {
+    const fixture = directDoorSession();
+    for (let frame = 0; frame < 4; frame += 1) {
+      fixture.session.frame(DT, { steer: { steer: null, turn: 'left' } });
+    }
+    for (let frame = 0; frame < 4; frame += 1) {
+      fixture.session.frame(DT, { steer: { steer: null, turn: 'right' } });
+    }
+    expect(walker(fixture)?.directTurn).toBeUndefined();
+    fixture.session.frame(DT, { steer: { steer: [1, 0], turn: null } });
+    for (let frame = 0; frame < 5; frame += 1) {
+      fixture.session.frame(DT, { steer: { steer: null, turn: 'right' } });
+    }
+    expect(walker(fixture)?.directTurn).toBeUndefined();
+    fixture.session.frame(DT, { steer: { steer: null, turn: 'right' } });
+    expect(walker(fixture)?.directTurn).toBe('right');
+  });
+
+  it('does not let one long frame satisfy the turn grace', () => {
+    const fixture = directDoorSession();
+    fixture.session.frame(0.5, { steer: { steer: null, turn: 'left' } });
+    expect(walker(fixture)?.directTurn).toBeUndefined();
+    fixture.session.frame(0.5, { steer: { steer: null, turn: 'left' } });
+    fixture.session.frame(0.5, { steer: { steer: null, turn: 'left' } });
+    expect(walker(fixture)?.directTurn).toBe('left');
+  });
+
+  // The page sends an empty steer while paused, in lab mode or warming; warming is a page
+  // state and is covered where the page drives the session.
+  it.each(['pause', 'lab mode'] as const)(
+    'clears the steer on an empty frame during %s, and the body stays still after',
+    (state) => {
+      const fixture = directDoorSession();
+      for (let frame = 0; frame < 10; frame += 1) {
+        fixture.session.frame(DT, { steer: { steer: [-1, 0], turn: null } });
+      }
+      if (state === 'pause') {
+        fixture.session.setPaused(true);
+      } else {
+        fixture.session.setLabMode(true);
+      }
+      fixture.session.frame(DT, { steer: NONE });
+      expect('directSteer' in (walker(fixture) ?? {})).toBe(false);
+      const held = walker(fixture)?.position;
+      if (state === 'lab mode') {
+        fixture.session.setLabMode(false);
+      }
+      fixture.session.setPaused(false);
+      for (let frame = 0; frame < 10; frame += 1) {
+        fixture.session.frame(DT, { steer: NONE });
+      }
+      expect(walker(fixture)?.position).toEqual(held);
+    },
+  );
+
+  it('dispatches nothing for a frame without steer input', () => {
+    const fixture = directDoorSession();
+    const spy = vi.spyOn(fixture.coordinator, 'dispatchEffects');
+    fixture.session.frame(DT);
+    fixture.session.frame(DT, { aspect: 2 });
+    expect(steerDispatches(spy)).toEqual([]);
+  });
+
+  it('clears the old body when the focus moves', () => {
+    const fixture = directDoorSession();
+    fixture.session.frame(DT, { steer: { steer: [-1, 0], turn: null } });
+    expect(walker(fixture)?.directSteer).toEqual([-1, 0]);
+    fixture.session.setFocusEntity('char_walker');
+    expect(walker(fixture)?.directSteer).toEqual([-1, 0]);
+    fixture.session.setFocusEntity('char_other');
+    expect('directSteer' in (walker(fixture) ?? {})).toBe(false);
+  });
+
+  it('clears a rejected steer and does not retry it', () => {
+    const fixture = directDoorSession();
+    fixture.session.frame(DT, { steer: { steer: [1, 0], turn: null } });
+    const spy = vi.spyOn(fixture.coordinator, 'dispatchEffects');
+    for (let frame = 0; frame < 5; frame += 1) {
+      fixture.session.frame(DT, { steer: { steer: [2, 0], turn: null } });
+    }
+    expect(steerDispatches(spy)).toEqual([
+      { type: 'set_direct_steer', entityId: 'char_walker', steer: [2, 0], turn: null },
+      { type: 'set_direct_steer', entityId: 'char_walker', steer: null, turn: null },
+    ]);
+    expect('directSteer' in (walker(fixture) ?? {})).toBe(false);
+  });
+
+  it('ignores the steer for a waypoint focus body', () => {
+    const fixture = directDoorSession();
+    fixture.session.setFocusEntity('char_other');
+    const spy = vi.spyOn(fixture.coordinator, 'dispatchEffects');
+    const before = fixture.coordinator.getWorldState().entities['char_other']?.position;
+    for (let frame = 0; frame < 10; frame += 1) {
+      fixture.session.frame(DT, { steer: { steer: [1, 0], turn: null } });
+    }
+    expect(steerDispatches(spy)).toEqual([]);
+    expect(fixture.coordinator.getWorldState().entities['char_other']?.position).toEqual(before);
+  });
+
+  it('refuses floor clicks and waypoint requests for a direct body', () => {
+    const fixture = directDoorSession();
+    const before = fixture.coordinator.getWorldState();
+    expect(fixture.session.clickFloor(8, 0)).toBe('direct_body');
+    expect(fixture.session.clickFloor(-50, 40)).toBe('direct_body');
+    expect(fixture.session.requestMove('wp_inside')).toBe('direct_body');
+    expect(fixture.session.getStatus()).toBe('direct_body');
+    expect(fixture.coordinator.getWorldState()).toBe(before);
+    fixture.session.setPaused(true);
+    expect(fixture.session.clickFloor(8, 0)).toBe('paused');
+    expect(fixture.session.requestMove('wp_inside')).toBe('paused');
   });
 });

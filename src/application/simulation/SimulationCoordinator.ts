@@ -404,6 +404,12 @@ export class SimulationCoordinator {
       readonly spaceId: string;
       readonly crossing: DirectGroundPoint;
     }>;
+    /** Stage props the geometry builder could not resolve; each is recorded as a warning. */
+    readonly shapeWarnings?: ReadonlyArray<{
+      readonly stageId: string;
+      readonly propId: string;
+      readonly kitbashId: string;
+    }>;
   }): void {
     const links: Array<NonNullable<StepKinematicsOptions['portalLinks']>[number]> = [];
     const warnings: Array<{ propId: string; spaceId: string; reason: string }> = [];
@@ -443,6 +449,18 @@ export class SimulationCoordinator {
       const second = sides[1];
       if (first !== undefined && second !== undefined)
         links.push({ propId: edge.propId, sides: [first, second] });
+    }
+    for (const miss of geometry.shapeWarnings ?? []) {
+      this.telemetry.record({
+        epochId: this.state.epochId,
+        worldTick: this.state.worldTick,
+        category: 'kinematics',
+        level: 'warn',
+        actorId: miss.propId,
+        action: 'direct_geometry_warning',
+        inputs: { ...miss, reason: 'missing_shape' },
+        message: `Prop '${miss.propId}' on stage '${miss.stageId}' has no footprint: shape '${miss.kitbashId}' is unresolved`,
+      });
     }
     for (const warning of warnings) {
       this.telemetry.record({

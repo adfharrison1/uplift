@@ -139,9 +139,11 @@ export {
   type TickPoseSnapshot,
 } from './simulation/SimulationCoordinator.js';
 export {
+  DIRECT_TURN_GRACE_SECONDS,
   FLOOR_WAYPOINT_RADIUS_METERS,
   type FloorClickResult,
   type PlayFrameInput,
+  type PlayFrameSteer,
   type PlayFrameResult,
   PlaySession,
   type PlaySessionLaunch,

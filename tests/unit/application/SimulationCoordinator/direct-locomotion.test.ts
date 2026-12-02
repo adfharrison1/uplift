@@ -173,6 +173,27 @@ describe('SimulationCoordinator with direct bodies', () => {
     expect(subject.getWorldState().entities['char_alpha']?.spaceId).toBe('space_alpha');
   });
 
+  it('records each unresolved shape as a missing_shape warning', () => {
+    const { subject, telemetry, spaces, portalSides } = portalSubject();
+    subject.setDirectGeometry({
+      spaces,
+      portalSides,
+      shapeWarnings: [{ stageId: 'stage_alpha', propId: 'prop_crate', kitbashId: 'lost_crate' }],
+    });
+    expect(telemetry.query({ action: 'direct_geometry_warning' })).toEqual([
+      expect.objectContaining({
+        level: 'warn',
+        actorId: 'prop_crate',
+        inputs: {
+          stageId: 'stage_alpha',
+          propId: 'prop_crate',
+          kitbashId: 'lost_crate',
+          reason: 'missing_shape',
+        },
+      }),
+    ]);
+  });
+
   it('warns once for a same-space link and skips it', () => {
     const { subject, telemetry, spaces, portalSides } = portalSubject(true);
     subject.setDirectGeometry({ spaces, portalSides });

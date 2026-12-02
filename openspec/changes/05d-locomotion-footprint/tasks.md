@@ -164,7 +164,7 @@ At every checkpoint:
   - **Docs:** update `src/application/README.md` and `AGENTS.md`.
   - **Verify:** `npx vitest run tests/unit/application`, `npm run verify`.
 
-- [ ] 3.2 Session steer dispatch. **Commit:** `feat(application): drive the direct focus body from the frame steer`
+- [x] 3.2 Session steer dispatch. **Commit:** `feat(application): drive the direct focus body from the frame steer`
   - **Files:**
     - `PlaySession.ts` (design D7):
       - build and set the geometry, recording warnings as telemetry;
