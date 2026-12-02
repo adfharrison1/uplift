@@ -197,6 +197,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
     - `design/look-library.md`;
     - `design/README.md`, with its scope wording widened under document integrity;
     - `DESIGN_NOTES.md`: the status-index row with roadmap ids, a new Where-facts-live row, and the new parked id added to the Parked entries list. Dispositions are checked and recorded unchanged.
+    - Root `README.md` tools section: link the look library, replacing "planned and not yet present".
   - **Tests:** fixture libraries covering:
     - a missing capture;
     - a missing patch;
@@ -214,6 +215,8 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
       - all present gives `compatible`, exit `0`;
       - a missing ffmpeg gives the media helper `incompatible`, the overall state `degraded`, exit `2`;
       - a missing optional skill gives `degraded`;
+      - a missing link, a dangling link, a link to the wrong target, or a real folder in place of a link, in a listed harness folder, each gives `degraded` naming the folder;
+      - a machine whose harnesses all read the shared folder needs no links and stays `compatible`;
       - a missing Playwright or browser gives `incompatible`, exit `1`;
       - a version mismatch gives `incompatible`;
       - a fixture of the real `playwright cli --help` output;
@@ -227,7 +230,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
       - `SIGINT` mid-run tears down with escalation after `500` ms;
       - the `kill-all` fallback;
       - console errors and blocked requests fail the run.
-  - **Docs:** the root README tools section; the tests README.
+  - **Docs:** the root README tools section (name `playtest:doctor` and `playtest:smoke`); the tests README.
   - **Verify:**
     - `npx vitest run tests/unit/tooling/PlaytestDoctor.test.ts tests/unit/tooling/PlaytestSmoke.test.ts`;
     - `npm run playtest:doctor` is `compatible` or a justified `degraded`;
@@ -260,14 +263,16 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
 
 - [ ] 4.4 Maintenance matrix and review governance. **Commit:** `feat(review): classify agent playtest impact in proposals`
   - **Files:**
-    - `.agents/skills/uplift-playtest/references/maintenance-matrix.yaml` (D9: surfaces with globs, pinned external skills, `contract_version`, canary);
+    - `.agents/skills/uplift-playtest/references/maintenance-matrix.yaml` (D9: surfaces with globs, pinned external skills with the shared folder first in their harness locations and the Three.js pin `0e181866f095b5f06d005133876e926515390d95`, `contract_version`, canary);
     - `tests/architecture/playtest_tooling.test.ts` (matrix resolution, globs, the proposal section on active changes, the `unverified` block);
     - `openspec/config.yaml`:
       - one proposal rule;
       - context wording changed from "links all ten workflows" to "links every project workflow", with the budget re-measured.
-  - **Docs:** the uplift-review-gates `references/delivery.md` proposal section; the tests AGENTS.
+  - **Docs:** the uplift-review-gates `references/delivery.md` proposal section; the tests AGENTS; the root README tools section points to the matrix for the pin, replacing the interim "change evidence" wording.
   - **Tests:**
     - a stale skill path, command, test target and empty glob each fail;
+    - an external skill without the shared folder location fails;
+    - a README without the `agent-playtesting-tools` section fails;
     - a fixture proposal with no impact section fails;
     - a fixture `unverified` change with a checked task fails;
     - this change and the shipped matrix pass.
@@ -297,6 +302,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
       - when to run `playtest:probe` and how to read its table (D12);
       - the input-burst loop credited to Trail of Bits.
     - **Root AGENTS:** one link line, ending at no more than `1050` words.
+    - **Root `README.md` tools section:** name the playtest skill as the workflow that uses these tools.
   - **Verify:** `npx vitest run tests/architecture/`; `wc -w AGENTS.md` is at most `1050`.
 
 - [ ] 5.3 Prototype, judge and the diagnostic guides. **Commit:** `docs(skills): add playtest prototype, judging and guides`

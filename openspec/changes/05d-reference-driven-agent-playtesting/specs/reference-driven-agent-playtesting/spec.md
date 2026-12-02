@@ -278,7 +278,7 @@ The media helper SHALL accept a local regular file and an output directory as pr
 The doctor SHALL report each component as `compatible`, `degraded` or `incompatible`, with a reason. The overall result SHALL be:
 
 - `incompatible` when a core component fails: Playwright, its browser, the repository skill, or the contract version;
-- `degraded` when only capability components fail: FFmpeg, ffprobe, the media helper, or the specialist skills;
+- `degraded` when only capability components fail: FFmpeg, ffprobe, the media helper, or the specialist skills or their harness links;
 - `compatible` otherwise.
 
 #### Scenario: A degraded machine
@@ -290,6 +290,11 @@ The doctor SHALL report each component as `compatible`, `degraded` or `incompati
 
 - **WHEN** Playwright is absent
 - **THEN** the overall state SHALL be `incompatible` and the doctor SHALL exit with the incompatible status
+
+#### Scenario: A dangling harness link
+
+- **WHEN** the specialist skills are present in the shared skill folder but a harness folder listed in the matrix has a missing or dangling link to one of them
+- **THEN** the doctor SHALL report that link `degraded`, naming the harness folder and skill, and the overall state SHALL be `degraded`
 
 ### Requirement: The smoke runner exercises the real page and cleans up
 

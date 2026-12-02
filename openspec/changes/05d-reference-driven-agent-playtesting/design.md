@@ -275,7 +275,8 @@ Owner-named options go on a further sheet. The incumbent endorsement question is
 | Contract version | core | the module constant equals the matrix `contract_version` |
 | FFmpeg, ffprobe | capability | `-version` |
 | Media helper | capability | the script exists and its tools are present |
-| Specialist skills | capability | the matrix `external_skills` locations, with the commit compared when a `.git` or stamp file exists |
+| Specialist skills | capability | each matrix `external_skills` entry in the shared folder `~/.agents/skills`, with the commit compared when a `.git` or stamp file exists |
+| Harness links | capability | each linked harness folder the matrix lists holds a symbolic link resolving to the shared copy; a missing or dangling link, a wrong target, or a real folder in its place is `degraded`, never `incompatible` |
 
 Overall result: core failure gives `incompatible` (exit `1`), capability failure gives `degraded` (exit `2`), and otherwise `compatible` (exit `0`).
 
@@ -336,13 +337,15 @@ Placement is `design/`, which holds planned and owner-directed design. `design/R
 `maintenance-matrix.yaml` holds:
 
 - `contract_version`;
-- `external_skills`, each with name, source URL, pinned commit, harness locations and `required`/`optional`;
+- `external_skills`, each with name, source URL, pinned commit (the Three.js skills at `0e181866f095b5f06d005133876e926515390d95`), harness locations and `required`/`optional`. Harness locations list the shared folder `~/.agents/skills` first, then each linked harness folder (D10);
 - `surfaces[]`, each with `id`, `description`, `paths` (globs), `triggers`, `skill_files`, `checks` (npm commands or test files) and `canary`.
 
-`playtest_tooling.test.ts` enforces four rules:
+`playtest_tooling.test.ts` enforces six rules:
 
 - every file, command and test target resolves;
 - every glob matches at least one file;
+- every external skill lists the shared folder among its harness locations;
+- the root README keeps its `agent-playtesting-tools` section, which skill and tool errors point to;
 - every active (non-archive) change's `proposal.md` has an `## Agent workflow impact` section that starts with one of the four classes;
 - a change classified `unverified` has no `[x]` task.
 
@@ -354,10 +357,12 @@ The config context's "links all ten workflows" becomes "links every project work
 
 The README's agent-playtesting tools section documents these per-machine installs:
 
-- `playwright cli install-browser chromium`, plus system Chrome as the fallback;
+- `playwright cli install-browser chromium`;
 - `playwright cli install --skills agents --global`, the official Playwright skill layout. No Playwright test configuration is needed, because the workflow uses the CLI only;
 - `brew install ffmpeg`;
-- six CloudAI-X skills, pinned by commit in the matrix: `threejs-materials`, `threejs-lighting`, `threejs-textures`, `threejs-shaders`, `threejs-postprocessing` and `threejs-performance`.
+- six CloudAI-X skills, copied at the commit pinned in the matrix (`0e181866f095b5f06d005133876e926515390d95`), not through the upstream installer: `threejs-materials`, `threejs-lighting`, `threejs-textures`, `threejs-shaders`, `threejs-postprocessing` and `threejs-performance`.
+
+**Any harness (owner request during task 1.1).** The shared folder `~/.agents/skills` holds the only copy, as real folders, because Codex reportedly does not discover symlinked skills there. A harness gets symbolic links only if it reads nothing but its own home folder; today that is Claude Code, through `~/.claude/skills`. Codex and Cursor read the shared folder directly, and Cursor also reads `~/.claude/skills`, so links for them would only duplicate skills. The README's link loop is the reference list of linked harness folders, and the matrix harness locations mirror it. The repository-side rule is the same: project skills live in `.agents/skills`, which Codex and Cursor read, and only Claude Code needs the `.claude/skills` link.
 
 `shader-art-coding` is documented for a future GLSL change but is not installed. Third-party installers run on the owner's machine at the owner's instruction. Pins plus the doctor's commit check catch drift, and checksums are out of scope.
 

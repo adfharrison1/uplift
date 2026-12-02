@@ -128,3 +128,13 @@ Two independent task reviewers on `sonnet` (Claude list step 1, no fallback): R1
   - `defects reconcile --check` ok, with 23 active and 59 resolved;
   - the README snippets were checked as above;
   - G5 used the bootstrap inventory.
+
+**Task 1.1 supplement: planning update (2 Dec 2026).** At the owner's request, after task 1.1 was committed, the update-change workflow folded the harness-neutral layout into the plan. It resolves T11-R2-01, R2-04, R2-06 and R2-07:
+
+- design D7 (harness links row), D9 (shared folder first, the Three.js pin, two new rules) and D10 (the any-harness layout);
+- the doctor requirement and its "A dangling harness link" scenario;
+- the playtest reference checks and their two new scenarios;
+- tasks 4.1, 4.2, 4.4 and 5.2 (tests and README pointers);
+- the proposal's Impact and specialist-skills wording.
+
+The rows above stay as committed.

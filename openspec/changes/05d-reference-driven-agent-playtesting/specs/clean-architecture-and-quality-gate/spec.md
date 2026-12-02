@@ -34,6 +34,8 @@ Architecture verification SHALL fail when:
 Architecture verification SHALL fail on any of the following:
 
 - a stale maintenance-matrix reference;
+- a matrix external skill whose harness locations omit the shared skill folder;
+- a root README without its agent playtesting tools section;
 - a look-library entry with a missing required field, a missing patch, or a missing or oversized capture;
 - a project skill without its `.claude/skills` link;
 - a routing case with an unknown workflow.
@@ -47,3 +49,13 @@ Architecture verification SHALL fail on any of the following:
 
 - **WHEN** a project skill directory has no matching `.claude/skills` link
 - **THEN** architecture verification SHALL fail and name the skill
+
+#### Scenario: An external skill outside the shared folder
+
+- **WHEN** a matrix external skill lists only harness-specific folders
+- **THEN** architecture verification SHALL fail and name the skill
+
+#### Scenario: The README setup section is missing
+
+- **WHEN** the root README has no `agent-playtesting-tools` section
+- **THEN** architecture verification SHALL fail and name the missing anchor

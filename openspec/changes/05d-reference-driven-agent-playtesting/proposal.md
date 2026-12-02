@@ -83,7 +83,7 @@ The roadmap orders this change after direct locomotion, which is archived, so th
   - **Trail of Bits web-game workflow:** the input-burst loop.
   - **`gokayfem/shader-skills`:** debug views on a fixed scale, black-frame checks, median-of-N timing, and skill evals with and without the skill plus near-miss tasks.
 
-  GLSL Lab and `glsl-studies` may be cited as references after their per-file licence is checked. Their tiers are noted as measured on an Apple M6. Specialist skills (Playwright CLI, six Three.js r186 skills) are installed on the developer's machine and pinned in the matrix.
+  GLSL Lab and `glsl-studies` may be cited as references after their per-file licence is checked. Their tiers are noted as measured on an Apple M6. Specialist skills (Playwright CLI, six Three.js r186 skills) are installed on the developer's machine in one shared skill folder, linked only for harnesses that need it, and pinned in the matrix.
 - **Pilot (owner-judged).**
   - **Round one:** base looks: the shipped toon, a softer five-band ramp, tuned smooth shading, and tuned smooth shading with a procedural surface.
   - **Round two:** attribution of the pick.
@@ -131,7 +131,7 @@ modified: this change creates the agent playtest workflow, its contract, matrix,
   - **Skill:** `.agents/skills/uplift-playtest/` and its link.
   - **Review workflow:** the uplift-review-gates delivery reference; an `openspec/config.yaml` rule and the context's workflow-count wording.
   - **Design:** `design/look-library.md`, `design/look/` and `design/README.md`; the `DESIGN_NOTES.md` status index, Where-facts-live and parked list.
-  - **Roadmap:** this row's scope and note, and a parked art-surface pipeline row.
+  - **Roadmap:** this row's scope (its stale note removed), and a parked art-surface pipeline row.
 - **Dependencies:**
   - **Predecessor:** archived `05d-locomotion-footprint`.
   - **Dependent:** `05d-arrival-hold-readability`, which consumes the tier and reserved-hue readings.
