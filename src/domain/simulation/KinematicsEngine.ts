@@ -19,6 +19,9 @@ import {
 import {
   type DirectGeometry,
   type DirectStepEvent,
+  type PortalLink,
+  type PortalCrossingEvent,
+  type PortalCrossingRefusal,
   stepDirectLocomotion,
   stepYawTowards,
 } from './DirectLocomotion.js';
@@ -59,6 +62,8 @@ export interface LocomotionTransitionEvent {
 export interface StepKinematicsOptions {
   readonly interruptedEntityIds?: ReadonlySet<string>;
   readonly directGeometry?: DirectGeometry;
+  /** Setup-owned links in prop-id order; first eligible link wins. */
+  readonly portalLinks?: ReadonlyArray<PortalLink>;
 }
 
 export interface KinematicsStepResult {
@@ -67,6 +72,8 @@ export interface KinematicsStepResult {
   readonly cognitiveTransitions: ReadonlyArray<CognitivePhaseTransitionEvent>;
   readonly locomotionTransitions: ReadonlyArray<LocomotionTransitionEvent>;
   readonly directSteps?: ReadonlyArray<DirectStepEvent>;
+  readonly portalCrossings?: ReadonlyArray<PortalCrossingEvent>;
+  readonly portalCrossingRefusals?: ReadonlyArray<PortalCrossingRefusal>;
 }
 
 interface PhaseStepOutcome {
@@ -697,6 +704,7 @@ export function stepKinematics(
     dtSeconds,
     options?.directGeometry ?? EMPTY_DIRECT_GEOMETRY,
     spaceKinds,
+    options?.portalLinks,
   );
 
   return {
@@ -709,5 +717,11 @@ export function stepKinematics(
     cognitiveTransitions,
     locomotionTransitions,
     ...(directResult.directSteps.length > 0 ? { directSteps: directResult.directSteps } : {}),
+    ...(directResult.portalCrossings.length > 0
+      ? { portalCrossings: directResult.portalCrossings }
+      : {}),
+    ...(directResult.portalCrossingRefusals.length > 0
+      ? { portalCrossingRefusals: directResult.portalCrossingRefusals }
+      : {}),
   };
 }

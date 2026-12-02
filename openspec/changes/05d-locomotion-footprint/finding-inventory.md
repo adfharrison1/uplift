@@ -110,6 +110,19 @@ Task 2.1 reviewers: T2.1-COR correctness, edges and performance (`gpt-5.6-sol`);
 | L21B-04 | minor | Test README and AGENTS omitted the new suite and its ownership. | fixed | Both test guides list `DirectLocomotion.test.ts`, its responsibilities and the progress-plus-confinement assertion rule. |
 | L21B-07 | minor | Symmetric rollback promised to retain facing and omit movement events, but tests asserted only position. | fixed | The head-on test pins both yaws under reversed insertion order and omitted `directSteps`. |
 
+## Task 2.2 review dispositions
+
+Independent reviewers: T22C correctness/edges/performance and T22A architecture/spec/types/coverage, both `gpt-5.6-sol` at high reasoning. The briefs included document fidelity and coherence respectively. Findings were independently checked against source before fixes; verification and G1–G6 are retained in [task-evidence.md](task-evidence.md).
+
+| ID | Severity/type | Trigger and claim | Disposition / owner / fix evidence |
+| --- | --- | --- | --- |
+| T22A-001 | minor, documentation coherence | The new portal-test paragraph appeared under Storage regression tests, misleading cold agents. | fixed by primary; own Direct locomotion tests heading now precedes it, original storage heading/prose retained. Architecture reviewer independently confirmed closure and clean diff. |
+| T22C-01 | minor, consumer logic | A moving destination blocker can clear within one integration/tick, leaving an earlier refusal alongside a successful crossing for the same body/portal. A session could show stale landing_blocked after changing room. | fixed by primary; success removes matching earlier result refusals in the domain and tick aggregation while telemetry retains attempt history. Moving-blocker regressions pass in both suites. Correctness reviewer independently closed on the refreshed diff and 26 focused tests. |
+| T22C-02 | minor, performance/document fidelity | Every integration copied/sorted links even with no active direct body, despite setup already sorting them. | fixed by primary; hot-path copy/sort removed, ordered setup-owned input documented in options and domain guides. Correctness reviewer independently closed. |
+| T22C-DOC | minor, documentation completeness | The newly added optional aggregated tick event arrays were absent from shipped guidance and test ownership notes. | fixed by primary; application and test guides describe event arrays and superseded-refusal semantics. Correctness reviewer independently closed against current README/AGENTS. |
+
+Primary consumer inspection also added optional aggregated events to `SimulationTickResult`: the later session status consumer needs refusals after `tick`, which previously exposed only teleport ids. Tests assert both arrays; architecture reviewer verified the refreshed trace. This stays within the planned coordinator file.
+
 ## Owner decisions
 
 | ID | Decision | Recorded in |

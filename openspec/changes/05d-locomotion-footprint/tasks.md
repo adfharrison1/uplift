@@ -113,7 +113,7 @@ At every checkpoint:
   - **Docs:** update `src/domain/README.md` and `AGENTS.md`.
   - **Verify:** `npx vitest run tests/unit/domain tests/golden`, `npm run verify`.
 
-- [ ] 2.2 Portal crossing and coordinator geometry. **Commit:** `feat(domain): move direct bodies through open portals`
+- [x] 2.2 Portal crossing and coordinator geometry. **Commit:** `feat(domain): move direct bodies through open portals`
   - **Files:**
     - `DirectLocomotion.ts` (design D6): links, crossing cone, lockout, landing fallbacks, `portalCrossings` and `portalCrossingRefusals`.
     - `KinematicsEngine.ts`: `portalLinks` in the options and the optional result arrays.

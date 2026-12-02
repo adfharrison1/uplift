@@ -1,5 +1,6 @@
 import type { PortalState, SpaceKind } from '../registries/EpochBlueprints.js';
 import type { EntitySimulationState, WorldState } from './WorldState.js';
+import { PORTAL_CROSSING_LOCKOUT_SECONDS } from './WorldState.js';
 
 export const DIRECT_BODY_RADIUS_METERS = 0.22;
 export const DIRECT_MAX_SUBSTEP_SECONDS = 1 / 60;
@@ -58,6 +59,117 @@ export interface DirectStepEvent {
 export interface DirectLocomotionResult {
   readonly entities: WorldState['entities'];
   readonly directSteps: ReadonlyArray<DirectStepEvent>;
+  readonly portalCrossings: ReadonlyArray<PortalCrossingEvent>;
+  readonly portalCrossingRefusals: ReadonlyArray<PortalCrossingRefusal>;
+}
+
+export interface PortalLinkSide {
+  readonly spaceId: string;
+  readonly waypointId: string;
+  readonly position: readonly [number, number, number];
+  readonly crossing?: DirectGroundPoint;
+}
+
+export interface PortalLink {
+  readonly propId: string;
+  readonly sides: readonly [PortalLinkSide, PortalLinkSide];
+}
+
+export interface PortalCrossingRefusal {
+  readonly entityId: string;
+  readonly propId: string;
+}
+
+export interface PortalCrossingEvent extends PortalCrossingRefusal {
+  readonly fromSpaceId: string;
+  readonly toSpaceId: string;
+}
+
+function stepPortalCooldown(entity: EntitySimulationState, dt: number): EntitySimulationState {
+  if (entity.portalHopCooldownSeconds === undefined) return entity;
+  const { portalHopCooldownSeconds, ...rest } = entity;
+  const remaining = portalHopCooldownSeconds - dt;
+  return remaining > DIRECT_CLEARANCE_EPSILON_METERS
+    ? { ...rest, portalHopCooldownSeconds: remaining }
+    : rest;
+}
+
+function tryPortalCrossing(
+  entity: EntitySimulationState,
+  entities: WorldState['entities'],
+  sortedEntityIds: ReadonlyArray<string>,
+  state: WorldState,
+  geometry: DirectGeometry,
+  links: ReadonlyArray<PortalLink>,
+  crossings: PortalCrossingEvent[],
+  refusals: PortalCrossingRefusal[],
+  spaceKinds?: ReadonlyMap<string, SpaceKind>,
+): EntitySimulationState {
+  const steer = entity.directSteer;
+  if (steer === undefined || entity.portalHopCooldownSeconds !== undefined) return entity;
+  const length = Math.hypot(...steer);
+  for (const link of links) {
+    const portalState = state.props[link.propId]?.portalState;
+    if (portalState !== 'open' && portalState !== 'ajar') continue;
+    const [first, second] = link.sides;
+    const near = first.spaceId === entity.spaceId ? first : second;
+    const far = near === first ? second : first;
+    if (
+      near.spaceId !== entity.spaceId ||
+      near.spaceId === far.spaceId ||
+      near.crossing === undefined ||
+      Math.hypot(entity.position[0] - near.position[0], entity.position[2] - near.position[2]) >
+        PORTAL_CROSSING_RADIUS_METERS ||
+      (steer[0] * near.crossing[0] + steer[1] * near.crossing[1]) / length < PORTAL_CROSSING_MIN_COS
+    )
+      continue;
+    const destination = geometry.get(far.spaceId);
+    if (destination !== undefined) {
+      const landed = { ...entity, spaceId: far.spaceId };
+      const limits = movementLimits(
+        landed,
+        entities,
+        sortedEntityIds,
+        state.props,
+        destination,
+        spaceKinds,
+      );
+      for (const offset of far.crossing === undefined
+        ? [0]
+        : [0, ...PORTAL_LANDING_FALLBACK_METERS]) {
+        const point: DirectGroundPoint = [
+          far.position[0] - (far.crossing?.[0] ?? 0) * offset,
+          far.position[2] - (far.crossing?.[1] ?? 0) * offset,
+        ];
+        // Landings require a clear point: the movement escape allowance does not apply.
+        if (!limits.every((limit) => limitClearance(limit, point) >= 0)) continue;
+        for (let index = refusals.length - 1; index >= 0; index -= 1) {
+          const refusal = refusals[index];
+          if (refusal?.entityId === entity.entityId && refusal.propId === link.propId)
+            refusals.splice(index, 1);
+        }
+        crossings.push({
+          entityId: entity.entityId,
+          propId: link.propId,
+          fromSpaceId: near.spaceId,
+          toSpaceId: far.spaceId,
+        });
+        return {
+          ...landed,
+          waypointId: far.waypointId,
+          position: [point[0], far.position[1], point[1]],
+          portalHopCooldownSeconds: PORTAL_CROSSING_LOCKOUT_SECONDS,
+        };
+      }
+    }
+    if (
+      !refusals.some((event) => event.entityId === entity.entityId && event.propId === link.propId)
+    ) {
+      refusals.push({ entityId: entity.entityId, propId: link.propId });
+    }
+    return entity;
+  }
+  return entity;
 }
 
 interface GroundVector {
@@ -586,20 +698,25 @@ export function stepDirectLocomotion(
   dtSeconds: number,
   directGeometry: DirectGeometry,
   spaceKinds?: ReadonlyMap<string, SpaceKind> | undefined,
+  portalLinks: ReadonlyArray<PortalLink> = [],
 ): DirectLocomotionResult {
   let entities = state.entities;
   const distances = new Map<string, number>();
+  const portalCrossings: PortalCrossingEvent[] = [];
+  const portalCrossingRefusals: PortalCrossingRefusal[] = [];
   let remainingSeconds = dtSeconds;
   const sortedEntityIds = Object.keys(entities).sort();
   const directEntityIds = sortedEntityIds.filter((entityId) => {
     const entity = entities[entityId];
     return (
       entity?.locomotionMode === 'direct' &&
-      (entity.directSteer !== undefined || entity.directTurn !== undefined)
+      (entity.directSteer !== undefined ||
+        entity.directTurn !== undefined ||
+        entity.portalHopCooldownSeconds !== undefined)
     );
   });
   if (directEntityIds.length === 0) {
-    return { entities, directSteps: [] };
+    return { entities, directSteps: [], portalCrossings, portalCrossingRefusals };
   }
 
   while (remainingSeconds > 0) {
@@ -683,7 +800,7 @@ export function stepDirectLocomotion(
       const accepted = conflictedEntityIds.has(entityId)
         ? { ...proposal.entity, position: before.position }
         : proposal.entity;
-      nextEntities[entityId] = accepted;
+      nextEntities[entityId] = stepPortalCooldown(accepted, substepSeconds);
       const distanceMeters = Math.hypot(
         accepted.position[0] - before.position[0],
         accepted.position[2] - before.position[2],
@@ -691,6 +808,23 @@ export function stepDirectLocomotion(
       if (distanceMeters > 0) {
         distances.set(entityId, (distances.get(entityId) ?? 0) + distanceMeters);
       }
+    }
+    // Resolve landings sequentially against accepted movement and earlier landings.
+    // This reserves a landing disc deterministically for multiple crossing bodies.
+    for (const entityId of directEntityIds) {
+      const entity = nextEntities[entityId];
+      if (entity === undefined) continue;
+      nextEntities[entityId] = tryPortalCrossing(
+        entity,
+        nextEntities,
+        sortedEntityIds,
+        state,
+        directGeometry,
+        portalLinks,
+        portalCrossings,
+        portalCrossingRefusals,
+        spaceKinds,
+      );
     }
     entities = nextEntities;
     remainingSeconds = remainingSeconds <= substepSeconds ? 0 : remainingSeconds - substepSeconds;
@@ -704,5 +838,5 @@ export function stepDirectLocomotion(
       directSteps.push({ entityId, spaceId: entity.spaceId, distanceMeters });
     }
   }
-  return { entities, directSteps };
+  return { entities, directSteps, portalCrossings, portalCrossingRefusals };
 }

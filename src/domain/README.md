@@ -25,6 +25,12 @@ It has **zero outward dependencies** on application, infrastructure, interfaces,
 - `legacy/CivilizationLegacyState.ts` — Dual-Ledger `CivilizationLegacyState` (`materialScars` vs. `veilScars`, `communicationsBackboneControllerId`, `lineageMutations`), `civilizationLegacyFromRecordedScars`, `recordScarInLegacyState`, `legacyStateToRecord` / `parseLegacyState`, strict `applyLegacyToCharacterBlueprints`, and pure `resolveRuntimeLegacyCharacterBlueprints`. Both mutation paths share ordered `add | multiply | clamp | override` logic, reject conflicts, unknown targets and intermediate non-finite arithmetic, and leave inputs unchanged. The runtime path saturates only finite final drives outside `[0, 1]` and returns one `LegacyDriveClampNote` per affected character and drive; the strict path rejects those final values.
 - `index.ts` — Public barrel exporting all domain primitives, registries, simulation reducers/kinematics, legacy state helpers, schemas, and ports.
 
+## Direct portals
+
+Supply links in prop-id order at setup; kinematics scans that order without copying or sorting it each step. A successful crossing removes an earlier refusal for the same body and portal within the integration result; telemetry may still retain earlier failed attempts across fixed steps.
+
+Direct locomotion accepts `portalLinks` through `StepKinematicsOptions`. After collision-resolved motion, a held steer within the side's 60° crossing cone and 0.5 m threshold radius can cross an open or ajar portal. Landing tries the far waypoint, then points 0.25 and 0.5 m opposite the destination crossing direction, each requiring clear floor, props and body discs without an overlap escape allowance. A crossing preserves input and facing, uses authored landing height, and sets a 0.4 s simulation-time lockout; expiry removes the optional field even while idle. Nonempty `portalCrossings` and `portalCrossingRefusals` are optional kinematics results. Teleport distance is excluded from `directSteps`. Missing destination geometry refuses landing. The application must supply geometry and links; the browser launch does not supply them yet.
+
 ## Registry vocabulary and orbital reducer contracts
 
 The character tier mapping is Tier 1 `utility_schemer`, Tier 2 `role_routine`, Tier 3 `ambient_crowd`. `InertiaPillar` kinds are `doctrine`, `constituency`, `debt`, `temper` and `ignorance`. These are schema vocabularies, not proof of a full AI implementation for every tier. Written voice profiles and public/private drive contradictions remain [design intent](../../DESIGN_NOTES.md).

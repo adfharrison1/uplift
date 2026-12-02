@@ -40,6 +40,10 @@ Keep the strict authoring mutator and pure runtime resolver on one ordered mutat
 
 ## Waypoint steering
 
+- Supply portal links sorted once at setup. When a landing succeeds after an earlier blocked attempt, suppress the superseded refusal in the integration result for that body/portal.
+
+- Direct portals run after accepted movement in each sub-step. Decrement lockouts on every direct body, including idle ones, and omit expired fields. Require the current room's direction, proximity and an open/ajar prop. Land only on strictly clear destination candidates, preserve facing/input and authored height, and never count teleport distance as walking. Resolve simultaneous landings in sorted entity order against accepted movement and earlier landings. Return crossing/refusal events through the optional kinematics result arrays; a missing destination direction permits only the exact waypoint landing, and never departure from that side.
+
 - `neighborWaypointIds` are optional same-space ids. A listed neighbor is an undirected edge even when only one side declares it. A space with no non-empty neighbor list uses one declaration-order chain. A space with any explicit neighbor uses only those edges, and registration rejects a waypoint whose undirected degree is `0`.
 - Portal target ids are both present or both absent. Either target requires `portalState`. `portalState` alone adds no graph edge. `open` and `ajar` are the passable states, and that edge is undirected.
 - `planWaypointPath` omits the start and includes the destination. A duplicated waypoint id adds no chain or portal edge. `truncatePathAtClosedPortals` is pure, and its first hop is the entity's current `waypointId`. `SimulationCoordinator` calls it once on an unpaused frame with `dtSeconds > 0`, before kinematics.

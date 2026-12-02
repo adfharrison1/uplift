@@ -21,6 +21,9 @@ import {
   type EpochModuleRegistry,
   type InheritedScar,
   type KinematicsStepResult,
+  type DirectGeometry,
+  type DirectGroundPoint,
+  type StepKinematicsOptions,
   legacyStateToRecord,
   type LegacyDriveClampNote,
   type LineageMutation,
@@ -92,6 +95,8 @@ export interface SimulationTickResult {
   readonly fromPoses: TickPoseSnapshot;
   readonly toPoses: TickPoseSnapshot;
   readonly teleportEntityIds: ReadonlyArray<string>;
+  readonly portalCrossings?: NonNullable<KinematicsStepResult['portalCrossings']>;
+  readonly portalCrossingRefusals?: NonNullable<KinematicsStepResult['portalCrossingRefusals']>;
 }
 
 const WORLD_STATE_SNAPSHOT_KEY = '__upliftWorldStateSnapshot' as const;
@@ -326,6 +331,8 @@ export class SimulationCoordinator {
   private readonly spaces: ReadonlyArray<SpaceNodeBlueprint>;
   private readonly spaceKinds: ReadonlyMap<string, SpaceKind>;
   private readonly portalEdges: readonly PortalEdge[];
+  private directGeometry: DirectGeometry = new Map();
+  private portalLinks: NonNullable<StepKinematicsOptions['portalLinks']> = [];
   private fixedStepAccumulatorSeconds = 0;
   private readonly pendingLocomotionInterrupts = new Set<string>();
 
@@ -388,6 +395,69 @@ export class SimulationCoordinator {
 
   public getWorldState(): WorldState {
     return this.state;
+  }
+
+  public setDirectGeometry(geometry: {
+    readonly spaces: DirectGeometry;
+    readonly portalSides: ReadonlyArray<{
+      readonly propId: string;
+      readonly spaceId: string;
+      readonly crossing: DirectGroundPoint;
+    }>;
+  }): void {
+    const links: Array<NonNullable<StepKinematicsOptions['portalLinks']>[number]> = [];
+    const warnings: Array<{ propId: string; spaceId: string; reason: string }> = [];
+    for (const edge of [...this.portalEdges].sort((a, b) =>
+      a.propId < b.propId ? -1 : a.propId > b.propId ? 1 : 0,
+    )) {
+      const near = waypointRegistryTarget(this.spaces, edge.nearWaypointId);
+      const far = waypointRegistryTarget(this.spaces, edge.farWaypointId);
+      if (near === undefined || far === undefined) continue;
+      if (near.spaceId === far.spaceId) {
+        warnings.push({ propId: edge.propId, spaceId: near.spaceId, reason: 'same_space_link' });
+        continue;
+      }
+      const sides = [near, far].map((target) => {
+        const direction = geometry.portalSides.find(
+          (side) => side.propId === edge.propId && side.spaceId === target.spaceId,
+        )?.crossing;
+        const length = direction === undefined ? 0 : Math.hypot(...direction);
+        const crossing: DirectGroundPoint | undefined =
+          direction !== undefined && Number.isFinite(length) && length > 0
+            ? [direction[0] / length, direction[1] / length]
+            : undefined;
+        if (crossing === undefined)
+          warnings.push({
+            propId: edge.propId,
+            spaceId: target.spaceId,
+            reason: 'missing_crossing_direction',
+          });
+        return {
+          spaceId: target.spaceId,
+          waypointId: target.waypointId,
+          position: target.position,
+          ...(crossing === undefined ? {} : { crossing }),
+        };
+      });
+      const first = sides[0];
+      const second = sides[1];
+      if (first !== undefined && second !== undefined)
+        links.push({ propId: edge.propId, sides: [first, second] });
+    }
+    for (const warning of warnings) {
+      this.telemetry.record({
+        epochId: this.state.epochId,
+        worldTick: this.state.worldTick,
+        category: 'kinematics',
+        level: 'warn',
+        actorId: warning.propId,
+        action: 'direct_geometry_warning',
+        inputs: warning,
+        message: `Portal '${warning.propId}' in '${warning.spaceId}': ${warning.reason}`,
+      });
+    }
+    this.directGeometry = geometry.spaces;
+    this.portalLinks = links;
   }
 
   private portalGates(): readonly PortalGate[] {
@@ -507,13 +577,37 @@ export class SimulationCoordinator {
         ? new Set(this.pendingLocomotionInterrupts)
         : undefined;
     this.pendingLocomotionInterrupts.clear();
-    const result = stepKinematics(
-      this.state,
-      dtSeconds,
-      this.spaceKinds,
-      interruptedEntityIds !== undefined ? { interruptedEntityIds } : undefined,
-    );
+    const result = stepKinematics(this.state, dtSeconds, this.spaceKinds, {
+      directGeometry: this.directGeometry,
+      portalLinks: this.portalLinks,
+      ...(interruptedEntityIds !== undefined ? { interruptedEntityIds } : {}),
+    });
     this.state = result.state;
+
+    for (const event of result.portalCrossings ?? []) {
+      this.telemetry.record({
+        epochId: this.state.epochId,
+        worldTick: this.state.worldTick,
+        category: 'kinematics',
+        level: 'info',
+        actorId: event.entityId,
+        action: 'portal_crossing',
+        inputs: { ...event, outcome: 'crossed' },
+        message: `Entity '${event.entityId}' crossed '${event.propId}' from '${event.fromSpaceId}' to '${event.toSpaceId}'`,
+      });
+    }
+    for (const event of result.portalCrossingRefusals ?? []) {
+      this.telemetry.record({
+        epochId: this.state.epochId,
+        worldTick: this.state.worldTick,
+        category: 'kinematics',
+        level: 'info',
+        actorId: event.entityId,
+        action: 'portal_crossing',
+        inputs: { ...event, outcome: 'landing_blocked' },
+        message: `Entity '${event.entityId}' could not land through '${event.propId}'`,
+      });
+    }
 
     for (const arrival of result.arrivals) {
       this.telemetry.record({
@@ -631,6 +725,10 @@ export class SimulationCoordinator {
     const arrivals: Array<KinematicsStepResult['arrivals'][number]> = [];
     const cognitiveTransitions: Array<KinematicsStepResult['cognitiveTransitions'][number]> = [];
     const teleportEntityIds = new Set<string>();
+    const portalCrossings: Array<NonNullable<KinematicsStepResult['portalCrossings']>[number]> = [];
+    const portalCrossingRefusals: Array<
+      NonNullable<KinematicsStepResult['portalCrossingRefusals']>[number]
+    > = [];
     let kinematicsSteps = 0;
 
     if (!this.state.paused && frameDtSeconds > 0) {
@@ -649,6 +747,17 @@ export class SimulationCoordinator {
           }
         }
         const substep = this.runKinematicsIntegration(FIXED_SIMULATION_STEP_SECONDS);
+        portalCrossings.push(...(substep.portalCrossings ?? []));
+        for (const crossing of substep.portalCrossings ?? []) {
+          for (let index = portalCrossingRefusals.length - 1; index >= 0; index -= 1) {
+            const refusal = portalCrossingRefusals[index];
+            if (refusal?.entityId === crossing.entityId && refusal.propId === crossing.propId)
+              portalCrossingRefusals.splice(index, 1);
+          }
+        }
+        portalCrossingRefusals.push(...(substep.portalCrossingRefusals ?? []));
+        for (const crossing of substep.portalCrossings ?? [])
+          teleportEntityIds.add(crossing.entityId);
         kinematicsSteps += 1;
         for (const arrival of substep.arrivals) {
           arrivals.push(arrival);
@@ -683,6 +792,8 @@ export class SimulationCoordinator {
       fromPoses,
       toPoses,
       teleportEntityIds: [...teleportEntityIds],
+      ...(portalCrossings.length > 0 ? { portalCrossings } : {}),
+      ...(portalCrossingRefusals.length > 0 ? { portalCrossingRefusals } : {}),
     };
   }
 

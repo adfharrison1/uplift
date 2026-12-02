@@ -19,6 +19,12 @@
     Use `tests/support/withSaveSnapshot.ts` for structurally valid direct-save fixtures. Inject corrupt reads explicitly when testing coordinator rollback; normal repositories reject invalid writes. Check unreadable reason precedence, redaction, structural versus registered-slice compatibility and byte preservation at the repository and guarded HTTP consumers.
 11. **Keep fast verification local**: The AI eval runner is planned in [design intent](../DESIGN_NOTES.md); no eval command is currently shipped. Do not introduce model loading or cloud inference into unit verification.
 
+## Direct locomotion tests
+
+Assert optional aggregated tick crossing/refusal events as well as teleport ids. A moving destination blocker must be able to cause early refusals followed by a success in the same integration/tick, with no stale refusal in the final result.
+
+Keep direct portal tests in `unit/domain/DirectPortals.test.ts` and coordinator integration in its direct-locomotion suite. Assert both directions, cone/proximity exclusions, idle and paused lockout, destination confinement, fallback order, telemetry names, tick teleports and the hash after a genuine crossing save/load. Do not count teleport distance as walking.
+
 ## Storage regression tests
 
 Use real isolated directories for confinement and rotation tests. Inject selected failures through `LocalFileOps` while delegating other calls to `nodeLocalFileOps`; use a deterministic temporary-name supplier for collision/link tests. Never globally mock `node:fs`. Check outside sentinels, original/archive byte preservation, fresh current-query isolation and failed-instance write rejection. Cover constructor and explicit-start failures separately at each rotation transition, preserve pending groups across retry, and verify pruning/diagnostic failures leave current logging usable. Default retention is three completed groups; one writer owns each tested root.

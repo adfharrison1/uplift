@@ -1,5 +1,9 @@
 # Test Suites (`tests/`)
 
+Direct portal regressions also cover a moving landing blocker: earlier refusals are superseded by a successful crossing within the same integration or aggregated tick result, while telemetry retains earlier attempts.
+
+`unit/domain/DirectPortals.test.ts` covers directed open/ajar crossings, cone/radius refusal, lockout expiry, clear landing fallbacks, missing floor, prop/body blocking and teleport-distance exclusion. `unit/application/SimulationCoordinator/direct-locomotion.test.ts` also exercises geometry setup warnings, crossing/refusal telemetry, tick teleport ids and a save/load with a real crossing lockout.
+
 ## Purpose
 
 `tests/` verifies architectural integrity, deterministic domain behavior, application simulation and rendering frame coordination, infrastructure persistence/telemetry, interface CLI/HTTP/Three.js/HUD adapters, plug-and-play content contracts, and headless multi-tick simulation stability with an under-three-second reference-Mac target as part of `npm run verify` (format, lint, typecheck and one combined architecture/unit Vitest run concurrently; `verify:serial` retains the sequential fallback).
