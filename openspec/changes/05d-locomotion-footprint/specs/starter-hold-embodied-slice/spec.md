@@ -30,7 +30,11 @@
 
 #### Scenario: Matching stage and portal visual
 - **WHEN** starter stage blueprints are exported
-- **THEN** `src/content/scene/starterHoldStages.ts` SHALL export one `StageSceneBlueprint` per starter space, each `spaceId` matching the pack, and every door prop SHALL be `isPortal: true` so the existing portal hinge yaw applies. Each portal SHALL be drawn in both rooms it joins, in front of that room's threshold waypoint, as the same portal prop. Each leaf SHALL pivot at one leaf edge and swing away from its threshold, so `open` and `ajar` swing it off the doorway while `closed` and `barred` keep it across. In each room a door is crossed either by walking into the picture (`W`) or toward the camera (`S`).
+- **THEN** `src/content/scene/starterHoldStages.ts` SHALL export one `StageSceneBlueprint` per starter space, each `spaceId` matching the pack, and every door prop SHALL be `isPortal: true` so the existing portal hinge yaw applies. Each portal SHALL be drawn in both rooms it joins, in front of that room's threshold waypoint, as the same portal prop. Each leaf SHALL pivot at one leaf edge and swing away from its threshold, so `open` and `ajar` swing it off the doorway while `closed` and `barred` keep it across. In each room a door is crossed either by walking into the picture (`W`) or toward the camera (`S`). The yard-to-chambers door SHALL sit at the yard perimeter in a visible opening in the boundary wall, aligned with a reachable room-side threshold; the wall SHALL leave the doorway unobstructed.
+
+#### Scenario: Yard exit is reachable and passable
+- **WHEN** the starter hold is built and the operative walks to the yard threshold
+- **THEN** the door and threshold SHALL be at the yard perimeter doorway, the room-side approach SHALL be clear, and an open door SHALL allow the operative to cross into the chambers. A closed or barred leaf SHALL span the opening and hold the operative in the yard.
 
 #### Scenario: Headless passable door crossing
 - **WHEN** the headless test exercises open-door travel

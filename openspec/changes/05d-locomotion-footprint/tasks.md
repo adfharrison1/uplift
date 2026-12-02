@@ -289,6 +289,7 @@ At every checkpoint:
       - both new doors in both of their rooms;
       - the new shapes (`barrel_prop`, `boulder_prop`, `crate_stack`);
       - two collision props per room.
+      - move the yard-to-chambers threshold and door to a visible perimeter opening, splitting the yard boundary wall around the doorway while keeping its approach and portal landing clear.
     - `starterHoldCharacterVisuals.ts`: the clerk's visual.
   - **Tests (`StarterHoldStage.test.ts`, `PlaySessionStage.test.ts`, `PlayInput.test.ts`):**
     - **Pack:**
@@ -299,9 +300,11 @@ At every checkpoint:
     - **Geometry:**
       - every landing and approach is clear for all three portals in every state;
       - each closed leaf lies across its crossing line;
+      - the yard exit aligns with its perimeter wall opening, the wall does not cover the opening, and the open door permits the operative to cross while a closed or barred leaf blocks the passage;
       - every prop is at least `1` m from every waypoint and off every approach;
       - each room has at least two props, with box, radial and multi-part shapes used.
     - **Headless key walks:**
+      - yard to chambers and back through the perimeter exit;
       - chambers to hall through the ajar door and back;
       - the closed postern holds the operative in the yard and in the hall;
       - opened by `requestPortalState`, the postern carries it from the hall to the yard;
@@ -323,6 +326,7 @@ At every checkpoint:
       - it is blocked by every door leaf in each room, by each collision prop (box, barrel, multi-part stack and boulder) and by the yard walker and the clerk, sliding along them.
     - **Doors:**
       - it crosses the chambers door from the yard with `W` and from the chambers with `S`, and the room visibly changes each time;
+      - from the normal camera, the yard door reads as an exit at the room perimeter and the operative visibly passes through it when open;
       - the ajar hall door crosses both ways;
       - the closed postern does not cross from the yard or the hall;
       - once the postern is opened (two leaf clicks through `barred`, or the stage-lab buttons), the loop yard → chambers → hall → yard walks through;

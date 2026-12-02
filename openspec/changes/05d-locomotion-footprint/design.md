@@ -140,14 +140,15 @@ In this task waypoints do not move, so space origins, floors and existing waypoi
 - **Operative.** `char_player_operative` gets `locomotionMode: 'direct'`; `char_yard_walker` stays waypoint.
 - **Door shape.** The `oak_portal_door` part offset becomes `[0.6, 1.1, 0]`, so the group origin is the hinge at one leaf edge.
 - **Yard door.** Crossed into the picture with `W`.
-  - It sits at position `[3.4, 0, −0.6]` with yaw `0`, so the closed leaf spans X `3.4…4.6` at Z `−0.6`, `0.6` m beyond the yard threshold `[4, 0, 0]`.
+  - The current placement reads as a freestanding door near the centre of the yard. Task 4.5 moves the yard threshold and door together to the yard perimeter and divides the corresponding wall span to leave a visible doorway aligned with the threshold. The exact world coordinates are selected against the task 4.5 floor bounds and recorded with its implementation evidence.
   - Crossing direction: `R(0) · (0, −1) = (0, −1)`, which is `W`.
-  - It swings to `−Z`, away from the threshold. `open` turns the leaf onto X `3.4`, Z `−0.6…−1.8`; `ajar` turns it `0.38` rad toward `−Z`.
+  - It swings to `−Z`, away from the threshold. The open and ajar leaf clear the doorway; the closed and barred leaf span the doorway. The threshold remains reachable from the room side inside the walkable floor inset.
 - **Chambers door.** The same prop `prop_chambers_door`, crossed toward the camera with `S`.
   - It sits at position `[6.6, 0, 1.6]` with yaw `π`, so the closed leaf spans X `5.4…6.6` at Z `1.6`, `0.6` m in front of the chambers threshold `[6, 0, 1]`.
   - Crossing direction: `R(π) · (0, −1) = (0, 1)`, which is `S`.
   - It swings to `+Z`, away from the threshold.
 - **Clearances.** In every state each threshold is at least `0.6 − 0.07 − 0.03 = 0.5` m from its leaf, so landings are clear. The approach from the room side is unobstructed, so each threshold is reachable within `0.5` m. The closed leaf lies across the crossing line (A1-04, A2-03, A2-04, A3-02).
+- **Yard doorway acceptance (task 4.5).** Geometry tests assert that the yard threshold and door align with the perimeter opening, the wall leaves the opening unobstructed, the room-side approach remains clear, and the closed leaf spans the opening. A headless key walk reaches the threshold and crosses to the chambers with the portal open; with it closed or barred, the leaf holds the operative in the yard. The reference-Mac run checks that the exit reads as a doorway and that the operative visibly passes through it.
 - **Keys.** Yard → chambers: walk to the yard threshold and hold `W`; the body lands on the chambers threshold facing into the picture and walks on, away from the chambers door. Chambers → yard: walk to the chambers threshold (from the hearth with `W`+`A` or `S`+`A` diagonals) and hold `S`; the body lands on the yard threshold and walks toward the camera, away from the yard door.
 - **Shared prop id.** The chambers stage lists the yard's portal prop under its own `formatPropSemanticId(chambers, prop_chambers_door)`. `RenderFrameBuilder` looks up the prop's state by id, so both leaves show the same state, and a portal click in either room sets it. Task 4.2 confirms that launch checks, the stage lab and the inspector accept a stage prop whose registry prop lives in the connected space. If one does not, it gets a narrowly scoped fix inside that task, recorded as an unplanned fix.
 
@@ -166,7 +167,7 @@ Task 4.5 extends the proving pack for collision and door testing. All positions 
 - **New waypoints elsewhere.**
   - **Chambers:** gains `wp_player_chambers_archway [7, 0, −2]`. Its origin moves to `[7, 0, −0.5]`, and its floor Z becomes `−5.28…4.28`.
   - **Yard:** gains `wp_glass_yard_postern [2, 0, 3]`. Its origin moves to `[2, 0, 1.5]`, and its floor Z becomes `−3.28…6.28`.
-  - Every existing waypoint, door and leaf swing stays on its floor. Content tests compute origins, so no hard-coded origin changes.
+  - The existing yard exit is repositioned with its threshold at the perimeter doorway from D8. Every existing waypoint, door and leaf swing stays on its floor. Content tests compute origins, so no hard-coded origin changes.
 - **Hall door** (new portal `prop_record_hall_door`), chambers to hall, initially `ajar`:
   - **Chambers side:** threshold `wp_player_chambers_archway`, crossed with `W`. The door sits at `[6.4, 0, −2.6]` with yaw `0`, and the leaf swings `−Z`.
   - **Hall side:** threshold `wp_record_hall_entry`, crossed with `S`. The door sits at `[20.6, 0, 2.6]` with yaw `π`, and the leaf swings `+Z`.
@@ -210,7 +211,7 @@ After walking the build from task 4.2, the owner found the tank-style controls h
 
 ## Risks / Trade-offs
 
-- **No walls.** A body can walk around a door leaf and stand beyond it in its own room. Only a crossing changes room, so the rooms stay separate. Room walls are a later content and footprint concern.
+- **Visual doorway without wall collision.** Task 4.5 splits the yard's visible boundary wall around the exit, but walls are not movement blockers. A body can still walk around a door leaf or beyond the room's floor edge; only a portal crossing changes its room. Physical room-wall collision remains a later content and footprint concern.
 - **Facing lags a reversal.** Movement starts instantly (owner design), so a 180° reversal shows the body moving backwards while its facing turns. At the operative's `12` rad/s (D11) that lasts about `0.26` s; NPCs keep `6` rad/s. Walk and yaw speeds are content values that can be tuned without code. The manual run records a feel verdict.
 - **NPCs walk through the player** until `05d-arrival-hold-readability`. The escape rule keeps the player able to walk out.
 - **Telemetry volume.** One effect is logged per steer change. Chord changes are a few per second, and the browser telemetry ring is capped at `2048` entries. A chord released a frame apart dispatches one extra cardinal steer for that frame, which moves the body at most one frame's stride.
