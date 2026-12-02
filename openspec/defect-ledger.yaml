@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 279
+revision: 280
 legacy_archives:
   - 2026-10-29-01-clean-scaffold-and-verify
   - 2026-11-05-01a-eslint-prettier-and-hooks
@@ -254,6 +254,82 @@ entries:
             with safe retry semantics
           parked_reason: Telemetry still omits rejected outcomes and assigns state before
             record; needs a dedicated telemetry owner
+  - id: RDAP-HTTP-FLAKE-01
+    summary: Loopback HTTP tests in the local disk bridge suites fail intermittently
+      under full parallel verify and pass when rerun alone
+    source:
+      - path: openspec/changes/05d-reference-driven-agent-playtesting/finding-inventory.md
+        anchor: Intermittent failure (not caused by this change)
+        description: "Task 2.2 evidence: one full verify run failed a storage-suite test
+          that then passed alone (20/20) and in the next full run; task 1.1 saw
+          two other loopback HTTP failures under load."
+      - path: tests/unit/interfaces/LocalDiskBridgeHttp/storage.test.ts
+        anchor: rejects substituted %s links over HTTP without touching outside data
+        description: Failed once on 2 Dec 2026 during npm run verify; passed in
+          isolation and on rerun.
+      - path: tests/unit/interfaces/LocalDiskBridgeHttp/storage.test.ts
+        anchor: persists authenticated telemetry and save operations with readable
+          results
+        description: Failed once on 2 Dec 2026 during npm run verify while a Homebrew
+          source build loaded the machine; passed in isolation.
+      - path: tests/unit/interfaces/LocalDiskBridgeHttp/lifecycle.test.ts
+        anchor: "retires in-flight requests across fresh config policies: %s"
+        description: The successful-replacement case failed once on 2 Dec 2026 under the
+          same load; passed in isolation.
+    severity: minor
+    status: parked
+    fixing_change: null
+    evidence: null
+    blocker: null
+    revisit_when: A loopback HTTP test fails again in npm run verify, or before any
+      change edits the local disk bridge, its HTTP harness or the verify
+      runner's concurrency.
+    parked_reason: No roadmap row owns verification-suite reliability, and the
+      failures are intermittent, pass in isolation and do not block a rerun;
+      diagnosing the timing dependency needs a dedicated investigation outside
+      the agent playtesting change.
+    revision: 1
+    history:
+      - identity:
+          id: RDAP-HTTP-FLAKE-01
+        sequence: 1
+        operation: add
+        reason: Accepted finding
+        before: null
+        after:
+          summary: Loopback HTTP tests in the local disk bridge suites fail intermittently
+            under full parallel verify and pass when rerun alone
+          source:
+            - path: openspec/changes/05d-reference-driven-agent-playtesting/finding-inventory.md
+              anchor: Intermittent failure (not caused by this change)
+              description: "Task 2.2 evidence: one full verify run failed a storage-suite test
+                that then passed alone (20/20) and in the next full run; task
+                1.1 saw two other loopback HTTP failures under load."
+            - path: tests/unit/interfaces/LocalDiskBridgeHttp/storage.test.ts
+              anchor: rejects substituted %s links over HTTP without touching outside data
+              description: Failed once on 2 Dec 2026 during npm run verify; passed in
+                isolation and on rerun.
+            - path: tests/unit/interfaces/LocalDiskBridgeHttp/storage.test.ts
+              anchor: persists authenticated telemetry and save operations with readable
+                results
+              description: Failed once on 2 Dec 2026 during npm run verify while a Homebrew
+                source build loaded the machine; passed in isolation.
+            - path: tests/unit/interfaces/LocalDiskBridgeHttp/lifecycle.test.ts
+              anchor: "retires in-flight requests across fresh config policies: %s"
+              description: The successful-replacement case failed once on 2 Dec 2026 under the
+                same load; passed in isolation.
+          severity: minor
+          status: parked
+          fixing_change: null
+          evidence: null
+          blocker: null
+          revisit_when: A loopback HTTP test fails again in npm run verify, or before any
+            change edits the local disk bridge, its HTTP harness or the verify
+            runner's concurrency.
+          parked_reason: No roadmap row owns verification-suite reliability, and the
+            failures are intermittent, pass in isolation and do not block a
+            rerun; diagnosing the timing dependency needs a dedicated
+            investigation outside the agent playtesting change.
   - id: S3-08-rolls
     summary: Saved deterministic keyed rolls
     source:
