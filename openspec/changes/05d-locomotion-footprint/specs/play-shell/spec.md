@@ -113,3 +113,51 @@ The shell SHALL route play input through authored waypoint and portal requests, 
 
 - **WHEN** the simulation is unpaused, the focus body is direct, and the player activates a waypoint command or clicks the floor anywhere
 - **THEN** the status SHALL be `direct_body`, and the body's position, path and steer SHALL be unchanged
+
+### Requirement: Steer is shown only when the player can act on it
+
+The page SHALL step the control-frame latch from the input frame on every animation frame. It SHALL report a steer only while the resident stage can draw and the simulation is neither paused nor in lab mode; otherwise it SHALL be empty, while the latch keeps following the held keys.
+
+#### Scenario: Steer is empty while a new room warms
+
+- **WHEN** forward is held and the resident stage is still inside its warm-up hold
+- **THEN** the steer SHALL be empty
+
+#### Scenario: Steer resumes when the stage draws
+
+- **WHEN** forward stays held and the warm-up settles
+- **THEN** the next frame's steer SHALL be the forward vector of the latched control frame
+
+#### Scenario: Release and re-press during a warm-up re-latches
+
+- **WHEN** forward is released and pressed again while the new room is still warming
+- **THEN** the latch SHALL take the new room's control yaw, and the steer after the warm-up SHALL use it
+
+#### Scenario: No steer while paused or in lab mode
+
+- **WHEN** forward is held while the simulation is paused or lab mode is active
+- **THEN** the steer SHALL be empty
+
+### Requirement: Dev input readout
+
+The dev HUD stage panel SHALL show the current input state as text: the steer, the latched control yaw, whether the zoom-out is on, and the number of `Space` presses since load. The text SHALL change only when its content changes and SHALL NOT be a live region.
+
+#### Scenario: Holding forward shows the steer
+
+- **WHEN** forward is held at control yaw `0` and the stage can draw
+- **THEN** the readout SHALL show a steer of `0.00, -1.00` and a latched yaw of `0`
+
+#### Scenario: Holding right alone shows a sideways steer
+
+- **WHEN** only right is held at control yaw `0` and the stage can draw
+- **THEN** the readout SHALL show a steer of `1.00, 0.00`
+
+#### Scenario: Releasing every key shows no steer
+
+- **WHEN** every move key is released
+- **THEN** the readout SHALL show no steer and no latched yaw
+
+#### Scenario: Space presses are counted once each
+
+- **WHEN** `Space` is pressed twice, each held across several frames
+- **THEN** the readout SHALL show a count of `2`

@@ -4,7 +4,7 @@
 
 What ships today, from the code:
 
-- **Input.** `playInput.applyInputFrame` returns a frozen `LatchedSteer` (`{ steer: [x, z] | null, turn: 'left' | 'right' | null, latchedYawDegrees }`) every animation frame. It is empty unless the stage can draw and the game is neither paused nor in lab mode. Only the dev readout consumes it.
+- **Input.** `playInput.applyInputFrame` returns a frozen `LatchedSteer` (`{ steer: [x, z] | null, turn: 'left' | 'right' | null, latchedYawDegrees }`) every animation frame (D11 removes `turn`). It is empty unless the stage can draw and the game is neither paused nor in lab mode. Only the dev readout consumes it.
 - **Kinematics.** `stepKinematics(state, dt, spaceKinds?, options?)` moves entities only along `activePath` waypoint hops, with arrivals, separation and cognitive timers. `SimulationCoordinator.tick` runs it at a fixed `1/60` s and reports `teleportEntityIds` for arrivals that change space. `stepFrame` returns the bare `KinematicsStepResult`. `stepYawTowards` and `normalizeAngleRadians` are private to `KinematicsEngine.ts`.
 - **Entities.** `EntitySimulationState` already carries `walkSpeedMetersPerSec` and `yawSpeedRadiansPerSec`; yaw is `atan2(dx, dz)`.
   - `CharacterBlueprintSchema` has no locomotion mode. `EpochModulePackInput.characters` uses the parsed output type, so a `.default()` field would be required on every character literal. `separationWeight` is `.optional()` for that reason, and the registry spreads a default.
@@ -16,42 +16,41 @@ What ships today, from the code:
 - **Proving slice.**
   - **Yard:** waypoints `wp_glass_yard_gate [0, 0, 0]` and `wp_glass_yard_threshold [4, 0, 0]`, origin `[2, 0, 0]`. The door prop is centred on the threshold at yaw `0` with its pivot at the leaf centre.
   - **Chambers:** waypoints `wp_player_chambers_threshold [6, 0, 1]` and `wp_player_chambers_hearth [8, 0, 1]`, origin `[7, 0, 1]`. The chambers stage has no props.
-  - Both stages are `12 × 10` m about their origin. Both rooms use camera yaw `0`, so `W` is `−Z` and `S` is `+Z`; `A` and `D` alone only turn.
+  - Both stages are `12 × 10` m about their origin. Both rooms use camera yaw `0`, so `W` is `−Z` and `S` is `+Z`; `A` and `D` alone only turn (D11 makes them walk sideways).
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-- A direct body walks along the page's steer, faces its travel and turns in place on `A` or `D` alone.
+- A direct body walks along the page's compass steer, in eight screen directions, and turns to face its travel (D11).
 - The floor edge, other bodies and prop footprints block it, with sliding along any face.
 - An `open` or `ajar` door, drawn in both rooms, moves it into the next room with a visible stage change. The landing has fallbacks and a lockout, and a refusal is reported as text.
 - The proving operative is walked from the browser; NPCs are untouched.
 - Everything except the final key-to-body check is pure, deterministic and tested headless, including the input-frame-to-body seam.
 
-**Non-Goals:** see the proposal. In particular there are no walls other than the floor edge, no strafing, no NPC avoidance of the player, no arrival hold, and no `blocksMovement` flag (D5).
+**Non-Goals:** see the proposal. In particular there are no walls other than the floor edge, no mouse facing, no NPC avoidance of the player, no arrival hold, and no `blocksMovement` flag (D5).
 
 ## Decisions
 
 ### D1. The mode is an optional blueprint field; direct fields are optional and validated
 
 - **Blueprint.** `CharacterBlueprintSchema.locomotionMode: z.enum(['waypoint', 'direct']).optional()`; absent means waypoint, following the `separationWeight` precedent (A2-01, A1-08). No fixture or existing literal changes, and parsed blueprints stay identical.
-- **Entity fields.** `EntitySimulationState` gains four optional fields, each omitted at its default, so every existing state, golden digest and save hash is byte-identical:
+- **Entity fields.** `EntitySimulationState` gains three optional fields (tasks 1.1–3.2 shipped a fourth, `directTurn`, which task 4.4 removes, D11), each omitted at its default, so every existing state, golden digest and save hash is byte-identical:
   - `locomotionMode?: 'direct'`;
   - `directSteer?: readonly [number, number]`;
-  - `directTurn?: 'left' | 'right'`;
   - `portalHopCooldownSeconds?: number`.
-- **Codec.** `WorldStateCodec` lists the four fields and validates them across fields. The steer must be finite with length in `(0, 1 + 1e-6]`. The lockout must be finite in `(0, 0.4]`; no lockout is stored only by omission, so it cannot hash two ways. Steer and turn may not both be present. None may appear without `locomotionMode: 'direct'`. A failure is the codec's existing validation error, so no world loads.
+- **Codec.** `WorldStateCodec` lists the three fields and validates them across fields. The steer must be finite with length in `(0, 1 + 1e-6]`. The lockout must be finite in `(0, 0.4]`; no lockout is stored only by omission, so it cannot hash two ways. Neither may appear without `locomotionMode: 'direct'`. A failure is the codec's existing validation error, so no world loads.
 - **Shared constants.** `PORTAL_CROSSING_LOCKOUT_SECONDS` and `isValidDirectSteer` live in `WorldState.ts` because the codec (D1) and the reducer (D2) share them. `DirectLocomotion.ts` (D3) imports them rather than redefining them.
-- **Load reconciliation.** `SimulationCoordinator.loadFromSlot` re-applies each entity's mode from the registered blueprint. A body that loads as waypoint drops any steer, turn and lockout. The mode is authored, not dynamic, so an old save of the proving pack still lets the operative walk (A1-08). Geometry is derived from the launch and never saved.
+- **Load reconciliation.** `SimulationCoordinator.loadFromSlot` re-applies each entity's mode from the registered blueprint. A body that loads as waypoint drops any steer and lockout. The mode is authored, not dynamic, so an old save of the proving pack still lets the operative walk (A1-08). Geometry is derived from the launch and never saved.
 
 ### D2. `set_direct_steer` is a discrete effect with explicit rejection codes
 
-- **Effect.** `WorldEffect` gains `{ type: 'set_direct_steer', entityId, steer: [x, z] | null, turn: 'left' | 'right' | null }`.
+- **Effect.** `WorldEffect` gains `{ type: 'set_direct_steer', entityId, steer: [x, z] | null }`.
 - **Reducer.** `WORLD_EFFECT_REJECTION_REASON_CODES` gains `not_direct_body`, `invalid_steer` and `direct_body`. The reducer rejects:
   - an unknown entity (`unknown_entity`) or a waypoint body (`not_direct_body`);
-  - a steer with a non-finite component, a length of `0` or more than `1 + 1e-6`, or a steer and a turn together (`invalid_steer`).
+  - a steer with a non-finite component, or a length of `0` or more than `1 + 1e-6` (`invalid_steer`).
 
-  Otherwise it stores the steer and turn (omitting nulls) and sets `activePath: []`. A `moving` phase becomes `idle`, so the existing pass never emits a stale `Blocked` for it (A1-15). Position and yaw are untouched.
+  Otherwise it stores the steer (omitting null) and sets `activePath: []`. A `moving` phase becomes `idle`, so the existing pass never emits a stale `Blocked` for it (A1-15). Position and yaw are untouched.
 - **Analog-ready.** A steer length below `1` walks proportionally slower, so analog input needs no contract change later (A3-05). Keyboard steers are unit length.
 - **Waypoint refusal.** `move_entity_to_waypoint` on a direct body is rejected with `direct_body`. `requestWaypointMove` checks `paused`, then `unknown_entity`, then the direct mode (returning `direct_body` with no dispatch), and only then `zero_speed`.
 
@@ -70,9 +69,8 @@ A new pure module, `src/domain/simulation/DirectLocomotion.ts`, owns:
 
 After the existing per-entity pass, the step splits `dt` into sub-steps of at most `1/60` s (A2-05, A3-09). In each sub-step, every direct body in sorted id order:
 
-1. **Turns in place.** With no steer and a turn, yaw changes by `±yawSpeed × h`, normalised to `(−π, π]`. `left` adds and `right` subtracts. The turn is tank-style, in the body's own frame.
-2. **Walks.** With a steer, yaw steps toward `atan2(sx, sz)` by at most `yawSpeed × h`. At an exact reversal `stepYawTowards` turns by increasing yaw, which is pinned by a test. Movement does not wait for facing (owner design: instant start and stop). The move `(sx, sz) × walkSpeed × h` goes through D4.
-3. **Crosses portals.** See D6.
+1. **Walks.** With a steer, yaw steps toward `atan2(sx, sz)` by at most `yawSpeed × h`. At an exact reversal `stepYawTowards` turns by increasing yaw, which is pinned by a test. Movement does not wait for facing (owner design: instant start and stop). The move `(sx, sz) × walkSpeed × h` goes through D4.
+2. **Crosses portals.** See D6.
 
 Each moving body is reported once per step as `directSteps: { entityId, spaceId, distanceMeters }`, for footsteps and noticing later (A3-04). Its cognitive phase is not `moving`. That is recorded here, so future readers of "who is walking" use `directSteps`.
 
@@ -117,17 +115,16 @@ The new module `src/application/locomotion/DirectGeometry.ts` exports `buildDire
 
   This tests only the body's own room's direction and position, never cross-room coordinates (A1-02, A3-01).
 - **Landing.** The candidates are the other side's waypoint, then that waypoint plus `−otherSide.crossing × 0.25` and `× 0.5`, which is a step into the other room (O-02). The first candidate that is legal in the other space, with no escape allowance, wins.
-  - **Crossing:** the body's space, waypoint and position (including the authored height) become the other side's. It keeps its steer, turn and yaw. The lockout becomes `0.4`, and `portalCrossings` reports `{ entityId, propId, fromSpaceId, toSpaceId }`.
+  - **Crossing:** the body's space, waypoint and position (including the authored height) become the other side's. It keeps its steer and yaw. The lockout becomes `0.4`, and `portalCrossings` reports `{ entityId, propId, fromSpaceId, toSpaceId }`.
   - **Refusal:** if no candidate is legal, the body stays and `portalCrossingRefusals` reports `{ entityId, propId }` (A3-03).
 - **Telemetry and stage.** The coordinator logs a `portal_crossing` kinematics record for each crossing and refusal. `tick` adds crossing entities to `teleportEntityIds` (A2-06, A2-07). `PlaySession.frame` already resolves the resident stage from the focus body's space after the tick, and `RenderFrameBuilder` re-initialises its springs when the stage changes, so the camera cuts (A3-11). The new room then warms. The steer is empty while it does (D7), so the body stands, which is safe because the same steer cannot cross back.
 
 ### D7. `PlaySession` owns the geometry and the steer dispatch
 
 - **Construction.** The constructor builds the geometry after the existing launch checks and calls `coordinator.setDirectGeometry`. It refuses a launch whose direct character's starting space has no stage, with an error naming both, before the world changes, as `assertStageFloors` does (A1-13). It records the builder's warnings as telemetry.
-- **Steer input.** `PlayFrameInput` gains `steer?: { steer: GroundVector | null; turn: SteerTurn | null }`. The input is source-agnostic: the input layer owns when a steer starts and stops, so a later hold-or-toggle movement setting fits without changing this seam (A3-13).
+- **Steer input.** `PlayFrameInput` gains `steer?: { steer: GroundVector | null }`. The input is source-agnostic: the input layer owns when a steer starts and stops, so a later hold-or-toggle movement setting fits without changing this seam (A3-13).
 - **Dispatch, before the tick:**
-  - **Turn grace.** A turn counts only once it has been held for `0.1` s of accumulated frame time. Until then the dispatched turn is none, so the frames between releasing `W` and `A` in a chord do not spin the body (A3-06).
-  - **Change only.** If the focus body is direct, `input.steer` is present and the effective steer differs exactly from what the body holds, `frame` dispatches one `set_direct_steer`.
+  - **Change only.** If the focus body is direct, `input.steer` is present and the steer differs exactly from what the body holds, `frame` dispatches one `set_direct_steer`.
   - **Rejection.** A rejected dispatch is followed by a clearing one, and the rejected value is remembered so it is not retried every frame (A1-09).
   - **No input.** An absent `input.steer` dispatches nothing, so existing tests and callers are unchanged.
 - **Focus change.** `setFocusEntity` clears the previous direct focus body's steer.
@@ -160,7 +157,7 @@ In this task waypoints do not move, so space origins, floors and existing waypoi
 
 ### D10. A third room, a closed loop door, collision props and an idle clerk (owner request, O-04)
 
-Task 4.3 extends the proving pack for collision and door testing. All positions are world metres.
+Task 4.5 extends the proving pack for collision and door testing. All positions are world metres.
 
 - **Record hall.**
   - **Space:** `space_record_hall` ("Record Hall"), `indoor_room`, stone, `12 × 10` m stage.
@@ -198,12 +195,25 @@ Task 4.3 extends the proving pack for collision and door testing. All positions 
   - **Ordering.** The hall is appended as the third space, and the clerk's visual is appended last, so tests that index `spaces[0]`, `spaces[1]` or `STARTER_HOLD_CHARACTER_VISUALS[0]` keep their meaning. The pack and stage header comments are updated.
   - Crossing directions are compared with `toBeCloseTo`, because `R(π)` gives floating-point residue.
 
+### D11. Compass steering replaces the turn in place (owner revision O-07)
+
+After walking the build from task 4.2, the owner found the tank-style controls hard to steer: `A` or `D` alone spun the body while `W`+`A` walked a diagonal, so the same key meant two different things.
+
+**Industry practice.** Third-person and top-down games convert the movement keys into one camera-relative ground direction. Adjacent keys sum to a diagonal, which is normalised so it is not faster. The character turns toward its travel at a fixed rate (Unreal's "orient rotation to movement"), keeps its facing when the keys come up, and no key turns it in place. Fixed-camera games latch the camera reference while a key is held, so a camera cut does not reverse the walk. Mixing body-relative turning with camera-relative walking is a known trap. The shipped control frame already sums, normalises, cancels opposites and latches; only the turn in place and the slow facing differ.
+
+- **Input (task 4.3).** `steerFromHeld` sums every held direction, so `A` alone gives `−right` and `D` alone `+right`; `W`, `S`, `A`, `D` and the four adjacent pairs give eight unit steers. Opposite keys cancel on their axis. `Steer` and `LatchedSteer` drop `turn`, and `SteerTurn` is removed. With no finite control yaw every move key gives no steer. The latch is unchanged.
+- **Session (task 4.3).** `PlayFrameSteer` drops `turn`. The turn grace (`DIRECT_TURN_GRACE_SECONDS`, `MAX_TURN_GRACE_STEP_SECONDS` and the held-turn memory) is removed, and the session dispatches `turn: null` until task 4.4 removes the field. The dev readout drops the turn. A chord released a frame apart now dispatches one cardinal steer for that frame; it walks at most one frame's stride, and at `12` rad/s it can turn the facing up to `0.2` rad toward the cardinal, which stays if the player stops. That wobble is accepted without a debounce and checked in the manual run; if it reads badly, a one-frame release debounce in the input is the fallback (audit S-01).
+- **Domain (task 4.4).** `set_direct_steer` loses `turn`, `EntitySimulationState` loses `directTurn`, the codec stops listing it (so a snapshot carrying it fails as an unknown field), the reducer drops the steer-and-turn rejection, and the direct step drops the turn-in-place branch. The coordinator's load reconciliation and the session's dispatch and clear stop naming it. Removing it, rather than keeping an unused capability, leaves one control model.
+- **Facing (task 4.5).** The operative's `yawSpeedRadiansPerSec` rises from `6` to `12` rad/s (about `690°/s`, near the `500–720°/s` common in third-person games), so it faces a reversal in about `0.26` s. NPCs keep their speeds. The manual run records a feel verdict. While the facing catches up on a reversal the body walks backwards; if that reads badly, the fallback is a higher yaw speed (audit S-02).
+- **Doors.** Both rooms use camera yaw `0`, so the screen directions are the world directions in D8 and D10: doors are still crossed with `W` or `S`, and `W`+`A`-style diagonals still reach thresholds.
+- **Non-goal.** Facing the mouse cursor, or aiming independently of travel, is not part of this change.
+
 ## Risks / Trade-offs
 
 - **No walls.** A body can walk around a door leaf and stand beyond it in its own room. Only a crossing changes room, so the rooms stay separate. Room walls are a later content and footprint concern.
-- **Facing lags a reversal.** A 180° reversal shows the body moving backwards for about `0.5` s while its facing turns at `6` rad/s. This follows the owner's instant-start design. Walk and yaw speeds are content values that can be tuned without code. The manual run records a feel verdict.
+- **Facing lags a reversal.** Movement starts instantly (owner design), so a 180° reversal shows the body moving backwards while its facing turns. At the operative's `12` rad/s (D11) that lasts about `0.26` s; NPCs keep `6` rad/s. Walk and yaw speeds are content values that can be tuned without code. The manual run records a feel verdict.
 - **NPCs walk through the player** until `05d-arrival-hold-readability`. The escape rule keeps the player able to walk out.
-- **Telemetry volume.** One effect is logged per steer change. Chord changes are a few per second, the browser telemetry ring is capped at `2048` entries, and the turn grace removes the chord flicker.
+- **Telemetry volume.** One effect is logged per steer change. Chord changes are a few per second, and the browser telemetry ring is capped at `2048` entries. A chord released a frame apart dispatches one extra cardinal steer for that frame, which moves the body at most one frame's stride.
 - **Determinism.** The logic is pure, over sorted ids, fixed sub-steps and start-of-sub-step positions. Movement is identical for an identical effect log. A key change lands on a frame boundary, so a 30 fps and a 60 fps run can differ by one fixed step of movement. A save made mid-walk resumes the stored steer for one frame, until the page's first dispatch.
 - **Test churn.**
   - `PlayInput.test.ts` "walks the proving operative to a connected-room command and swaps the stage" assumes a waypoint operative; task 4.2 moves it to the yard walker.
@@ -212,4 +222,4 @@ Task 4.3 extends the proving pack for collision and door testing. All positions 
 
 ## Open Questions
 
-None. Owner decisions O-01 to O-05 (scope, landing, ajar, the third room and the loop door, the idle clerk) are recorded in `finding-inventory.md`.
+None. Owner decisions O-01 to O-07 (scope, landing, ajar, the third room and the loop door, the idle clerk, task 1.1's extra file, compass steering) are recorded in `finding-inventory.md`.

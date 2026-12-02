@@ -2,9 +2,9 @@
 
 Use the default checkout. Each task is one green Conventional Commit. It touches at most three source or tooling files plus tests and the related section README/AGENTS.
 
-This change has ten tasks (nine implementation tasks plus closing evidence) across four runtime layers (domain, application, content, interfaces). The owner approved this size (O-01, O-04). The first observable consumer, a body walked by WASD through a door, needs all four layers.
+This change has twelve tasks (eleven implementation tasks plus closing evidence) across four runtime layers (domain, application, content, interfaces). The owner approved this size (O-01, O-04, O-07). The first observable consumer, a body walked by WASD through a door, needs all four layers.
 
-Tasks run inward-out. Tasks 1.1–3.1 add domain and application behaviour that the session consumes in task 3.2. The page wires the input frame to it in task 4.1, while the operative is still a waypoint body. Task 4.2 makes the operative direct, so G1 closes and the build never ships an operative that nothing can move. Task 4.3 adds the third room, the loop door, props and the clerk for collision and door testing (O-04, O-05).
+Tasks run inward-out. Tasks 1.1–3.1 add domain and application behaviour that the session consumes in task 3.2. The page wires the input frame to it in task 4.1, while the operative is still a waypoint body. Task 4.2 makes the operative direct, so G1 closes and the build never ships an operative that nothing can move. Tasks 4.3 and 4.4 replace the tank-style turn in place with compass steering after the owner walked the 4.2 build (O-07, design D11): the input and session first, then the domain field. Task 4.5 adds the third room, the loop door, props and the clerk for collision and door testing (O-04, O-05), and raises the operative's yaw speed.
 
 Commit scopes name the inner layer. Tasks 1.2 and 2.2 also touch the application coordinator.
 
@@ -235,14 +235,55 @@ At every checkpoint:
   - **Docs:** update `src/content/README.md` and `AGENTS.md`.
   - **Verify:** `npx vitest run tests/unit/content tests/unit/application tests/unit/interfaces`, `npm run verify`.
 
-- [ ] 4.3 A third room, a loop door, props and a clerk. **Commit:** `feat(content): add the record hall, the postern, collision props and a clerk to the starter hold`
+- [ ] 4.3 Compass steer. **Commit:** `feat(application): steer the direct body by compass directions`
+  - **Size:** three source files plus a one-line removal from the application barrel, `src/application/index.ts`, which re-exports `SteerTurn` and `DIRECT_TURN_GRACE_SECONDS` (audit C-01).
+  - **Files:**
+    - `ControlFrame.ts` (design D11): `steerFromHeld` sums every held direction, so `A` or `D` alone steers sideways on the screen; `turnFromHeld` is removed; `Steer` and `LatchedSteer` drop `turn`; `SteerTurn` is removed; the latch's no-yaw branch returns no steer.
+    - `PlaySession.ts`: `PlayFrameSteer` drops `turn`; `DIRECT_TURN_GRACE_SECONDS`, `MAX_TURN_GRACE_STEP_SECONDS`, `heldTurn`, `heldTurnSeconds` and their reset are removed, along with the `DirectTurn` import; `applyFrameSteer` drops its now-unused `dtSeconds` parameter; the dispatch and clear send `turn: null` until task 4.4.
+    - `playInput.ts`: `NO_STEER`, `InputReadoutState`, `formatInputReadout` and its doc comment drop the turn.
+    - `src/application/index.ts`: drop the `SteerTurn` and `DIRECT_TURN_GRACE_SECONDS` exports.
+  - **Tests:**
+    - **`ControlFrame.test.ts`:** the turn assertions (left or right alone, and the latch with no yaw) are rewritten:
+      - each of the eight directions at yaw `0`, with `A` alone `[−1, 0]` and `D` alone `[1, 0]`;
+      - `W`+`S` and `A`+`D` cancel, and `A`+`D`+`W` is forward;
+      - the basis follows the yaw for a sideways key;
+      - no finite yaw gives no steer for `A` alone;
+      - the remaining latch scenarios still pass, and a sideways key held across a room change keeps its direction.
+    - **`PlaySessionControls.test.ts`:** every `PlayFrameSteer` literal drops `turn` (expected `set_direct_steer` effects keep `turn: null` until 4.4); the turn-grace tests are replaced by a sideways steer that walks the body along `+X` and turns its facing to `π / 2`; release, focus change and rejection still clear the steer.
+    - **`PlaySessionStage.test.ts`:** its `PlayFrameSteer` literals drop `turn`.
+    - **`PlayInput.test.ts`:**
+      - the `.turn` assertions while warming, paused and in lab mode are removed, and the "no steer or turn" test is retitled;
+      - the readout strings drop `turn …`, and the readout shows `steer 1.00, 0.00` while `D` is held;
+      - `A` alone chained from `applyInputFrame` into `session.frame` walks the operative screen-left;
+      - the 4.2 key walks still cross the doors.
+  - **Docs:** update `src/application/README.md` and `AGENTS.md` (the `steerFromHeld` turn, the no-latch turn and the grace), and `src/interfaces/README.md` and `AGENTS.md` where they describe the readout.
+  - **Verify:** `npx vitest run tests/unit/application tests/unit/interfaces`, `npm run verify`.
+
+- [ ] 4.4 Retire turn-in-place from the domain. **Commit:** `refactor(domain): remove the direct turn in place`
+  - **Scope justification:** this is removal only, of one field, across its type, codec, reducer, step and two application callers. It touches up to seven source files (`WorldState.ts`, `WorldStateCodec.ts`, `WorldEffectReducer.ts`, `DirectLocomotion.ts`, `src/domain/index.ts` for the `DirectTurn` export, `SimulationCoordinator.ts`, `PlaySession.ts`), beyond the three-file rule. Splitting it would leave a commit whose type and codec disagree. The owner approved the task (O-07).
+  - **Files (design D11):**
+    - `WorldState.ts` and `src/domain/index.ts`: remove `directTurn` and `DirectTurn`.
+    - `WorldStateCodec.ts`: stop listing `directTurn`, so a snapshot carrying it fails as an unknown field.
+    - `WorldEffectReducer.ts`: `set_direct_steer` loses `turn`, and `invalid_steer` loses the steer-and-turn case.
+    - `DirectLocomotion.ts`: remove the turn-in-place branch and the `directTurn` check in the idle test; a body with no steer neither moves nor turns.
+    - `SimulationCoordinator.ts` and `PlaySession.ts`: the load reconciliation, dispatch and clear stop naming the turn.
+  - **Tests (`DirectLocomotion.test.ts`, `DirectLocomotionContract.test.ts`, `SimulationCoordinator/direct-locomotion.test.ts`):**
+    - the turn-in-place and steer-and-turn tests are removed;
+    - a snapshot carrying `directTurn` is rejected;
+    - a body with no steer neither moves nor turns;
+    - a coordinator save with a steer and a lockout round-trips with an equal hash.
+  - **Docs:** update `src/domain/README.md` and `AGENTS.md`, and `src/application/README.md` and `AGENTS.md`.
+  - **Verify:** `npx vitest run tests/unit/domain tests/unit/application`, `npm run verify`.
+
+- [ ] 4.5 A third room, a loop door, props and a clerk. **Commit:** `feat(content): add the record hall, the postern, collision props and a clerk to the starter hold`
   - **Files:**
     - `starterHoldPack.ts` (design D10):
       - the record hall space and waypoints;
       - the chambers archway and yard postern waypoints;
       - the hall door (`ajar`) and postern (`closed`) portals;
       - the updated `connectedSpaceIds`;
-      - `char_record_clerk`.
+      - `char_record_clerk`;
+      - the operative's `yawSpeedRadiansPerSec` becomes `12` (design D11).
     - `starterHoldStages.ts`:
       - the hall stage;
       - both new doors in both of their rooms;
@@ -252,6 +293,7 @@ At every checkpoint:
   - **Tests (`StarterHoldStage.test.ts`, `PlaySessionStage.test.ts`, `PlayInput.test.ts`):**
     - **Pack:**
       - three spaces, three portals with their initial states, and exactly three characters with their modes;
+      - the operative's yaw speed is `12` rad/s and the NPCs' are unchanged;
       - every character has a visual;
       - the stage directory covers every space.
     - **Geometry:**
@@ -271,9 +313,10 @@ At every checkpoint:
     - **Ordering:** the hall is the third space and the clerk's visual is last; the header comments are updated.
   - **Manual evidence (reference Mac), recorded in `measurements.md` in this change:**
     - **Walking:**
-      - `W`, `S` and the diagonals walk the operative at a steady speed and it faces its travel;
-      - `A` or `D` alone turns it in place;
-      - releasing stops it;
+      - `W`, `S`, `A`, `D` and the four diagonals walk the operative up, down, left, right and diagonally on the screen at a steady speed, and it turns to face its travel;
+      - releasing stops it and it keeps its facing;
+      - crossing a door with a key still held keeps walking the same way;
+      - releasing a diagonal one key at a time leaves the facing settled close to the diagonal (design D11 chord wobble);
       - a feel verdict on walk and turn speed, including the reversal.
     - **Blocking:**
       - it stops at the floor edge and slides along it;
@@ -297,7 +340,8 @@ At every checkpoint:
     - Complete the G1–G6 scenario matrix: every spec scenario mapped to a named test or manual evidence, with its result.
     - Resolve the owned ledger defect IN05D-CTXMENU-01 with the checked commands, with evidence and an independent review.
     - Update `DESIGN_NOTES.md`:
-      - Direct floor locomotion: Input and walk, Floor and footprints, Portal hop and Contracts are shipped, with the landing interpretation (O-02), ajar crossing by rule (O-03), circle footprints, the turn grace and the overhead-part gap;
+      - Direct floor locomotion: Input and walk, Floor and footprints, Portal hop and Contracts are shipped, with the landing interpretation (O-02), ajar crossing by rule (O-03), circle footprints, compass steering (O-07) and the overhead-part gap;
+      - the Input and walk bullets: record the owner's compass revision (O-07) against the lines saying `A` and `D` alone turn in place and that the readout shows a turn, keeping the owner's wording;
       - the play-shell Contracts line naming the first loadable pack gains the record hall and the clerk;
       - the status index row;
       - the WASD disposition row.

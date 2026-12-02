@@ -52,14 +52,35 @@ One auditor (`sonnet`) checked the D8 and D10 geometry numerically and confirmed
 | ID | Sev | Claim | Disposition | Fix reference / rationale |
 | --- | --- | --- | --- | --- |
 | X-01 | major | D10 used the mean for origins; `spaceOrigin` is the bounding-box midpoint. | accepted | Verified in `SpaceFrame.ts`. Hall `[21, 0, 0]`, chambers `[7, 0, −0.5]`, yard `[2, 0, 1.5]`, with floors corrected; every placement still fits. |
-| X-02 | major | `PlayInput.test.ts` asserts exact `waypointIds()` lists, which the new waypoints change. | accepted | D10 fixes the `connectedSpaceIds` order and append rule; task 4.3 updated-tests list. |
+| X-02 | major | `PlayInput.test.ts` asserts exact `waypointIds()` lists, which the new waypoints change. | accepted | D10 fixes the `connectedSpaceIds` order and append rule; task 4.3 (now 4.5) updated-tests list. |
 | X-03 | minor | `crate_stack` offsets made the multi-part case vacuous. | accepted | D10: L-shaped union, with the second box at `[0.7, 0.3, 0.3]`. |
 | X-04 | minor | "Opened from the dev HUD" was imprecise: leaf clicks cycle through `barred`. | accepted | D10 and the manual list name the leaf clicks and the stage-lab buttons. |
-| X-05 | minor | Ordering constraints for existing tests were unstated. | accepted | D10 and task 4.3: the hall is third, the clerk visual last, header comments updated. |
+| X-05 | minor | Ordering constraints for existing tests were unstated. | accepted | D10 and task 4.3 (now 4.5): the hall is third, the clerk visual last, header comments updated. |
 | X-06 | minor | Collision prop ids were unspecified. | accepted | D10: a unique `propId` per collision prop. Stage-only props are accepted by launch checks. |
 | X-07 | nit | The barrel radius should use the schema's field names. | accepted | D10 `radiusTop` and `radiusBottom`. |
 | X-08 | nit | The yaw-`π` crossing has float residue. | accepted | D10: compare with `toBeCloseTo`. |
 | X-09 | nit | The hall's required space fields were unlisted. | accepted | D10 hall space fields. |
+
+## Delta audit (compass steering, O-07)
+
+Two auditors (`sonnet`): code feasibility and completeness (C), and spec coherence and UX soundness (S).
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| C-01 | major | `src/application/index.ts` re-exports `SteerTurn` and `DIRECT_TURN_GRACE_SECONDS`; 4.3 did not name it. | accepted | Task 4.3 names it, with a size note: a one-line barrel removal beyond three files. |
+| C-02 | major | `PlaySessionStage.test.ts` passes `turn: null` steer literals. | accepted | Task 4.3 tests name it. |
+| C-03 | major | `PlaySessionControls.test.ts` has many `turn: null` literals beyond the grace tests. | accepted | Task 4.3: every steer literal drops `turn`; expected effects keep it until 4.4. |
+| C-04 | minor | `playInput.ts` `NO_STEER` and the readout doc comment carry the turn. | accepted | Task 4.3 names both. |
+| C-05 | minor | `PlayInput.test.ts` `.turn` assertions, a test title and readout strings change. | accepted | Task 4.3 lists them. |
+| C-06 | minor | `ControlFrame.test.ts` turn assertions are rewritten, not kept. | accepted | Task 4.3 says the turn assertions are rewritten. |
+| C-07 | minor | Application guide lines and `DESIGN_NOTES.md` (Input and walk, readout) describe the turn. | accepted | Task 4.3 Docs cite the guide content; task 5.1 records O-07 against both design-note lines. |
+| C-08 | minor | `applyFrameSteer`'s `dtSeconds` becomes unused. | accepted | Task 4.3 drops the parameter and the held-turn memory and import. |
+| C-09 | nit | The codec and reducer test files have no turn tests; `DirectLocomotion.ts` has a second `directTurn` check. | accepted | Task 4.4 test list corrected and the idle check named. |
+| S-01 | minor | A chord released a frame apart can skew the facing by up to `0.2` rad at `12` rad/s. | accepted | D11 accepts it with a debounce fallback; task 4.5 manual check added. |
+| S-02 | minor | The body walks backwards while facing catches up on a reversal. | accepted | D11 records the fallback; feel verdict in the manual run. |
+| S-03 | nit | The design context still shows `LatchedSteer` with `turn`. | accepted | Annotated "D11 removes `turn`". |
+| S-04 | nit | Inventory rows X-02 and X-05 cite task 4.3 for the third room. | accepted | Annotated "(now 4.5)"; `proposal-reviews.md` stays immutable. |
+| S-05 | nit | No readout scenario for a sideways key. | accepted | play-shell delta adds "Holding right alone shows a sideways steer"; task 4.3 tests it. |
 
 ## Task reviews
 
@@ -199,3 +220,4 @@ Task 4.2 reviewers: L42A correctness, edges and performance (`sonnet`); L42B arc
 | O-04 | For testing, add a third room with an ajar door from the second room, a closed door at the opposite ends of rooms 1 and 3, props in each room for navigation and collision testing, and another NPC in room 3 (2026-12-01). Clarified: the closed doors are one portal joining the yard and the hall (a loop). | proposal What Changes, design D10, task 4.3, starter-hold delta |
 | O-05 | The room 3 NPC stands idle (2026-12-01). | design D10 |
 | O-06 | Task 1.1 may touch a fourth source file, `src/domain/index.ts`, to export the new symbols now (2026-12-01). | task 1.1 |
+| O-07 | After walking the 4.2 build: the yaw-and-turn controls are hard to steer; change to compass movement, where `W`, `S`, `A` and `D` move the character in that direction and adjacent keys sum to a diagonal. Research the industry standard and insert tasks into this change (2026-12-02). Agreed plan: compass steer in the input and session, the domain turn removed, and a faster operative facing; `A` or `D` alone walks sideways. Task 4.4 may touch up to seven source files: "leave 4.4 as-is, im fine with it being slightly larger" (2026-12-02). | proposal What Changes, design D11, tasks 4.3–4.5, player-input, play-shell and direct-locomotion deltas |

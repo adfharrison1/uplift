@@ -25,13 +25,13 @@ A character blueprint MAY declare `locomotionMode` as `waypoint` or `direct`; an
 
 #### Scenario: A coordinator save keeps the steer and lockout
 
-- **WHEN** the coordinator saves a world whose direct body holds a steer, a turn and a hop lockout, then loads it
-- **THEN** the loaded body SHALL be direct with the same steer, turn and lockout, and the loaded world's hash SHALL equal the saved world's hash
+- **WHEN** the coordinator saves a world whose direct body holds a steer and a hop lockout, then loads it
+- **THEN** the loaded body SHALL be direct with the same steer and lockout, and the loaded world's hash SHALL equal the saved world's hash
 
 #### Scenario: Loading takes the mode from the registry
 
 - **WHEN** a save made while a character was a waypoint body is loaded into a registry that authors it `direct`, or the reverse
-- **THEN** the loaded entity SHALL have the registry's mode, and a body loaded as waypoint SHALL hold no steer, turn or lockout
+- **THEN** the loaded entity SHALL have the registry's mode, and a body loaded as waypoint SHALL hold no steer or lockout
 
 #### Scenario: An old save loads unchanged
 
@@ -40,22 +40,22 @@ A character blueprint MAY declare `locomotionMode` as `waypoint` or `direct`; an
 
 #### Scenario: A malformed direct snapshot is rejected
 
-- **WHEN** a snapshot gives an entity a steer with a non-finite component or a length outside `(0, 1]`, a lockout of `0` or outside `(0, 0.4]` (no lockout is stored by omission), both a steer and a turn, or a steer, turn or lockout without the direct mode
+- **WHEN** a snapshot gives an entity a steer with a non-finite component or a length outside `(0, 1]`, a lockout of `0` or outside `(0, 0.4]` (no lockout is stored by omission), a turn field, or a steer or lockout without the direct mode
 - **THEN** decoding SHALL fail with a validation error and no world SHALL be loaded
 
 ### Requirement: A direct steer is stored without moving the body
 
-The simulation SHALL accept a direct steer effect for a direct body: a ground direction whose length is in `(0, 1]` and no turn, or no direction and a turn of `left`, `right` or none. Applying it SHALL store them, clear the body's waypoint path, leave a `moving` phase as `idle`, and leave position and facing unchanged.
+The simulation SHALL accept a direct steer effect for a direct body: a ground direction whose length is in `(0, 1]`, or none. Applying it SHALL store the direction, clear the body's waypoint path, leave a `moving` phase as `idle`, and leave position and facing unchanged.
 
 #### Scenario: A steer is stored
 
-- **WHEN** a direct steer of `[1, 0]` with no turn is applied to a direct body that has a waypoint path
-- **THEN** the body SHALL hold steer `[1, 0]` and no turn, its path SHALL be empty, and its position and facing SHALL be unchanged
+- **WHEN** a direct steer of `[1, 0]` is applied to a direct body that has a waypoint path
+- **THEN** the body SHALL hold steer `[1, 0]`, its path SHALL be empty, and its position and facing SHALL be unchanged
 
 #### Scenario: Clearing the steer
 
-- **WHEN** a direct steer of none with no turn is applied
-- **THEN** the body SHALL hold no steer and no turn
+- **WHEN** a direct steer of none is applied
+- **THEN** the body SHALL hold no steer
 
 #### Scenario: A non-direct body refuses a steer
 
@@ -64,7 +64,7 @@ The simulation SHALL accept a direct steer effect for a direct body: a ground di
 
 #### Scenario: An invalid steer is refused
 
-- **WHEN** a direct steer has a non-finite component, a length of `0` or more than `1 + 1e-6`, or both a direction and a turn
+- **WHEN** a direct steer has a non-finite component, a length of `0` or more than `1 + 1e-6`
 - **THEN** the effect SHALL be rejected with reason `invalid_steer`, and the world SHALL be unchanged
 
 ### Requirement: Waypoint movement refuses a direct body
@@ -88,7 +88,7 @@ A waypoint path effect for a direct body SHALL be rejected with reason `direct_b
 
 ### Requirement: A direct body walks along its steer and faces it
 
-Each unpaused simulation step SHALL move a direct body holding a steer at its walk speed times the steer's length, in sub-steps of at most `1/60` s, and turn its facing toward the steer at its yaw speed. Movement SHALL NOT wait for facing. With no steer and no turn the body SHALL not move. Paused steps SHALL move nothing. Waypoint bodies SHALL step exactly as before.
+Each unpaused simulation step SHALL move a direct body holding a steer at its walk speed times the steer's length, in sub-steps of at most `1/60` s, and turn its facing toward the steer at its yaw speed. Movement SHALL NOT wait for facing. With no steer the body SHALL neither move nor turn. Paused steps SHALL move nothing. Waypoint bodies SHALL step exactly as before.
 
 #### Scenario: One second of forward
 
@@ -124,11 +124,6 @@ Each unpaused simulation step SHALL move a direct body holding a steer at its wa
 
 - **WHEN** a walking direct body's steer is cleared
 - **THEN** the next step SHALL leave its position and yaw unchanged
-
-#### Scenario: Turn in place
-
-- **WHEN** a direct body with yaw speed `6` rad/s holds turn `left` and no steer for `1/60` s
-- **THEN** its position SHALL be unchanged and its yaw SHALL have increased by `0.1` rad; with `right` it SHALL have decreased by `0.1` rad. Left and right are the body's own, so a body facing into the picture turns toward screen left on `left`, and a body facing the camera turns toward screen right on `left`
 
 #### Scenario: A body with no walk speed only turns
 
@@ -294,7 +289,7 @@ Each side of a portal SHALL have a crossing direction, taken from its stage's po
 
 ### Requirement: The session drives the focus body from the page's steer
 
-`PlaySession` SHALL pass the frame's steer to a direct focus body as a direct steer whenever it differs from what the body holds, before stepping. A turn SHALL take effect only after it has been held for `0.1` s of frame time. A frame with no steer input SHALL change nothing. A focus change, a rejected steer, and a page that can no longer act SHALL clear the body's steer.
+`PlaySession` SHALL pass the frame's steer to a direct focus body as a direct steer whenever it differs from what the body holds, before stepping. A frame with no steer input SHALL change nothing. A focus change, a rejected steer, and a page that can no longer act SHALL clear the body's steer.
 
 #### Scenario: Holding forward walks the focus body
 
@@ -308,18 +303,13 @@ Each side of a portal SHALL have a crossing direction, taken from its stage's po
 
 #### Scenario: Release stops the body
 
-- **WHEN** a frame's steer and turn are both empty after a walk
+- **WHEN** a frame's steer is empty after a walk
 - **THEN** a clearing steer SHALL be dispatched, and the body SHALL not move on later frames
 
-#### Scenario: A brief turn between chords is ignored
+#### Scenario: A sideways steer walks sideways and turns to face it
 
-- **WHEN** a held diagonal becomes a turn for less than `0.1` s of frames before the keys are released or the diagonal returns
-- **THEN** the body's facing SHALL NOT turn in place during those frames
-
-#### Scenario: A held turn turns the body
-
-- **WHEN** a turn is held for more than `0.1` s of frames
-- **THEN** the body SHALL turn in place from that point
+- **WHEN** a direct focus body facing into the picture receives frames whose steer is `[1, 0]` for one second, unpaused
+- **THEN** it SHALL have moved `walkSpeed` metres along `+X`, less any blocking, and its facing SHALL have turned to `π / 2`
 
 #### Scenario: Pausing stops the body and keeps it stopped
 
@@ -334,7 +324,7 @@ Each side of a portal SHALL have a crossing direction, taken from its stage's po
 #### Scenario: A focus change clears the old body
 
 - **WHEN** the focus moves from a walking direct body to another entity
-- **THEN** the previous body SHALL hold no steer and no turn
+- **THEN** the previous body SHALL hold no steer
 
 #### Scenario: A rejected steer clears instead of repeating
 
