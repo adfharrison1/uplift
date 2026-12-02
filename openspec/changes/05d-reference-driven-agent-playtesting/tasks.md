@@ -1,0 +1,366 @@
+# Tasks
+
+Use the default checkout. Each task is one green Conventional Commit. It touches at most three source or tooling files plus tests and the related documentation.
+
+**Counting rule.** These count as tooling files:
+
+- `package.json`;
+- `.gitignore`;
+- YAML that tests parse: `maintenance-matrix.yaml`, `routing-cases.yaml`, `entries.yaml`;
+- `openspec/config.yaml`;
+- `vite-env.d.ts`.
+
+Skill markdown, guides, `roadmap.yaml` text and design documents count as documentation.
+
+**Size.** This change has twenty tasks (nineteen implementation tasks plus closing) across three runtime layers: `domain` and `application` (one read helper each, task 2.1) and `interfaces`. The owner approved seventeen. The other three come from the owner's later requests (O-06, O-07): 2.1, the probe script 4.3, and splitting the pilot evidence into 6.4 and 6.5. Justification:
+
+- Each tooling script needs its own checkpoint under the three-file cap: analysis, media, sheet, doctor with smoke, and governance.
+- The root AGENTS trim must precede, and stay separate from, the skill that needs its link (document integrity).
+- Three owner-judged rounds each need the owner present, and each has its own outcome.
+
+Splitting the pilot (group 6) into its own roadmap row is a valid alternative for the owner. It would leave this change's consumer proof at the smoke run and one dry-run sheet.
+
+**Order.**
+
+1. Observation and instruments (groups 2–3), so the skill documents commands that exist.
+2. Library, doctor, smoke and governance (group 4), before the skill (group 5), which references all of them.
+3. The pilot (group 6) last.
+
+At every checkpoint:
+
+- Run the task's Verify commands, `npm run verify` and `npm run defects -- reconcile --check`.
+- Run the document-integrity procedure for the task's doc edits, folding its two lenses into the task reviewer briefs.
+- Obtain two independent task reviews. Before dispatch, read `.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md` and use the list for the current framework.
+- Record dispositions in `finding-inventory.md`.
+- Inspect the scoped diff and pause for owner approval before commit.
+
+New live-guidance text (README, skill, tests) must not cite hyphenated roadmap ids. Before relying on Node globals in `scripts/playtest/`, confirm the `eslint.config.mjs` scripts block provides them.
+
+## 1. Setup
+
+- [ ] 1.1 Developer setup and roadmap row. **Commit:** `docs(tooling): document agent playtesting tools`
+  - **Install on the owner's machine (D10):**
+    - `playwright cli install-browser chromium`;
+    - `playwright cli install --skills agents --global`;
+    - `brew install ffmpeg`;
+    - the six Three.js skills, at the commit to be pinned in 4.4.
+
+    Record the observed versions in the task evidence, not in docs.
+  - **Files:** `.gitignore` (`.playtest/`).
+  - **Docs:**
+    - Root `README.md` gets an "Agent playtesting tools" section with anchor `agent-playtesting-tools`, covering:
+      - setup and the upgrade and reinstall procedure;
+      - platform notes (two GPUs, headed runs);
+      - the `.playtest/` output location;
+      - the developer-tool versus offline-game boundary.
+
+      No version table.
+    - `openspec/roadmap.yaml`: this row's scope, matching the proposal. Remove its stale "revalidate before creating" note.
+  - **Verify:** `npx vitest run tests/architecture/docs_truth.test.ts`; `npm run roadmap:next -- --json` shows this change as active; the README commands are run once and their output is in the evidence.
+
+## 2. Observation
+
+- [ ] 2.1 Placed collision footprints. **Commit:** `feat(domain): expose placed collision footprints`
+  - **Files:**
+    - `src/domain/simulation/DirectLocomotion.ts`: export a pure `placeCollisionFootprint(blocker, props)`, and refactor `blockerLimit` to call it (D2);
+    - `src/domain/index.ts`: the export and its type;
+    - `src/application/shell/PlaySession.ts`: `getPlacedCollisionFootprints(spaceId)` with `partIndex`, and `getWalkableFloor(spaceId)`, documented as inset.
+  - **Interim state:** the helper and accessors have no runtime consumer until 2.3, which is green and expected.
+  - **Tests:**
+    - **`DirectLocomotion`:**
+      - a rectangle and a circle placed with offset and yaw;
+      - a door leaf at each portal state's hinge angle;
+      - placed extents equal the stored blocker extents, so the slop is counted once;
+      - circles are not inflated by the body radius;
+      - **equivalence:** for each hinge state, step a direct body straight at the placed footprint until it stops, and assert a signed clearance from the placed shape of `0.22` m plus `[0, one sub-step]`.
+    - **Regression:** the existing locomotion tests pass unchanged.
+    - **`PlaySession`:** door leaves included, part indexes in order, an unknown space gives an empty list, and the floor equals the inset geometry floor.
+  - **Evidence:** kinematics step timing before and after the refactor on the reference Mac.
+  - **Docs:** domain and application README and AGENTS.
+  - **Verify:** `npx vitest run tests/unit/domain/ tests/unit/application/`.
+
+- [ ] 2.2 Frame stats and residency generation. **Commit:** `feat(interfaces): report frame distribution and residency generation`
+  - **Files:**
+    - `frameReadout.ts`: `windowStats` and the `p50`/`p95` HUD text (D3);
+    - `stageResidency.ts`: `generation()`, which increments only in `swap`.
+  - **Tests:**
+    - **`FrameReadout`:**
+      - the five-interval window;
+      - the even-count window after a larger earlier window (no stale samples);
+      - an empty window giving nulls;
+      - a skipped interval excluded;
+      - a wrapped ring.
+    - **`StageResidency`:** generation advances on swap, holds on a warm timeout, and advances on A→B→A.
+  - **Docs:** interfaces README and AGENTS.
+  - **Verify:** `npx vitest run tests/unit/interfaces/FrameReadout.test.ts tests/unit/interfaces/StageResidency.test.ts`.
+
+- [ ] 2.3 The agent playtest contract. **Commit:** `feat(interfaces): expose the development agent playtest contract`
+  - **Files:**
+    - new `agentPlaytestContract.ts` (core, ports, install; D2);
+    - `browserMain.ts` (handles and the DEV `void import()`);
+    - new `src/interfaces/vite-env.d.ts`.
+  - **Tests (`AgentPlaytestContract`):**
+    - **Shape:**
+      - version and every capability, with reasons for the unavailable ones;
+      - the summary fields while drawing;
+      - the summary while warming: new ids and null camera.
+    - **Paging:**
+      - limit-`2` pages concatenating to the full code-unit-ordered list;
+      - a limit of `500` clamped to `64`;
+      - a stale cursor after A→B→A;
+      - a malformed cursor;
+      - resident-stage-only records;
+      - entity id uniqueness.
+    - **Data:**
+      - lights listed;
+      - footprints equal to `getPlacedCollisionFootprints` for the resident space, paged by `(propId, partIndex)`, and joined to prop records by placement id;
+      - doors with state and blueprint targets;
+      - a door state change reflected in the door query and the leaf footprint;
+      - per-part drawn extents from transformed vertices (a `30°` yawed box against its exact corners);
+      - one mesh per shape part in order;
+      - drawn fields null while warming and while `drawnTick` lags, valid after one drawn frame;
+      - entity height ranges;
+      - off-screen and warming rectangles null;
+      - a throwing port giving a typed error;
+      - `structuredClone` round-trips;
+      - frame timing equal to the readout's, with the GPU string, and a software string flagged.
+    - **Purity:** two sessions from one fixture, stepped with identical deltas, one with a full call sweep between frames. Assert equal `hashWorldState`, deep-equal `RenderFrame`, and unchanged camera `matrixWorld` and `position`.
+    - **Load failure:** recorded, and the frame loop continues.
+    - **Architecture (`tests/architecture/playtest_boundary.test.ts`):** the four D2 assertions, with fixtures for a leaked global and a static import.
+  - **Docs:** interfaces README and AGENTS (contract, methods, the inspector's unchanged role).
+  - **Verify:**
+    - `npx vitest run tests/unit/interfaces/AgentPlaytestContract.test.ts tests/architecture/playtest_boundary.test.ts`;
+    - `npm run build`, then confirm that a search of `dist/` for `__UPLIFT_AGENT_PLAYTEST__` and `agentPlaytestContract` finds nothing;
+    - in `npm run dev`, read `summary()` with `playwright cli eval` and record it.
+
+## 3. Instruments
+
+- [ ] 3.1 Capture analysis. **Commit:** `feat(tooling): add playtest capture analysis`
+  - **Files:**
+    - `scripts/playtest/analysis-core.mjs` and `analyse.mjs` (D4, D6 input rules);
+    - `package.json` (`playtest:analyse`).
+  - **Tests (`PlaytestAnalysis`, synthetic buffers and injected spawn):**
+    - **Flags:** uniform (flagged, one band), black (blank), low-variance (flat).
+    - **Readings:**
+      - no palette gives dominant colours without roles;
+      - an `ignore` letterbox region is excluded from every reading;
+      - a two-tone frame giving known bands and `ΔL`;
+      - a surround excluding a second rectangle;
+      - one frame against two palettes (different distances, no palette literal in source);
+      - a reserved-hue collision counted;
+      - CVD and greyscale transforms on known pixels.
+    - **Rejections:** a missing file, an undecodable image, an over-cap image and an outside rectangle, each with exit `2` and no report.
+    - **Other:** a missing ffprobe gives exit `3`; an atomic write leaves no partial file.
+  - **Calibration:** canvas captures of the three shipped rooms set the blank and flat thresholds. The values and captures go in the evidence.
+  - **Docs:** the root README tools section; the tests README and AGENTS.
+  - **Verify:** `npx vitest run tests/unit/tooling/PlaytestAnalysis.test.ts`; `npm run playtest:analyse` on each calibration capture is not flagged.
+
+- [ ] 3.2 Media helper. **Commit:** `feat(tooling): add the playtest media helper`
+  - **Files:** `scripts/playtest/media.mjs` (D6) and `package.json` (`playtest:media`).
+  - **Tests (`PlaytestMedia`, injected spawn and fs):**
+    - **Safe arguments:** a path with spaces, quotes and `$()` passes as one argument with no shell.
+    - **Refused before any spawn:** an `http://` source, a `concat:` source, a leading `-`, and an output equal to the source.
+    - **Source protection:** the source is never opened for writing, and `-y` is never passed.
+    - **Caps:** sampling capped at `48`, and excerpts at `120` s, with the actual start and duration reported.
+    - **Audio:** a silent clip is reported silent.
+    - **Frames:** extraction arguments convert to sRGB BT.709 full-range PNG, an HDR or wide-gamut probe result is refused, and scene-cut flags are taken from the scene score.
+    - **Overlays:** drawtext arguments contain only timestamps and letters.
+    - **Missing tool:** exit `3` and the README pointer.
+  - **Docs:** the root README tools section; the tests README.
+  - **Verify:** `npx vitest run tests/unit/tooling/PlaytestMedia.test.ts`; run each operation once on a local clip and record what was and was not assessed.
+
+- [ ] 3.3 Judge sheet and shuffle, with an owner dry run. **Commit:** `feat(tooling): add the playtest judge sheet`
+  - **Files:** `scripts/playtest/judge-sheet.mjs` (D5) and `package.json` (`playtest:judge`).
+  - **Tests (`PlaytestJudgeSheet`):**
+    - **Sidecar rejections:** warming, lab mode and pose drift.
+    - **Fairness:** an out-of-tolerance challenger is listed for retuning.
+    - **Shuffle:**
+      - the seed and order are written before the sheet;
+      - the sheet holds no descriptions, readings or mapping before reveal.
+    - **Reveal:**
+      - with a letter, it writes the fold and an entry draft whose `owner_words` is byte-equal to the words file;
+      - `reveal none` writes no entry draft.
+    - **Sheet limits:** the sheet contains no external URLs, and a fifth variant is refused.
+    - **Reference targets:** with `targets` and `tuning_target: reference`, the fairness check compares with the targets, and the fold shows each variant's differences only after reveal.
+  - **Owner dry run:** show the owner one sheet of the current build with two capture settings and no library entry, so they can check the layout, size, accessibility toggles and fold before the library schema is fixed. Record their feedback.
+  - **Docs:** the root README tools section; the tests README.
+  - **Verify:** `npx vitest run tests/unit/tooling/PlaytestJudgeSheet.test.ts`; the owner's dry-run feedback is recorded.
+
+## 4. Library, doctor, smoke and governance
+
+- [ ] 4.1 Look library home and checks. **Commit:** `feat(design): add the owner look library and its checks`
+  - **Files:**
+    - `design/look/entries.yaml` (`entries: []`, D8);
+    - new `tests/architecture/playtest_tooling.test.ts` (library schema);
+    - `openspec/roadmap.yaml`: a parked `art-surface-bake-pipeline` row, with `revisit_when: the owner's base-look pick favours textured or baked surfaces`.
+  - **Docs:**
+    - `design/look-library.md`;
+    - `design/README.md`, with its scope wording widened under document integrity;
+    - `DESIGN_NOTES.md`: the status-index row with roadmap ids, a new Where-facts-live row, and the new parked id added to the Parked entries list. Dispositions are checked and recorded unchanged.
+  - **Tests:** fixture libraries covering:
+    - a missing capture;
+    - a missing patch;
+    - an oversized capture;
+    - empty `owner_words`;
+    - an unknown `status`;
+    - a `none` pick, which is invalid in entries;
+    - a valid entry, which passes.
+  - **Verify:** `npx vitest run tests/architecture/`; `npm run roadmap:next -- --json` validates.
+
+- [ ] 4.2 Doctor and smoke. **Commit:** `feat(tooling): add the playtest doctor and browser smoke`
+  - **Files:** `scripts/playtest/doctor.mjs` and `smoke.mjs` (D7); `package.json` (`playtest:doctor`, `playtest:smoke`).
+  - **Tests:**
+    - **`PlaytestDoctor`:**
+      - all present gives `compatible`, exit `0`;
+      - a missing ffmpeg gives the media helper `incompatible`, the overall state `degraded`, exit `2`;
+      - a missing optional skill gives `degraded`;
+      - a missing Playwright or browser gives `incompatible`, exit `1`;
+      - a version mismatch gives `incompatible`;
+      - a fixture of the real `playwright cli --help` output;
+      - no shell use.
+    - **`PlaytestSmoke`:**
+      - an occupied port is refused without killing;
+      - a `strictPort` startup failure is reported;
+      - the command sequence is in order, with `--headed` and the route block;
+      - contract polling times out;
+      - an assertion failure still closes and stops Vite;
+      - `SIGINT` mid-run tears down with escalation after `500` ms;
+      - the `kill-all` fallback;
+      - console errors and blocked requests fail the run.
+  - **Docs:** the root README tools section; the tests README.
+  - **Verify:**
+    - `npx vitest run tests/unit/tooling/PlaytestDoctor.test.ts tests/unit/tooling/PlaytestSmoke.test.ts`;
+    - `npm run playtest:doctor` is `compatible` or a justified `degraded`;
+    - `npm run playtest:smoke` passes, its capture is opened and inspected, and `lsof -i :5173` is empty afterwards.
+
+- [ ] 4.3 Collision and bounds probe. **Commit:** `feat(tooling): add the playtest collision probe`
+  - **Files:** `scripts/playtest/probe-core.mjs` and `probe.mjs` (D12); `package.json` (`playtest:probe`).
+  - **Tests:**
+    - **`PlaytestProbeCore`, fixtures:**
+      - a rectangle under-size by `0.04` m is a finding naming the side;
+      - an exact rectangle (extent plus slop) is clean;
+      - a yawed rectangle is compared in its local frame;
+      - an icosahedron circle with spare radius is descriptive only;
+      - a circle that fails containment is a finding;
+      - an overhead part is classified as known overhead blocking;
+      - a lagging `drawnTick` is retried, not compared.
+    - **Walk-pass functions:**
+      - a clearance of `0.22` m plus half a sub-step is clean, and `0.30` m is flagged;
+      - the nearest limit is another body, giving obstructed;
+      - camera-relative key choice at four camera yaws;
+      - approach planning stays within `0.1` m laterally.
+    - **`PlaytestProbe`, injected CLI:**
+      - door clicks use the screen rectangle;
+      - paging restarts after a crossing;
+      - the page is reloaded at the end;
+      - the continuation cursor is printed when the cap is hit;
+      - teardown on failure.
+  - **Docs:** the root README tools section; the tests README.
+  - **Verify:** `npx vitest run tests/unit/tooling/PlaytestProbeCore.test.ts tests/unit/tooling/PlaytestProbe.test.ts`; one `npm run playtest:probe` run in the yard, with its table opened and inspected.
+
+- [ ] 4.4 Maintenance matrix and review governance. **Commit:** `feat(review): classify agent playtest impact in proposals`
+  - **Files:**
+    - `.agents/skills/uplift-playtest/references/maintenance-matrix.yaml` (D9: surfaces with globs, pinned external skills, `contract_version`, canary);
+    - `tests/architecture/playtest_tooling.test.ts` (matrix resolution, globs, the proposal section on active changes, the `unverified` block);
+    - `openspec/config.yaml`:
+      - one proposal rule;
+      - context wording changed from "links all ten workflows" to "links every project workflow", with the budget re-measured.
+  - **Docs:** the uplift-review-gates `references/delivery.md` proposal section; the tests AGENTS.
+  - **Tests:**
+    - a stale skill path, command, test target and empty glob each fail;
+    - a fixture proposal with no impact section fails;
+    - a fixture `unverified` change with a checked task fails;
+    - this change and the shipped matrix pass.
+  - **Verify:** `npx vitest run tests/architecture/`; `npx openspec validate 05d-reference-driven-agent-playtesting --strict`.
+
+## 5. Playtest skill
+
+- [ ] 5.1 Root AGENTS trim. **Commit:** `docs: condense the root agent guide`
+  - **Docs:** trim root `AGENTS.md` by at least 25 words with no loss of meaning, leaving room for one skill link line.
+  - **Evidence:** a paragraph-level no-loss map in the task evidence. The two reviewers carry the fidelity and coherence lenses.
+  - **Files:** none.
+  - **Verify:** `npx vitest run tests/architecture/docs_truth.test.ts`; `wc -w AGENTS.md` is at most `1025`.
+
+- [ ] 5.2 Skill core, routing, study and play. **Commit:** `docs(skills): add the uplift playtest skill`
+  - **Files:**
+    - `.agents/skills/uplift-playtest/references/routing-cases.yaml`;
+    - the `.claude/skills/uplift-playtest` symlink;
+    - `tests/architecture/playtest_tooling.test.ts` (routing-case schema, plus a link check for every project skill).
+  - **Docs:**
+    - **`SKILL.md`:** the routing table and selection statement (D1).
+    - **`references/study.md`:** full frame first, observed versus inferred, source, commit, author and per-file licence, hardware caveats, references measured as numeric targets (D13), and the stop rule.
+    - **`references/play.md`:**
+      - contract-only page calls, with no stage-lab saves;
+      - the headed timing protocol (D3);
+      - canvas captures with sidecars (D5);
+      - opened captures and a separate diagnostic pass;
+      - when to run `playtest:probe` and how to read its table (D12);
+      - the input-burst loop credited to Trail of Bits.
+    - **Root AGENTS:** one link line, ending at no more than `1050` words.
+  - **Verify:** `npx vitest run tests/architecture/`; `wc -w AGENTS.md` is at most `1050`.
+
+- [ ] 5.3 Prototype, judge and the diagnostic guides. **Commit:** `docs(skills): add playtest prototype, judging and guides`
+  - **Docs:**
+    - **`references/prototype.md`:** prediction and competing diagnosis, the smallest reversible variable, a patch saved before revert, matched comparison, a challenge under another condition, and the apply handoff.
+    - **`references/judge.md`:**
+      - the round procedure: D5 steps, the tuning pass, the endorsement and visual-condition questions, the byte copy of the owner's words, and decline handling;
+      - the follow-up round list;
+      - the shader-skills patterns credited.
+    - **`references/guides/`:** four guides, each with a question, two mechanisms, a distinguishing observation, a cheap experiment and a falsifiable example. The environment-and-props guide frames footprint against drawn-bounds mismatches, including the known overhead-part gap.
+  - **Files:** none.
+  - **Verify:** `npx vitest run tests/architecture/`; a reviewer walks one routing case through each workflow file.
+
+## 6. Pilot
+
+Each round has three outcomes, each with a fixed commit shape:
+
+- **Pick:** the entry, captures and patches, in a `docs(design)` commit.
+- **Decline:** evidence only, in a `chore(playtest)` commit; no entry.
+- **Owner defers:** the task stays open, and nothing is committed.
+
+- [ ] 6.1 Round one: the base look (bundle). **Commit:** `docs(design): record the owner's base-look round`
+  - **Before the round:** ask the endorsement question (is the current look endorsed, or open?).
+  - **Round:** run D5's base-look round in the yard with four tuned variants and recorded tuning parameters. Owner-named options go on a further sheet. Then record the outcome, save the patches and revert, and show `git status` free of prototype source.
+  - **Files:** `design/look/entries.yaml`, captures and patches (data).
+  - **Verify:** `npx vitest run tests/architecture/`; the evidence holds the seed, the tuning, the readings, the frame stats with the GPU string and representativeness, and the owner's words byte-equal to their message.
+
+- [ ] 6.2 Round two: attribution of the base-look pick. **Commit:** `docs(design): record the base-look attribution round`
+  - **When to run:** only after a bundle pick in 6.1. If 6.1 was declined or picked the incumbent, the owner decides whether to run this round or mark it not applicable in the evidence.
+  - **Round:** a single-variable round on the picked bundle's main variable against the incumbent.
+  - **Files:** as 6.1.
+  - **Verify:** as 6.1. The entry's `preference_kind` changes only on the owner's words.
+
+- [ ] 6.3 Round three: character and wardrobe distinction. **Commit:** `docs(design): record the wardrobe round`
+  - **Before the round:** play the build through real controls, report which cues travel with the figure and which stay with the room (using figure-to-ground readings in contract rectangles), and run the media helper on owner-supplied footage or a clip labelled as a fixture.
+  - **Round:** a single-variable round on one wardrobe property the owner names (for example cloak value), with two to four lab-mode wardrobe variants.
+  - **Files:** as 6.1.
+  - **Verify:** as 6.1. Every cited capture is listed as opened.
+
+- [ ] 6.4 Routing, eval pattern and canary. **Commit:** `chore(playtest): record routing and canary evidence`
+  - **Routing:** run every `routing-cases.yaml` prompt in a fresh agent session, and record the expected and actual workflow. The study and show cases must leave the tree clean, and the try case must reach the apply handoff.
+  - **Eval pattern:** run one study prompt with and without the skill, and record the difference (the shader-skills eval pattern).
+  - **Canary:** run `playtest:doctor` and `playtest:smoke` once, and record that the canary and the shipped launch coincide (D7).
+  - **Files:** task evidence only.
+  - **Verify:** one evidence row per routing case; doctor and smoke pass, or a failure is recorded as a finding.
+
+- [ ] 6.5 Collision probe of the shipped rooms, and reference targets. **Commit:** `chore(playtest): record collision probe and reference evidence`
+  - **Probe:** run `playtest:probe` in all three rooms until nothing is unreached, using continuation cursors across runs. Record the tables. Each finding is filed with `npm run defects -- add`, naming its owning change. Known overhead blocking is listed under that roadmap gap.
+  - **Reference targets:** if the owner has supplied an image or clip, run the D13 study on it. Otherwise use a public-domain still with its licence recorded, labelled as a fixture. Only numbers, hash and provenance are kept.
+  - **Files:** task evidence; ledger entries through the checked commands.
+  - **Verify:** `npm run defects -- reconcile --check`; a probe row per part side and door state; evidence that no reference pixels are tracked (`git ls-files` shows none under evidence or `design/look/`).
+
+## 7. Closing
+
+- [ ] 7.1 Closing evidence and delivery readiness. **Commit:** `chore(playtest): close reference-driven agent playtesting evidence`
+  - **Records:**
+    - unplanned fixes from the reviews;
+    - the scenario matrix: every spec scenario mapped to a named test, manual evidence, or not applicable with a reason, and its actual result (G6). The conditional scenarios (blank withheld, decline) get synthetic tests from 3.3 as well as any live evidence;
+    - G1–G5 records with honest gaps.
+  - **Roadmap:** add a note to the dependent readability row that the tier and reserved-hue readings are available.
+  - **Pre-archive gate:** obtain the six delivery reviews before archive.
+  - **Verify:** `npm run verify`; `npm run defects -- reconcile --check`; `npx openspec validate 05d-reference-driven-agent-playtesting --strict`.
+
+## Workflow follow-up
+
+- Process the inbox art-direction entry through `uplift-design-notes`, using the round outcomes as evidence. Any change to `chiaroscuro-stage-and-kitbash-renderer` is a separate rendering change.
+- Archive with `npm run change:archive -- 05d-reference-driven-agent-playtesting` after owner archive approval.

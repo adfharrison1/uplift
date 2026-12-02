@@ -15,3 +15,13 @@ player pause menu should be reachable via esc when no other dialogs/interacts ar
 the camera should move with the players charachter centred, but we should leave the option open for certain world events to capture that centring, to show action, before automatically returning the camera to the player. we should research best practices/improvements/suggestions on this
 
 there should be a single "further out zoom" available to the player to help them navigate
+
+## Dump: art direction and base visual style, 2nd dec 2026 (owner, during the reference-driven agent playtesting exploration)
+
+Unprocessed. Recorded verbatim at intake; not an approved design decision. Context: the owner had shared https://github.com/gokayfem/shader-skills and https://glsl-lab.sixfingerpunch.com/?col=animal, and the agent had described the shipped look as a "low-poly toon" style. A history check of the repository found no owner wording for the stepped toon ramp, low-poly kitbash or chiaroscuro direction: the wording first appears in agent co-authored commits `6e8a1fb` and `cbab6df` (6 Nov 2026). Open question for the design-notes workflow: the base visual style is unconfirmed by the owner. The playtesting change's first judged round compares base looks; its pick informs this entry.
+
+<!-- prettier-ignore-start -->
+it caught my eye because i dont have faith in either my ability to properly convey art direction down to the pixel level, nor an agents abilty to understand what the huma eye sees - so a pre built pack of textures would have been nice to have . i am also worrying that an agent on its own without visual queues and comparisons wouldnt  get the best out of three js, visually.
+
+im wiling to be a judge yes. however, i also want to clarify one thing - what does low-poly toon mean? i do not remember stipulating this
+<!-- prettier-ignore-end -->

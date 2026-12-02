@@ -1,0 +1,449 @@
+# Design
+
+## Context
+
+See proposal.md, Why. Facts this design relies on, checked on 2 Dec 2026. The proposal audits confirmed or corrected each one (finding-inventory.md).
+
+- **Exploration revalidation.**
+  - **Roadmap:** the predecessor (`05d-locomotion-footprint`) is archived, and the successor (`05d-arrival-hold-readability`) still depends on this row.
+  - **Inspector mirror:** the shipped `StageInspectorDomMirror` publishes `globalThis.__UPLIFT_STAGE_INSPECTOR__`, which is not gated to development builds (`StageInspectorDomMirror.ts:260`).
+  - **Frame readout:** `frameReadout.ts` tracks intervals over a `5000` ms window in a `2048`-entry ring.
+  - **Root AGENTS:** `AGENTS.md` stands at 1,049 of its 1,050-word ceiling. `docs_truth.test.ts` requires every `.agents/skills/<name>` to be linked from it, but checks only the `root-and-branch-review` `.claude/skills` link.
+  - **Config context:** `openspec/config.yaml` says "Root AGENTS links all ten workflows".
+- **Page.**
+  - `bootCampaignPage` is synchronous and is called at module bottom (`browserMain.ts:130`, `:652`).
+  - The renderer has `antialias: false`, and its pixel ratio is capped at `1` (`browserMain.ts:138`, `shellDocument.ts:24`). On a Retina display the canvas is CSS-upscaled.
+  - The page stacks `viewport`, `diegetic` and `dev-hud` layers (`shellDocument.ts:8`), so a page screenshot includes the HUD.
+  - `createStageResidency` keeps a private `token` that also moves on warm timeout. Camera matrices update only on `renderer.render`, which does not run while warming.
+- **Types.** `tsconfig.json` has `"types": ["node"]`, and there is no `vite/client` reference, so `import.meta.env` does not typecheck today.
+- **Rendering.**
+  - Every stage surface is a `MeshToonMaterial` with the shared three-band ramp.
+  - Lights are ambient, one directional key and point lights, with intensities authored for that ramp (`ChiaroscuroStageRenderer.ts:188-197`, `:290`).
+  - There is no custom GLSL in `src/`.
+- **Tools on the owner's machine:**
+  - **Playwright:** the global `playwright` reports 1.65.1. `playwright cli` offers sessions (`-s=`), `open` (headless by default, with `--headed` and `--browser`), `close`, `keydown`/`keyup`, `eval`, `screenshot [target]`, `console`, `route`, `video-*`, `tracing-*`, `install-browser`, `install --skills`, `kill-all`, `--json` and `--raw`. `list` lists sessions, not browsers.
+  - **Missing:** no browser is cached under `~/Library/Caches/ms-playwright`, and `ffmpeg` and `ffprobe` are absent.
+  - **GPUs:** Intel UHD 630 and AMD Radeon Pro 5300M, with automatic switching.
+- **External sources:**
+  - **CloudAI-X `threejs-skills`:** MIT, 12 skills, targets r186.
+  - **`gokayfem/shader-skills`:** MIT.
+  - **GLSL Lab:** catalogue from 29 Nov 2026 of `gokayfem/glsl-studies` (MIT at the repository level). Its profiles come from an Apple M6, and some files credit third-party hashes. Licences per file have not been checked.
+- **Owner decisions this session:**
+  - **O-01:** the owner judges rounds.
+  - **O-02:** the base style is unconfirmed, and round one compares base looks.
+  - **O-03:** shader-skills is credited as a pattern, GLSL Lab is a reference only, and there is no GLSL or texture pipeline.
+  - **O-04:** fold the inbox entry and the base-look round into this proposal.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- **Collision checks:** agents can check, with real movement, that what blocks matches what is drawn, and that doors behave as authored.
+
+- **Judgement:** the owner judges the look on pictures that match what they see. Agents do the labour, and instruments cover what an agent's eye misses.
+- **Fairness and reproducibility:** variants are fair, and every pick can be rebuilt from its patch.
+- **Isolation:** one development-only read-only observation surface that later systems extend.
+- **Offline verification:** every new script is testable offline with fakes. Real tools run only at checkpoints.
+
+**Non-Goals:** see proposal.md, Non-goals. The contract does not replace the stage inspector. Frame timing is a smoke signal, not a GPU budget: true headroom measurement waits for the `gpuTimer` capability.
+
+## Decisions
+
+### D1. One skill with four workflows (departure from the exploration, for owner sign-off)
+
+`.agents/skills/uplift-playtest/SKILL.md` routes requests to `references/study.md`, `play.md`, `prototype.md` and `judge.md`. Shared material lives beside them:
+
+- `references/guides/` holds the four diagnostic guides;
+- `references/maintenance-matrix.yaml` holds the matrix;
+- `references/routing-cases.yaml` holds the positive and near-miss routing prompts.
+
+A `.claude/skills/uplift-playtest` symlink matches the existing pattern.
+
+The exploration proposed three skills. The real reason for one is routing. With three sibling skills, choosing between "study", "show" and "try" depends on description matching alone, and the near-miss failure (a show request that edits files) sits exactly between siblings. One skill states its routing table and checks it against `routing-cases.yaml`. The root AGENTS budget is a secondary reason.
+
+The root AGENTS trim is its own documentation task (5.1), under the document-integrity procedure, before the skill and its link land (5.2).
+
+### D2. Contract module, adapters, install site and production stripping
+
+`src/interfaces/composition/agentPlaytestContract.ts` holds both:
+
+- a pure core, `createAgentPlaytestContract(ports)`;
+- an adapter factory, `createAgentPlaytestPorts({ session, coordinator, residency, drawnGraph, camera, renderer, frameReadout, launch })`. It is unit-testable with the existing session and residency fixtures.
+
+**Install.** `browserMain.ts` passes the handles it already holds inside:
+
+```ts
+if (import.meta.env.DEV) {
+  void import('./agentPlaytestContract.js')
+    .then((m) => m.installAgentPlaytestContract(globalThis, m.createAgentPlaytestPorts(handles)))
+    .catch((error: unknown) => recordContractLoadFailure(error));
+}
+```
+
+`bootCampaignPage` stays synchronous. A rejected import goes to the existing telemetry sink and never reaches the frame loop. The global appears a few frames after boot, so consumers poll for it with a timeout.
+
+**Typing.** `src/interfaces/vite-env.d.ts` declares `interface ImportMeta { readonly env: { readonly DEV: boolean } }`. That is the minimal augmentation, and it avoids pulling in all of `vite/client`.
+
+**Stripping.** Vite replaces `import.meta.env.DEV` with `false` and drops the chunk. `tests/architecture/playtest_boundary.test.ts` asserts four things, scoped to `src/`:
+
+- only `agentPlaytestContract.ts` contains `__UPLIFT_AGENT_PLAYTEST__`;
+- the only import of the module is one dynamic `import()` inside an `import.meta.env.DEV` block in `browserMain.ts`;
+- the module has no top-level statement touching `globalThis`;
+- `vite-env.d.ts` declares only `DEV`.
+
+Task 2.3 also runs `npm run build` and searches `dist/` once as evidence.
+
+*Alternatives:*
+- Extending `__UPLIFT_STAGE_INSPECTOR__` was rejected. It is not gated to development, it carries mutators, and its snapshot is rebuilt eagerly.
+- A Vite plugin was rejected as unnecessary.
+
+**Identities and positions.**
+- **Props:** `semanticId`, `kitbashId` and the prop id.
+- **Entities:** root semantic id, `characterId` and entity id. Their uniqueness within a resident stage is asserted by a contract test.
+- **Lights:** semantic id, light kind and blueprint light id.
+- **Pack:** the launch pack id.
+
+Positions are world coordinates, with the resident space origin reported.
+
+**Collision geometry and doors (owner request O-06).**
+
+**Domain helper.** `DirectLocomotion.ts` exports a pure `placeCollisionFootprint(blocker, props)`. It returns the placed shape:
+
+- `kind`;
+- the world ground `centre` after offset, yaw and the current hinge rotation;
+- `halfExtents` or `radius`;
+- the effective `yaw`.
+
+The extents come straight from the stored blocker. That blocker already includes the `0.03` m slop (`DirectGeometry.ts:86-99`), so the slop is counted once. The body-radius inflation that the movement step adds to circles is not included.
+
+`blockerLimit` is refactored to take this object and add the inflation, so movement and report share one placement. The helper returns the object `blockerLimit` needs, with no extra copy.
+
+**Session accessors.** `PlaySession` gains:
+
+- `getPlacedCollisionFootprints(spaceId)`: every blocker of the space, door leaves included, mapped through the helper with the current world props, with `partIndex` from the blocker's position in the prop's parts;
+- `getWalkableFloor(spaceId)`: the floor bounds, already inset by the body radius and documented as such.
+
+**Queries.**
+
+- **`footprints`:** pages records ordered by `(propId, partIndex)`, with the cursor `{stageId, generation, propId, partIndex}`. `propId` equals a prop record's placement id.
+- **`doors`:** pages by `propId`. Each record carries the portal state from world state, and the target space and waypoint from the registered prop blueprint (`portalTargetSpaceId`, `portalTargetWaypointId`, through `coordinator.getRegistry()`).
+- **Summary:** adds the inset floor and the body radius.
+
+**Drawn extents.** Each prop record carries `parts[]`, joined to footprints by `partIndex`. The renderer builds one mesh per shape part in order, and a contract test checks that mapping. Each part has:
+
+- `drawnExtent`: the world XZ minimum and maximum of the part mesh's position attribute, transformed by its existing `matrixWorld`;
+- `heightRange`: the world Y minimum and maximum, computed the same way;
+- `drawnTick`: the tick the renderer last drew.
+
+Transforming the vertices themselves, at most a few dozen per part, is exact under yaw. Transforming a bounding box is not.
+
+When the stage is warming, or `drawnTick` is behind the simulation tick, the drawn fields are null. `browserMain` records `drawnTick` after each `renderer.render`. Entity records carry the body's drawn `heightRange` the same way.
+
+**Projection.** `project()` returns null unless `residency.canDraw()` is true and the drawn graph is current. It uses the drawn camera's existing `matrixWorldInverse` and `projectionMatrix`, and the objects' existing `matrixWorld` with geometry bounds that are already computed. It never calls `updateMatrixWorld`, `Box3.setFromObject` or `computeBoundingBox`. A part without precomputed bounds falls back to its world position as a point rectangle.
+
+Rectangles are canvas CSS pixels. The summary's renderer pixel ratio and drawing-buffer size let `analyse` convert them exactly.
+
+**Pagination.**
+- `createStageResidency` gains `generation()`, which increments only in `swap`.
+- The cursor is base64 of `{stageId, generation, lastSemanticId}`, parsed with a Zod schema as untrusted input.
+- Errors are `{ error: 'stale_cursor' | 'malformed_cursor', cursor }`. The limit is clamped to `[1, 64]`.
+- Ordering uses `<` on strings, which is a code-unit comparison.
+
+**Plain data.** Results are built fresh, frozen and structured-cloneable. A test round-trips them through `structuredClone`.
+
+**Capabilities.** A frozen record of `{ available, reason? }`: `summary`, `entities`, `props`, `lights`, `footprints`, `doors`, `frameTiming`, `fixtureSelection`, `manualStepping`, `inputReplay`, `recentEvents`, `traceCorrelation`, `debugViews` and `gpuTimer`. Adding a key is a minor change. Removing or retyping one bumps `version`. The contract's TypeScript types are exported for tests and documented in the interfaces guides.
+
+**Trust.** Any same-origin script can call the methods. That is acceptable for a development build because they only read.
+
+### D3. Frame timing distribution and cost
+
+`frameReadout.ts` gains `windowStats()`. On call it:
+
+- copies the `count` live entries out of the ring, starting from `head` and wrapping, into a reused `Float64Array(2048)`;
+- sorts `subarray(0, count)`;
+- returns `{ samples, medianMs, p95Ms, maxMs }`.
+
+The median is element `floor((n−1)/2)`, the lower middle. The 95th percentile is element `ceil(0.95·n)−1`. An empty window gives `samples: 0` and null statistics.
+
+The HUD adds `p50`/`p95`. Draw calls and triangles come from `renderer.info.render` at call time.
+
+The contract re-reads `WEBGL_debug_renderer_info` on every timing call, because the GPU can switch. It sets `unrepresentative: true` when the string matches `SwiftShader`, `llvmpipe` or `Software`, or when the extension is missing.
+
+**Timing protocol** (judge and play workflows):
+1. Headed Chrome or Chromium in the foreground.
+2. No captures, video or tracing during the window.
+3. Discard the first window after load.
+4. Settle for `5` s, then read when the window holds at least `250` samples.
+
+Intervals expose missed frames only. The proposal states this limit, and `gpuTimer` stays unavailable.
+
+### D4. Analysis tooling
+
+`scripts/playtest/analysis-core.mjs` holds pure functions on `{width, height, data: Uint8Array}`.
+
+**Scale.** All lightness is Oklab `L`, which is perceptual. Equal bands on linear luminance would push a chiaroscuro frame into one band.
+
+**Readings:**
+- **Histogram and spread:** a `64`-bin histogram, with the median and the 10th and 90th percentiles.
+- **Value bands:** occupancy of `N` equal `L` bands (default `5`, range `2..10`, with `3` also always reported), and the count of bands over `2 %`.
+- **Figure-to-ground:** for each rectangle, the median `L` inside it against a surround ring of `50 %` margin. The ring is clipped to the frame and excludes the other rectangles. The reading is `ΔL`, labelled descriptive.
+- **Dominant colours:** Oklab bins of `0.04`, the top `8` by count, each with its nearest palette role and `ΔE_ok`. The histogram uses every pixel up to `4` megapixels and a stride beyond that.
+- **Tiers and reserved hues (optional):** tier occupancy inside the supplied tier rectangles, and the count of pixels outside the signal rectangles within the hue tolerance of a reserved hue. `05d-arrival-hold-readability` consumes these.
+- **Uniform:** all pixels are equal.
+- **Blank:** `≥ 99 %` of pixels have `L` below the blank threshold.
+- **Flat:** the standard deviation of `L` is below the flat threshold.
+
+**Thresholds.** Task 3.1 calibrates the blank and flat thresholds on canvas captures of all three shipped rooms. It records the room values and sets each threshold at half the lowest shipped value. The calibration captures stay in the task evidence.
+
+**Accessibility views.** `simulateCvd(frame, 'deutan' | 'protan')` uses the Machado 2009 severity-1.0 matrices in linear RGB. `greyscale(frame)` keeps Oklab `L` only. The sheet builder uses both.
+
+**Inputs.** The palette is optional; without it, dominant colours carry no roles. `ignore` rectangles are excluded from every reading.
+
+**Wrapper.** `scripts/playtest/analyse.mjs`:
+- probes the image with `ffprobe`, under the D6 input rules;
+- refuses frames over `16` megapixels;
+- decodes to `rgb24` on a pipe;
+- reads a JSON input of palette, rectangles, scale, tiers and hues;
+- writes the report through a temporary file and rename.
+
+Malformed input gives exit `2`, a missing tool exit `3`, and neither writes a report.
+
+### D5. Judge rounds, fairness and the sheet
+
+`scripts/playtest/judge-sheet.mjs` builds a round in steps:
+
+1. **Round file.** It takes a round JSON containing scenario, pose, capture parameters and variants with their captures, sidecars and patches.
+2. **Sidecar check.** It rejects a capture whose sidecar shows warming, lab mode, or a pose outside tolerance: position `0.01` m, yaw `0.5°`, camera position `0.01` m.
+3. **Fairness check.** It compares each challenger's median and 10th/90th percentile `L` to the incumbent's. The default tolerance is `0.05`. A challenger outside it is listed for retuning.
+4. **Shuffle.** It draws the seed with `crypto.randomInt` and writes the seed and order to the round file before any sheet exists.
+5. **Sheet.** It writes `sheet.html` and assets under `.playtest/rounds/<id>/`, as a self-contained, offline HTML page with no external requests:
+   - **Grid:** one scenario, at most four variants in a `2×2` grid, sized from the owner's stated screen size, recorded once.
+   - **Variants:** each image links to its full-size capture and 1:1 crops.
+   - **Views:** greyscale, deutan and protan toggles.
+   - **Labels:** neutral letters only. Readings and descriptions are in a `details` fold, written only by `judge-sheet reveal` after the pick.
+6. **Reveal.** `judge-sheet reveal <round> <letter|none> --words-file <path>` records the pick. It copies the owner's words byte-for-byte from the file the agent writes from the owner's message. It then writes the reveal fold and, on a letter, the look-library entry draft.
+
+The agent opens the sheet with `open` (macOS) and asks the owner for a letter and a phrase. At the first round it also asks once whether any visual condition should shape the sheets, and records the answer in `design/look-library.md`.
+
+**Capture protocol.**
+1. Load the scenario, walk to the pose with real input, and pause with `P`.
+2. Read `summary()` and save it as the sidecar.
+3. Capture with `playwright cli screenshot canvas --hires`, in a session opened `--headed --config .playtest/cli.config.json`. That config sets the context's `deviceScaleFactor` to the owner's display factor (`2` on the MacBook's Retina panel), so the picture has the CSS upscale the owner sees. The doctor confirms that the config key is honoured.
+4. Use the same antialias and pixel-ratio settings for every variant, and record them.
+5. Take three captures, reloading between them, and keep the one with the median `L`.
+
+**Base-look round (task 6.1).** One scenario: the yard from the gameplay camera. The record hall is an optional second sheet. Variants:
+
+- the shipped three-band toon (incumbent);
+- a softer five-band toon ramp;
+- smooth `MeshStandardMaterial` with lights retuned to the incumbent's distribution (intensity, decay, ambient and exposure, with the parameters recorded);
+- the same smooth shading with a procedural surface `DataTexture` written in the throwaway edit, inspired by a `wear` or `construction` study whose file licence was checked. No external pixels or code are copied.
+
+Owner-named options go on a further sheet. The incumbent endorsement question is asked first ("treat the current look as endorsed, or open?"), and the answer is recorded.
+
+**Attribution round (task 6.2).** After a bundle pick, one variable of the picked bundle (shading model, ramp or surface) changes against the incumbent. The entry's `preference_kind` becomes `stated_requirement` only when the owner says so in their words.
+
+**Follow-up rounds.** `judge.md` lists them, single-variable, run on request: tone mapping, fog density, key and rim light, outline, and antialiasing on or off at measured cost. It also covers a target still from a real game, which the owner nominates, studied privately and never committed.
+
+### D6. Media helper input rules
+
+`scripts/playtest/media.mjs` and `analyse.mjs` share these input rules:
+
+- resolve to an absolute path and require a regular file (`lstat`);
+- refuse a leading `-` and any `scheme:` prefix;
+- pass the input as `file:<abs>` with `-protocol_whitelist file`;
+- refuse an output path equal to the source or inside the source's directory when names collide;
+- never pass `-y`. Outputs go to a fresh directory under `.playtest/`.
+
+**Overlays.** `drawtext` text is generated only from `HH:MM:SS.mmm` timestamps and variant letters. Filenames never enter filter graphs.
+
+**Caps.** At most `48` sampled frames and at most `120` s per excerpt. The actual start and duration of an excerpt come from ffprobe after a keyframe `-c copy` cut.
+
+**Errors.** A missing tool gives exit `3`, with a pointer to `README.md#agent-playtesting-tools`.
+
+*Alternative:* decoding in the browser was rejected, because it couples analysis to a live page and cannot handle clip frames.
+
+### D7. Doctor and smoke
+
+**`doctor.mjs`.** Injected `run` and `exists`. It runs after every artifact it checks exists (task 4.2).
+
+| Component | Kind | Check |
+| --- | --- | --- |
+| Playwright | core | `playwright --version`, `playwright cli --help --json` lists the smoke's commands |
+| Browser | core | cached path under `~/Library/Caches/ms-playwright/chromium-*` or system Chrome, then an `open --headed`/`close` probe in `--probe` mode |
+| Repository skill | core | `SKILL.md` and its link |
+| Contract version | core | the module constant equals the matrix `contract_version` |
+| FFmpeg, ffprobe | capability | `-version` |
+| Media helper | capability | the script exists and its tools are present |
+| Specialist skills | capability | the matrix `external_skills` locations, with the commit compared when a `.git` or stamp file exists |
+
+Overall result: core failure gives `incompatible` (exit `1`), capability failure gives `degraded` (exit `2`), and otherwise `compatible` (exit `0`).
+
+**`smoke.mjs`.**
+1. Probe `127.0.0.1:5173` and refuse if it is occupied. Vite's `strictPort` covers the remaining race, and that failure path is tested.
+2. Spawn `vite` `detached: true`, with a `30` s readiness timeout, a `120` s total timeout and `1 MiB` output caps.
+3. Open a session with `playwright cli -s=uplift-smoke open --headed`. Add a `route` that fails every request outside `127.0.0.1:5173`.
+4. Poll for the contract for up to `10` s, then read `summary()`.
+5. Hold the movement key named in the matrix `controls` surface for `1000` ms with `keydown`/`keyup`.
+6. Read the summary again and `screenshot canvas`.
+7. Run `analyse` with the contract palette.
+8. Page entities with limit `2`, and read `console error`.
+9. Assert that focus moved (with no distance asserted), that the frame is not blank, that the pages are consistent, and that there are no console or blocked-request errors.
+10. Clean up in `finally` and on signals: `-s=uplift-smoke close`, falling back to `kill-all` scoped by session, then `terminateProcessTree` imported from `scripts/verify.mjs`, then `list` to confirm the session is gone.
+
+**Canary.** The proving pack is both the stable canary and the shipped launch until a second pack or fixture selection exists. Task 6.4 runs smoke once and records the coincidence, rather than running a duplicate. The matrix `canary` field names this smoke run and the routing cases. When `fixtureSelection` ships, the canary becomes a pinned fixture.
+
+### D8. Look library storage
+
+The library has four parts:
+
+- **`design/look-library.md`:** the human guide. It covers the purpose, the owner-only rule, how briefs cite entries, the supersession rule, the owner's stated visual conditions, and an index.
+- **`design/look/entries.yaml`:** the canonical data, with entries of the form:
+
+  ```yaml
+  - id: look-001
+    date: 2026-12-..
+    scope: base-look # base-look | lighting | wardrobe | ...
+    status: current # current | superseded
+    supersedes: null # entry id or null
+    preference_kind: preference_among_options # or stated_requirement
+    round_kind: bundle # or single_variable
+    scenario: { pack, stage, pose }
+    build_commit: <sha>
+    capture_params: { viewport, device_scale_factor, renderer_pixel_ratio, antialias, gpu }
+    shuffle: { seed, order }
+    variants:
+      - { letter, description, variables: [], params: {}, patch, capture, crops: [], readings }
+    owner_pick: B # a letter only; refusals are evidence, not entries
+    owner_words: "verbatim"
+  ```
+
+- **`design/look/captures/<id>/`:** the captures. Formats are PNG, JPEG or WebP, at most `600 KB` each.
+- **`design/look/variants/<id>/<letter>.patch`:** our own code, diffed against `build_commit`.
+
+The total under `design/look/` is at most `25 MB`. When the cap is near, superseded entries' captures move to an archived note, but only on an owner instruction.
+
+Placement is `design/`, which holds planned and owner-directed design. `design/README.md` describes it as distant features, and its wording is widened in task 4.1 under the document-integrity procedure. The library gets:
+
+- a `DESIGN_NOTES.md` status-index row;
+- a Where-facts-live row, because owner art-direction picks are a new fact home;
+- a line in `design/README.md`.
+
+`tests/architecture/playtest_tooling.test.ts` parses the YAML with the `yaml` devDependency and checks fields, enums, files and sizes. It cannot prove that the words are verbatim. That is guarded by the byte copy in `judge-sheet reveal` and by the reviewers.
+
+### D9. Maintenance matrix and governance
+
+`maintenance-matrix.yaml` holds:
+
+- `contract_version`;
+- `external_skills`, each with name, source URL, pinned commit, harness locations and `required`/`optional`;
+- `surfaces[]`, each with `id`, `description`, `paths` (globs), `triggers`, `skill_files`, `checks` (npm commands or test files) and `canary`.
+
+`playtest_tooling.test.ts` enforces four rules:
+
+- every file, command and test target resolves;
+- every glob matches at least one file;
+- every active (non-archive) change's `proposal.md` has an `## Agent workflow impact` section that starts with one of the four classes;
+- a change classified `unverified` has no `[x]` task.
+
+This change classifies itself `modified`. The rule also goes into the uplift-review-gates delivery reference (proposal section) and one `openspec/config.yaml` proposal rule.
+
+The config context's "links all ten workflows" becomes "links every project workflow", and the context budget is re-measured. Task 4.4 does this with the document-integrity procedure.
+
+### D10. External specialist skills
+
+The README's agent-playtesting tools section documents these per-machine installs:
+
+- `playwright cli install-browser chromium`, plus system Chrome as the fallback;
+- `playwright cli install --skills agents --global`, the official Playwright skill layout. No Playwright test configuration is needed, because the workflow uses the CLI only;
+- `brew install ffmpeg`;
+- six CloudAI-X skills, pinned by commit in the matrix: `threejs-materials`, `threejs-lighting`, `threejs-textures`, `threejs-shaders`, `threejs-postprocessing` and `threejs-performance`.
+
+`shader-art-coding` is documented for a future GLSL change but is not installed. Third-party installers run on the owner's machine at the owner's instruction. Pins plus the doctor's commit check catch drift, and checksums are out of scope.
+
+### D12. Collision and bounds probe (owner request O-06)
+
+The probe is a script, so it is repeatable. It has two files:
+
+- `scripts/playtest/probe-core.mjs`: pure functions, fixture-tested;
+- `scripts/playtest/probe.mjs`: the driver, using the same `playwright cli` session handling as smoke (task 4.2).
+
+`references/play.md` explains when to run it and how to read its table. The environment-and-props guide frames mismatches.
+
+1. **Numeric pass** (`compareFootprintToMesh`), per part:
+   - **Rectangle:** transform the drawn extent's corner set into the footprint's local frame (centre and yaw). Compare each local half-extent, plus slop, with the footprint's. Under-size beyond `0.01` m is a finding. Over-size is reported as spare clearance.
+   - **Circle:** the footprint is conservative by design. Containment means the part's farthest drawn XZ point from the centre, plus slop, is within the radius plus `0.01` m. A failure is a finding. The spare radius is reported descriptively. An icosahedron's spare radius is expected, and is not a finding.
+   - **Height:** a blocking part whose `heightRange.min` is above the operative's drawn height is put in the known overhead-blocking category. The roadmap records this as over-blocking, not as a missing footprint.
+   - **Timing:** comparison happens only when `drawnTick` equals the footprint read's tick. Otherwise the driver waits a frame and retries, up to `10` times.
+
+2. **Walk pass** (`planApproach`, `contactClearance` and `nearestLimit`), per rectangle face along the part's local axes, or per four world directions for a circle:
+   - **Start:** plan a start point `0.8` m out along the face normal, through the face centre within `0.1` m laterally. Reach it by a feedback loop: hold the camera-relative key nearest to the needed heading (the keys come from the summary camera yaw and the matrix `controls` surface), then re-read the position.
+   - **Approach:** turn to face the part, then hold the approach key. Sample the position every frame.
+   - **First contact:** the first sample where approach speed falls below `0.1` of the walk speed. Release there.
+   - **Measurement:** compute the signed clearance to the footprint with the same formula as `rectangleSignedDistance` (or the distance minus the radius for a circle). The expected value is `0.22` m plus `[0, one sub-step]`. Clipping is exact, so the band is the sub-step, not jitter.
+   - **Obstruction:** `nearestLimit` names the closest limit at contact. Another body's disc, the floor edge or a different part makes the approach obstructed.
+   - **Unreachable:** a start point that cannot be reached within `5` s is recorded as unreachable.
+
+3. **Door pass.** For each door:
+   - click the door's screen rectangle in the player view, the game's own `portal` input, which cycles states in `nextPortalState` order;
+   - after each click, wait one drawn frame, read the state, and walk through;
+   - a crossing swaps the stage, so restart paging in the new room and walk back.
+
+   `open` and `ajar` must cross, and `closed` and `barred` must block; the two blocking states are movement-identical and are not distinguished. If an ajar leaf blocks the approach within the crossing radius, that is a real finding about content geometry.
+
+4. **Reset.** Reload the page at the end, so later rounds start from the authored world.
+
+5. **Bounds.** At most `12` props per room per run. The driver prints a continuation cursor, and further runs continue until nothing is unreached.
+
+6. **Output.** A table under `.playtest/probes/<run>/`: prop, part, side, expected, measured, category and verdict. Findings are filed with `npm run defects -- add`, naming the owning change. The probe never edits content.
+
+### D13. References as numeric targets (owner request O-07)
+
+1. **Frames.** `references/study.md` takes an image, or frames the media helper samples from a clip. The media helper flags scene cuts (scene score above `0.3`), and the study names which frames it analyses: one per shot, chosen by the agent, or chosen by the owner when asked.
+2. **Colour.** Clip frames are extracted as sRGB BT.709 full-range PNG. HDR or wide-gamut sources are refused with a message.
+3. **Analysis.** `playtest:analyse` runs with `ignore` regions for letterbox bars and overlays, first with no palette (dominant colours without roles) and then against the resident theme. Readings are per frame, plus a pooled median across the named frames.
+4. **Targets.** These are descriptive targets. A reference and the game differ in content and aspect, so the numbers frame the comparison rather than define a pass.
+5. **Rounds.** A matching round's round file gains `targets` (a reference id and its readings) and a `tuning_target`: `incumbent` by default, or `reference` when the round declares it. Fairness tuning aims at the named target. The reveal fold shows each variant's difference from the targets.
+
+**Storage rule (one rule for all references).** Reference images, frames, crops and sheets built from them live only under `.playtest/` (ignored). The repository and evidence keep numbers, a SHA-256 of the source file, the URL or owner provenance, and the licence when known. That includes the look library: its captures are game captures only. Fixture references follow the same rule.
+
+### D11. Layer, consumer, trust, failure and cost record (G1–G4)
+
+| Item | Layer | Entry → consumer (G1) | Trust (G2) | Containment (G4) | Cost (G3) |
+| --- | --- | --- | --- | --- | --- |
+| Contract | interfaces | `bootCampaignPage` → DEV import → install → `playwright cli eval` → smoke assertions, judge sidecars | Page-local, DEV only. Cursor parsed by Zod, limit clamped. No setters. | Typed errors. Load failure goes to telemetry. A port throw is caught. | Zero per frame. Per call O(n log n), n ≤ hundreds. No matrix updates. |
+| `placeCollisionFootprint` and `getPlacedCollisionFootprints` | domain, application | `PlaySession` → contract `footprints` → `probe` table → defect ledger. `blockerLimit` reuses the helper, so movement and report cannot diverge. | Read-only and pure | Unknown space gives an empty list | Per call O(blockers). Movement behaviour is unchanged. Step timing is measured before and after the refactor in task 2.1 evidence. |
+| `probe` | tooling | npm → `playwright cli` real input → contract reads → probe table → findings | Changes game state only through real input (door clicks). Page reloaded at the end. External requests blocked. | Smoke teardown. Retry limits. Unreachable and obstructed outcomes recorded. | Checkpoint only. At most `12` props per run. |
+| `generation()` | interfaces | `swap` → cursor | none | none | O(1) |
+| `windowStats` | interfaces | `frameReadout` → HUD and contract → judge readings | none | Empty window gives nulls | Per publish (`250` ms): copy and sort ≤ `2048` doubles in reused scratch |
+| analyse, media | tooling | npm → report → sheet → owner | Local regular files, file-protocol whitelist, no shell, bounded pixels and frames | Atomic write, exit codes, source read-only | Offline |
+| judge-sheet | tooling | round file → `sheet.html` → owner pick → entry draft | Local files. Byte copy of the owner's words. No external requests. | Refuses bad sidecars. Seed written first. | Offline |
+| doctor, smoke | tooling | npm → status → checkpoint evidence | Local tools. Occupied port refused. External requests blocked. | Signal teardown, `kill-all` fallback, timeouts, output caps | Checkpoint only |
+| Library, matrix and governance checks | tests | `npm run verify` | Repository files | Failures named | Small YAML parses |
+
+**Section guides:**
+- **Interfaces README and AGENTS:** the contract, the readout and residency generation.
+- **Tests README and AGENTS:** the new tooling and architecture tests.
+- **Root README:** tools and setup.
+- **Root AGENTS:** the trim and the skill link.
+- **Design README, `DESIGN_NOTES.md` status index and Where-facts-live:** the library.
+
+The new live-guidance docs (skill, README, tests) must not cite hyphenated roadmap ids, because the citation check forbids them outside `openspec/`, `DESIGN_NOTES.md` and `design/`.
+
+## Risks / Trade-offs
+
+- **[Agents misreport captures]** → Every cited capture must be opened, sidecars are checked, and instruments flag blank frames. The owner judges the look.
+- **[Unfair challengers]** → A recorded tuning pass to the incumbent's lightness distribution, equal capture settings, and a ramp variant, so the round is not toon against an untuned engine.
+- **[Anchoring and position bias]** → The seed is fixed before viewing, labels are neutral, readings stay folded until the pick, and a bundle pick is confirmed by an attribution round.
+- **[Pose drift between variants]** → The simulation is paused, and the pose is checked against tolerance from the sidecars.
+- **[Frame timing misleads]** → Headed, settled and discarded-first-window protocol. Software renderers are flagged, the GPU string is read per call, and the result is stated as a smoke signal.
+- **[Thresholds misfire on a dark look]** → A perceptual scale and thresholds calibrated on shipped rooms.
+- **[Library growth]** → Caps enforced by tests. Supersession and archiving happen only on owner instruction.
+- **[Root AGENTS budget]** → A separate trim task with a no-loss map and two reviewers.
+- **[`playwright cli` drift]** → The doctor checks the exact command list the smoke uses, from `--help --json`.
+- **[Governance bypass]** → The proposal section and the `unverified` block are enforced by an architecture test. Applying path globs to a diff is left to reviewers.
+- **[Large change]** → Twenty tasks. The owner approved seventeen, and three came from owner requests O-06 and O-07 (proposal, Impact).
+
+## Migration Plan
+
+Development tooling only. There is no save, content or runtime migration, and the production bundle is unchanged (D2). Rollback is reverting the commits. The look library's data survives as owner direction.
