@@ -89,3 +89,42 @@ The delta audit (D) reviewed the owner-requested additions O-06 and O-07, on `so
 | D-14 | major | The D13 reveal-fold differences had no builder or test, and the fairness target was undefined with a reference. | accepted | D13 round `targets` and `tuning_target`. Task 3.3 test. Spec "Differences from reference targets". |
 | D-15 | minor | Reference analysis: no-palette mode, clip-frame aggregation, letterbox, colour handling. | accepted | D4 optional palette and `ignore` regions. D13 named frames per shot with a pooled median, sRGB BT.709 extraction, HDR refused, scene-cut flags. Tests in 3.1 and 3.2. |
 | D-16 | minor | The rules for storing reference pixels were scattered. | accepted | D13 single storage rule. The spec prototypes requirement forbids committing reference pixels. Task 6.5 checks `git ls-files`. |
+
+## Task 1.1 review
+
+Two independent task reviewers on `sonnet` (Claude list step 1, no fallback): R1 correctness, edges, safety and document fidelity; R2 architecture, spec adherence, coverage and document coherence. The owner added a requirement during the task: what is written and installed must work for any agent harness. The primary agent checked the harness claims against the [Codex skills documentation](https://developers.openai.com/codex/skills) (user folder `$HOME/.agents/skills`) and the [Cursor skills documentation](https://cursor.com/docs/skills) (reads `~/.agents/skills`, `~/.cursor/skills` and, for compatibility, `~/.claude/skills`). The README snippets were syntax-checked in bash and zsh and run twice against a throwaway home folder.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T11-R1-01 | major | The `<pinned commit>` placeholder is a shell redirect and the README had no source for the pin. | fixed | The script reads `THREEJS_SKILLS_PIN` and stops when it is unset (tested, exit 1). The README says the matrix will record the pin and that until then it is in the installing change's evidence. Pin used here: `0e181866f095b5f06d005133876e926515390d95`. |
+| T11-R1-02 | major | The fixed clone path fails on a rerun or upgrade. | fixed | Clone into `mktemp -d`, removed afterwards. Two consecutive runs pass. |
+| T11-R1-03 | major | `cp -R` into a missing `~/.agents/skills` silently copies contents into the wrong folder. | fixed | `mkdir -p ~/.agents/skills` before the loop; each skill folder is removed before its copy, so upgrades replace rather than merge. |
+| T11-R1-04 | minor | `ln -sfn` nests a link inside an existing real folder. | fixed | The link loop skips a real folder with a message (tested). |
+| T11-R1-05 | minor | The upgrade wording left the delete targets and dangling links unclear. | fixed | The upgrade reruns the copy script, which replaces only the six Three.js folders; the Playwright skill reinstall names its folder. |
+| T11-R1-06 | minor | Harness folder claims, the system Chrome fallback and the GPU brands were unsubstantiated. | fixed | Harness claims checked against vendor documentation (above). Cursor reads the shared and Claude folders, so the Cursor links created earlier in this task were removed from this machine and the README warns against duplicate links. The system Chrome remark and GPU brands were removed ("an integrated and a discrete GPU"). |
+| T11-R1-07 | minor | The roadmap scope omitted attributed patterns, the with/without comparison, the canary and the reference study. | fixed | Roadmap scope extended to name them. |
+| T11-R1-08 | nit | Other checks (flags against the 1.65.1 help, anchor slug, ffprobe bundled, `.gitignore`) are clean. | no change | — |
+| T11-R2-01 | major | The shared-copy-plus-links layout is not recorded in design D7, D9 and D10 or in tasks 4.2 and 4.4, so the doctor and matrix could check Claude only. | accepted | Planning follow-up for the owner, before task 4.2, via the update-change workflow: D10 states the shared copy and the README's harness folder list; the doctor checks the shared copy, then each listed harness link (a missing link is `degraded`); the matrix `harness locations` lists the shared folder plus each linked folder; 4.4 records the Three.js pin. Not applied in this task, which is limited to setup docs. |
+| T11-R2-02 | minor | `~/.cursor/skills` in the README could be read as contradicting the project rule against `.cursor/skills`. | fixed | The Cursor links are gone, and the README says these are per-user folders outside the repository and that project skills stay in the repository's `.agents/skills`, linking the agent guide. |
+| T11-R2-03 | minor | Rerunnability gaps in the copy block (as R1-02, R1-03). | fixed | Same fix as R1-02 and R1-03. |
+| T11-R2-04 | minor | The maintenance matrix and look library are referenced before they exist. | fixed | Both are now marked "planned and not yet present". Tasks 4.1 and 4.4 already edit the matrix and library homes; R2-01's planning update adds a check that they update this README section, and that 4.2 and 5.2 add command pointers here. |
+| T11-R2-05 | minor | The GPU brand claim is unsourced. | fixed | As R1-06. |
+| T11-R2-06 | nit | The proposal Impact still says "this row's scope and note"; the parked art-surface row is owned by task 4.1. | accepted | The note removal is what the task asked for; the wording is left to the R2-01 planning update. Task 4.1 owns the parked row. |
+| T11-R2-07 | nit | No test asserts the `agent-playtesting-tools` anchor exists (G6 gap). | deferred | Owner: task 4.4, whose playtest reference checks cover README pointers; added to the R2-01 planning update. |
+
+**Task 1.1 evidence (2 Dec 2026).**
+
+- **Installed:**
+  - Playwright 1.65.1 (global npm);
+  - Chromium build 1255 and its headless shell;
+  - the `playwright-cli` skill in `~/.agents/skills`;
+  - six Three.js skills copied at `0e181866f095b5f06d005133876e926515390d95`, linked into `~/.claude/skills`;
+  - Homebrew 7.0.19.
+- **Not yet installed:** FFmpeg. Homebrew is compiling it and its dependencies from source on macOS 26.6.2 x86_64. The owner chose to let it finish and move on. Its version is recorded by task 3.2, which first needs it.
+- **Checks:**
+  - `docs_truth` 17/17;
+  - `roadmap:next` shows the change as active;
+  - final `npm run verify` has four PASS. An earlier run during the compile failed two loopback HTTP tests, which passed in isolation (35/35); the cause is attributed to load;
+  - `defects reconcile --check` ok, with 23 active and 59 resolved;
+  - the README snippets were checked as above;
+  - G5 used the bootstrap inventory.

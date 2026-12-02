@@ -68,6 +68,62 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/tooling -p 'test
 
 [package.json](package.json) is the source for exact dependency pins, supported Node engines, scripts and overrides; [.nvmrc](.nvmrc) selects the development runtime. Use `nvm use` before installing or verifying. The native TypeScript compiler and its JavaScript AST compatibility package are pinned there separately. Security attestations are not duplicated in this guide. OpenSpec ships as the pinned devDependency `@fission-ai/openspec` (see [`proofEngine`](scripts/archive-spec-proof.mjs)); archive and spec-sync proof prefer that install before a globally installed CLI.
 
+## Agent playtesting tools
+
+Agents playtest the browser build with tools installed on the developer's machine, not with project dependencies. These are developer tools: the game itself stays offline and needs no API keys, and `npm run verify` never needs them, because its tests use fakes. The tools are plain command-line programs and agent skills in the open skill format, so any agent harness that can run shell commands can use them.
+
+**Setup.** Run once per machine, from any directory:
+
+```bash
+# Browser for the Playwright CLI
+playwright cli install-browser chromium
+
+# Playwright's own agent skill, in the shared home skill folder ~/.agents/skills
+playwright cli install --skills agents --global
+
+# Frame extraction and probing for owner-supplied clips (includes ffprobe)
+brew install ffmpeg
+```
+
+The Playwright CLI comes with a global npm install of Playwright. Three.js reference skills come from the MIT-licensed [CloudAI-X threejs-skills](https://github.com/CloudAI-X/threejs-skills) repository, which targets the same Three.js release as [package.json](package.json). Copy six of them, at a pinned commit, into the shared home skill folder rather than running a third-party installer. The playtest maintenance matrix will record the pin; it is planned and not yet present, so until then take the commit from the change evidence that installed the skills. The script stops if the pin is unset:
+
+```bash
+PIN="${THREEJS_SKILLS_PIN:?set THREEJS_SKILLS_PIN to the pinned commit}"
+CLONE="$(mktemp -d)"
+git clone --quiet https://github.com/CloudAI-X/threejs-skills.git "$CLONE"
+git -C "$CLONE" checkout --quiet "$PIN"
+mkdir -p ~/.agents/skills
+for s in materials lighting textures shaders postprocessing performance; do
+  rm -rf ~/.agents/skills/threejs-$s
+  cp -R "$CLONE/skills/threejs-$s" ~/.agents/skills/
+done
+rm -rf "$CLONE"
+```
+
+**Harnesses.** The shared folder ~/.agents/skills holds the only copy, as real folders rather than links. Codex and Cursor read it directly and need nothing more. Claude Code reads only ~/.claude/skills, so it gets symbolic links to the shared copy. Another harness that reads only its own folder gets the same links; add its folder to the loop. The loop skips a real folder of the same name instead of nesting a link inside it:
+
+```bash
+for dir in ~/.claude/skills; do
+  mkdir -p "$dir"
+  for skill in playwright-cli threejs-materials threejs-lighting threejs-textures \
+      threejs-shaders threejs-postprocessing threejs-performance; do
+    if [ -e "$dir/$skill" ] && [ ! -L "$dir/$skill" ]; then
+      echo "skipping real folder $dir/$skill; remove it and rerun" >&2
+      continue
+    fi
+    ln -sfn ~/.agents/skills/"$skill" "$dir/$skill"
+  done
+done
+```
+
+Do not link into a folder the harness already reads through another path; Cursor, for example, also reads ~/.claude/skills, so extra Cursor links would only duplicate skills. These are per-user folders outside the repository. Project skills stay in the repository's .agents/skills folder, as the [agent guide](AGENTS.md#project-skills) requires. The shader-art-coding skill from shader-skills is reserved for a future shader change and is not installed.
+
+**Upgrade and reinstall.** To move to a newer pin, rerun the copy script with the new commit; it replaces the six Three.js folders, and the links keep pointing at them. Reinstall the browser by adding --force to its install command. To reinstall the Playwright skill, delete ~/.agents/skills/playwright-cli and rerun its install command. Upgrade FFmpeg through Homebrew. Record observed versions in task evidence, not in this guide.
+
+**Platform notes.** The target MacBook Pro has an integrated and a discrete GPU. macOS chooses between them, so record which GPU served a timing. Run timed and visual sessions headed, in a visible window, because headless browsers may fall back to a software renderer.
+
+**Output.** Captures, sheets and probe output go to the .playtest folder at the repository root, which Git ignores. Only owner picks are committed, to a design look library that is planned and not yet present.
+
 ---
 
 ## Codebase Architecture & Section Guides

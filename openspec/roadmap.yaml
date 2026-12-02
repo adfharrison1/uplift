@@ -431,17 +431,26 @@ entries:
       - review-process
       - clean-architecture-and-quality-gate
     status: planned
-    note: Revalidate the time-bounded proposal context in
-      notes/explorations/2026-11-30-reference-driven-agent-playtesting/README.md
-      before creating the change.
-    scope: Repository-local skills study owner-supplied game references, play and
-      inspect the shipped browser build through real controls, and make small
-      reference-driven prototypes only when requested. A versioned, bounded,
-      development-only observation contract, machine-installed Playwright and
-      local media tooling documented in the project README, a proving-pack
-      pilot, and a future-change impact rule with compatibility checks keep the
-      workflow useful as locations, interactions, residents and assets scale,
-      without adding cloud dependencies or a second runtime authority.
+    scope: One repository-local playtest skill routes four workflows (study an
+      owner-supplied reference, play the shipped build through real controls,
+      prototype a requested idea, judge an owner round). Fair owner-judged
+      pick-from-variants rounds feed a design look library of owner picks with
+      rebuildable patches. Local instruments read perceptual lightness, contrast
+      and palette distance, and frame timing reports its distribution as a smoke
+      signal. A versioned, read-only, development-only observation contract
+      exposes the view summary, entities, props, lights, collision footprints,
+      door states and drawn part extents; a collision and bounds probe walks the
+      operative into every prop part and door. Owner images and clips become
+      descriptive numeric targets without committing their pixels.
+      Machine-installed Playwright, FFmpeg and pinned Three.js skills are
+      documented in the project README, with a doctor and a headed smoke run. A
+      maintenance matrix and an enforced agent-workflow impact section keep the
+      workflow current. Attributed external patterns (an input-burst loop, debug
+      views, black-frame checks, median-of-N timing, with/without-skill evals)
+      add no runtime dependency. The pilot runs a base-look round, an
+      attribution round, a wardrobe round, routing checks, the with/without-skill
+      comparison and canary, a probe of all three rooms and a reference-target
+      study, without cloud dependencies or a second runtime authority.
   - id: 05d-arrival-hold-readability
     title: "05d (amended) part 4: arrival hold and readability test"
     milestone: M2

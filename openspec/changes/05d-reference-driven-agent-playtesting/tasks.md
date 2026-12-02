@@ -38,7 +38,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
 
 ## 1. Setup
 
-- [ ] 1.1 Developer setup and roadmap row. **Commit:** `docs(tooling): document agent playtesting tools`
+- [x] 1.1 Developer setup and roadmap row. **Commit:** `docs(tooling): document agent playtesting tools`
   - **Install on the owner's machine (D10):**
     - `playwright cli install-browser chromium`;
     - `playwright cli install --skills agents --global`;
