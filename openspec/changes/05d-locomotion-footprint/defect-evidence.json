@@ -1,0 +1,30 @@
+{
+  "fix_ref": {
+    "kind": "git",
+    "commit": "d6a6a19"
+  },
+  "tests": [
+    {
+      "command": "npx vitest run tests/unit/interfaces/InputState.test.ts",
+      "outcome": "passed",
+      "locator": {
+        "kind": "repo",
+        "path": "tests/unit/interfaces/InputState.test.ts",
+        "sha256": "5431c0345ce6acbdb94aae6795872e244fcbb40c63bf36974e78ee41d872f817"
+      }
+    }
+  ],
+  "reviews": [
+    {
+      "reviewer": "gpt-6.2-astra-delivery-adversarial",
+      "brief": "Independently inspect context-menu key release, browser default behavior, late keyup handling, cleanup and regression tests",
+      "disposition": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "05d-locomotion-footprint",
+        "relative_path": "delivery-reviews.md",
+        "sha256": "8deb20c2044d083d2a2cf722951a5224a39bd50a98f8842778a912f68fe37cf4"
+      }
+    }
+  ]
+}

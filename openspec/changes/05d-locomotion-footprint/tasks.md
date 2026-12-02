@@ -344,7 +344,7 @@ At every checkpoint:
 
 ## 5. Closing evidence
 
-- [ ] 5.1 Closing evidence. **Commit:** `chore(locomotion): close direct locomotion evidence`
+- [x] 5.1 Closing evidence. **Commit:** `chore(locomotion): close direct locomotion evidence`
   - **Scope:**
     - Complete the G1–G6 scenario matrix: every spec scenario mapped to a named test or manual evidence, with its result.
     - Resolve the owned ledger defect IN05D-CTXMENU-01 with the checked commands, with evidence and an independent review.

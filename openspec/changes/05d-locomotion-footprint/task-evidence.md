@@ -143,3 +143,19 @@
 
 **G1–G6.** G1 is verified headlessly for the authored portal states and room routes; the browser yard crossing remains unverified. G2 is verified for static prop identities and schema-validated stage shapes. G3 adds no per-frame simulation logic; no target performance measurement is available. G4 is verified for thresholds, wall split, blocker geometry and overlay-to-blocker match; the owner accepted doorway readability from the normal-camera capture. G5 has two independent reviews with dispositions above and checked defect reconciliation. G6 maps pack/stage invariants to `StarterHoldStage.test.ts`, routes and toggle behavior to `PlayInput.test.ts`, and overlay transforms/lease/visibility to `CollisionFootprintOverlay.test.ts`; manual yard crossing and prop/clerk feel checks remain unverified.
 
+## 5.1 Closing evidence
+
+**Scope.** Completed the 133-scenario matrix in [scenario-matrix.md](scenario-matrix.md), reconciled shipped locomotion with `DESIGN_NOTES.md` and dependent roadmap entries, and added the bounded direct-step contract to its delta spec. Delivery review uncovered two numerical hang risks; the closeout also fixes heading normalization and caps direct integration to one second when a direct body has steer or portal lockout. Domain README/AGENTS and API JSDoc describe the limit. These unplanned code fixes and document findings are dispositioned in [finding-inventory.md](finding-inventory.md). The main `starter-hold-embodied-slice` Purpose remains an explicit post-archive follow-up, as required by this task.
+
+**Verification.** The final focused domain pair `npx vitest run tests/unit/domain/DirectLocomotion.test.ts tests/unit/domain/Kinematics.test.ts` passed 2 files / 40 tests. `InputState.test.ts` passed 27 tests. The logic reviewer reran four focused suites and passed 96 tests. Final `npm run verify` passed format, lint, typecheck and the architecture/unit test process. `openspec validate 05d-locomotion-footprint --strict`, `npm run defects -- reconcile --check` (24 active / 58 resolved), and `git diff --check` passed.
+
+**Defect disposition.** `IN05D-CTXMENU-01` is the sole ledger item owned by this change. The context-menu release fix shipped in `d6a6a19`; its regression passed 27 tests, and the adversarial reviewer independently confirmed release, browser default behavior, late keyup handling and listener cleanup. The checked ledger transition to verified is recorded in its evidence JSON.
+
+**Scenario coverage and manual limits.** The matrix enumerates every scenario in the four delta specs and maps it to named tests or the manual acceptance record. The browser key sequence did not steer the operative, so browser movement and portal crossing remain unverified. The owner accepted the normal-camera doorway cues and reported movement felt good; these are owner observations, not automated or hardware measurements. No target-machine performance measurement was obtained.
+
+**Review gate.** All six independent delivery reviews are recorded in [delivery-reviews.md](delivery-reviews.md); findings and dispositions are in `finding-inventory.md`. The owner authorized currently available models after the repository-pinned `GPT-5.6-Sol` was unavailable. The adversarial review used `gpt-6.2-astra`; the other five used `gpt-6-luna`. `final-reviews.yaml` records the six dimensions against the immutable review report.
+
+**Task checkpoint reviews.** Two additional independent task reviews passed: correctness/logic/edge cases/performance (`gpt-6-luna`, focused domain pair 40/40) and architecture/spec/types/coverage/document integrity (`gpt-6-luna`, no findings; confirmed the one-second contract, six-entry manifest, defect evidence and 133-scenario matrix).
+
+**Archive follow-up.** After separate owner archive approval and successful archive, update the main `openspec/specs/starter-hold-embodied-slice` Purpose from two spaces to three rooms.
+

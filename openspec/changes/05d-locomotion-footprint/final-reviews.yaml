@@ -1,0 +1,57 @@
+schema_version: 1
+change_id: 05d-locomotion-footprint
+reviews:
+  - dimension: adversarial
+    reviewer: gpt-6.2-astra-delivery-adversarial
+    brief: G2/G4 malformed and boundary inputs, failure containment, plus IN05D-CTXMENU-01
+    disposition: passed
+    locator:
+      kind: change
+      change_id: 05d-locomotion-footprint
+      relative_path: delivery-reviews.md
+      sha256: 8deb20c2044d083d2a2cf722951a5224a39bd50a98f8842778a912f68fe37cf4
+  - dimension: architecture-adherence
+    reviewer: gpt-6-luna-delivery-architecture
+    brief: Layer boundaries, spec behavior, types, guides and G2/G4
+    disposition: passed
+    locator:
+      kind: change
+      change_id: 05d-locomotion-footprint
+      relative_path: delivery-reviews.md
+      sha256: 8deb20c2044d083d2a2cf722951a5224a39bd50a98f8842778a912f68fe37cf4
+  - dimension: performance
+    reviewer: gpt-6-luna-delivery-performance
+    brief: Bounded step work, hot-path cost, target hardware and measurement claims
+    disposition: passed
+    locator:
+      kind: change
+      change_id: 05d-locomotion-footprint
+      relative_path: delivery-reviews.md
+      sha256: 8deb20c2044d083d2a2cf722951a5224a39bd50a98f8842778a912f68fe37cf4
+  - dimension: testing
+    reviewer: gpt-6-luna-delivery-testing
+    brief: G6 matrix completeness across all four delta specs
+    disposition: passed
+    locator:
+      kind: change
+      change_id: 05d-locomotion-footprint
+      relative_path: delivery-reviews.md
+      sha256: 8deb20c2044d083d2a2cf722951a5224a39bd50a98f8842778a912f68fe37cf4
+  - dimension: logic-integrity
+    reviewer: gpt-6-luna-delivery-logic
+    brief: Direct movement math, state invariants and consumer trace (G1)
+    disposition: passed
+    locator:
+      kind: change
+      change_id: 05d-locomotion-footprint
+      relative_path: delivery-reviews.md
+      sha256: 8deb20c2044d083d2a2cf722951a5224a39bd50a98f8842778a912f68fe37cf4
+  - dimension: design-coherence
+    reviewer: gpt-6-luna-delivery-design
+    brief: Owner decisions, shipped status, design notes and roadmap consistency
+    disposition: passed
+    locator:
+      kind: change
+      change_id: 05d-locomotion-footprint
+      relative_path: delivery-reviews.md
+      sha256: 8deb20c2044d083d2a2cf722951a5224a39bd50a98f8842778a912f68fe37cf4

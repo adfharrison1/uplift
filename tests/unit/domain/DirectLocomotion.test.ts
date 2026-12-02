@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { hashWorldState } from '../../../src/domain/persistence/hashWorldState.js';
 import {
   DIRECT_BODY_RADIUS_METERS,
+  DIRECT_MAX_INTEGRATION_SECONDS,
+  normalizeAngleRadians,
   type DirectBlocker,
   type DirectFloorBounds,
   type DirectGeometry,
@@ -88,6 +90,38 @@ function rectangleClearance(
 }
 
 describe('direct walking and facing', () => {
+  it('normalizes a large finite heading without an unbounded reduction loop', () => {
+    const step = stepDirect(directState({ yawRadians: 1e20, walkSpeedMetersPerSec: 0 }), 1 / 60);
+    const yaw = step.state.entities['direct_body']?.yawRadians;
+    expect(yaw).toBeDefined();
+    expect(yaw).toBeCloseTo(normalizeAngleRadians(1e20) + 0.1, 10);
+
+    const leftTurn = stepDirect(
+      directState({
+        yawRadians: 1e20,
+        directSteer: [-1, 0],
+        walkSpeedMetersPerSec: 0,
+      }),
+      1 / 60,
+    );
+    expect(leftTurn.state.entities['direct_body']?.yawRadians).toBeCloseTo(
+      normalizeAngleRadians(1e20) - 0.1,
+      10,
+    );
+  });
+
+  it('rejects a direct integration step above its bounded time budget', () => {
+    expect(() => stepDirect(directState(), DIRECT_MAX_INTEGRATION_SECONDS + 1e-6)).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      stepDirect(
+        directState({ directSteer: undefined, portalHopCooldownSeconds: 0.2 }),
+        DIRECT_MAX_INTEGRATION_SECONDS + 1e-6,
+      ),
+    ).toThrow(RangeError);
+  });
+
   it('walks for 60 fixed steps at authored speed and reports the actual distance', () => {
     let state = directState();
     let reportedDistance = 0;

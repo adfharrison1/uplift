@@ -627,8 +627,10 @@ function stepSingleEntity(
 
 /**
  * Steps continuous 60Hz spatial kinematics and human-paced cognitive timers by `dtSeconds`.
- * Rejects negative or non-finite `dtSeconds` with `RangeError`, and returns the input state
- * unchanged when `dtSeconds === 0` or `state.paused === true`.
+ * Rejects negative or non-finite `dtSeconds` with `RangeError`; with an active direct body it
+ * also rejects steps above one second when a direct body has steer or portal lockout. Split longer
+ * direct advances into multiple calls. Returns the input state unchanged when `dtSeconds === 0`
+ * or paused.
  * `spaceKinds` omitted treats every entity as embodied. `off_stage_region` entities
  * still follow paths and are left out of separation.
  */

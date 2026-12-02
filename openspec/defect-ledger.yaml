@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 276
+revision: 278
 legacy_archives:
   - 2026-10-29-01-clean-scaffold-and-verify
   - 2026-11-05-01a-eslint-prettier-and-hooks
@@ -267,13 +267,33 @@ entries:
         description: "Release listeners: blur, pagehide, visibilitychange (hidden),
           focusin (editable)."
     severity: minor
-    status: open
+    status: verified
     fixing_change: 05d-locomotion-footprint
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: d6a6a19
+      tests:
+        - command: npx vitest run tests/unit/interfaces/InputState.test.ts
+          outcome: passed
+          locator:
+            kind: repo
+            path: tests/unit/interfaces/InputState.test.ts
+            sha256: 5431c0345ce6acbdb94aae6795872e244fcbb40c63bf36974e78ee41d872f817
+      reviews:
+        - reviewer: gpt-6.2-astra-delivery-adversarial
+          brief: Independently inspect context-menu key release, browser default behavior,
+            late keyup handling, cleanup and regression tests
+          disposition: passed
+          locator:
+            kind: change
+            change_id: 05d-locomotion-footprint
+            relative_path: delivery-reviews.md
+            sha256: 8deb20c2044d083d2a2cf722951a5224a39bd50a98f8842778a912f68fe37cf4
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 1
+    revision: 3
     history:
       - identity:
           id: IN05D-CTXMENU-01
@@ -297,6 +317,116 @@ entries:
           status: open
           fixing_change: 05d-locomotion-footprint
           evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: IN05D-CTXMENU-01
+        sequence: 2
+        operation: transition
+        reason: The contextmenu release shipped in d6a6a19; task 5.1 is retaining
+          passing regression, independent review and evidence before verified
+          closure.
+        before:
+          summary: A keyup swallowed without a window blur (for example by a macOS context
+            menu) can leave a key held
+          source:
+            - path: openspec/changes/05d-input-and-control-frame/delivery-reviews.md
+              anchor: D1 — adversarial
+              description: "D1-03: bindInputEvents releases on blur, pagehide, a hidden page,
+                an editable focusin and Meta, but not on contextmenu."
+            - path: src/interfaces/composition/inputState.ts
+              anchor: export function bindInputEvents
+              description: "Release listeners: blur, pagehide, visibilitychange (hidden),
+                focusin (editable)."
+          severity: minor
+          status: open
+          fixing_change: 05d-locomotion-footprint
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: A keyup swallowed without a window blur (for example by a macOS context
+            menu) can leave a key held
+          source:
+            - path: openspec/changes/05d-input-and-control-frame/delivery-reviews.md
+              anchor: D1 — adversarial
+              description: "D1-03: bindInputEvents releases on blur, pagehide, a hidden page,
+                an editable focusin and Meta, but not on contextmenu."
+            - path: src/interfaces/composition/inputState.ts
+              anchor: export function bindInputEvents
+              description: "Release listeners: blur, pagehide, visibilitychange (hidden),
+                focusin (editable)."
+          severity: minor
+          status: in_progress
+          fixing_change: 05d-locomotion-footprint
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: IN05D-CTXMENU-01
+        sequence: 3
+        operation: transition
+        reason: Context-menu release fix d6a6a19 passes the 27-test input suite and
+          independent adversarial review; immutable evidence is retained with
+          the 05d closeout.
+        before:
+          summary: A keyup swallowed without a window blur (for example by a macOS context
+            menu) can leave a key held
+          source:
+            - path: openspec/changes/05d-input-and-control-frame/delivery-reviews.md
+              anchor: D1 — adversarial
+              description: "D1-03: bindInputEvents releases on blur, pagehide, a hidden page,
+                an editable focusin and Meta, but not on contextmenu."
+            - path: src/interfaces/composition/inputState.ts
+              anchor: export function bindInputEvents
+              description: "Release listeners: blur, pagehide, visibilitychange (hidden),
+                focusin (editable)."
+          severity: minor
+          status: in_progress
+          fixing_change: 05d-locomotion-footprint
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: A keyup swallowed without a window blur (for example by a macOS context
+            menu) can leave a key held
+          source:
+            - path: openspec/changes/05d-input-and-control-frame/delivery-reviews.md
+              anchor: D1 — adversarial
+              description: "D1-03: bindInputEvents releases on blur, pagehide, a hidden page,
+                an editable focusin and Meta, but not on contextmenu."
+            - path: src/interfaces/composition/inputState.ts
+              anchor: export function bindInputEvents
+              description: "Release listeners: blur, pagehide, visibilitychange (hidden),
+                focusin (editable)."
+          severity: minor
+          status: verified
+          fixing_change: 05d-locomotion-footprint
+          evidence:
+            fix_ref:
+              kind: git
+              commit: d6a6a19
+            tests:
+              - command: npx vitest run tests/unit/interfaces/InputState.test.ts
+                outcome: passed
+                locator:
+                  kind: repo
+                  path: tests/unit/interfaces/InputState.test.ts
+                  sha256: 5431c0345ce6acbdb94aae6795872e244fcbb40c63bf36974e78ee41d872f817
+            reviews:
+              - reviewer: gpt-6.2-astra-delivery-adversarial
+                brief: Independently inspect context-menu key release, browser default behavior,
+                  late keyup handling, cleanup and regression tests
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: 05d-locomotion-footprint
+                  relative_path: delivery-reviews.md
+                  sha256: 8deb20c2044d083d2a2cf722951a5224a39bd50a98f8842778a912f68fe37cf4
           blocker: null
           revisit_when: null
           parked_reason: null

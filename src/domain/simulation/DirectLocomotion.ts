@@ -4,6 +4,7 @@ import { PORTAL_CROSSING_LOCKOUT_SECONDS } from './WorldState.js';
 
 export const DIRECT_BODY_RADIUS_METERS = 0.22;
 export const DIRECT_MAX_SUBSTEP_SECONDS = 1 / 60;
+export const DIRECT_MAX_INTEGRATION_SECONDS = 1;
 export const PORTAL_CROSSING_RADIUS_METERS = 0.5;
 export const PORTAL_CROSSING_MIN_COS = 0.5;
 export const PORTAL_LANDING_FALLBACK_METERS = [0.25, 0.5] as const;
@@ -214,32 +215,47 @@ interface ClippedMove {
 }
 
 export function normalizeAngleRadians(angle: number): number {
-  let normalized = angle;
-  while (normalized <= -Math.PI) {
-    normalized += 2 * Math.PI;
+  if (!Number.isFinite(angle)) {
+    throw new RangeError(`angle must be finite, received: ${String(angle)}`);
   }
-  while (normalized > Math.PI) {
-    normalized -= 2 * Math.PI;
+  if (angle > -Math.PI && angle <= Math.PI) {
+    return angle;
   }
+  let normalized = Math.atan2(Math.sin(angle), Math.cos(angle));
+  if (normalized <= -Math.PI) normalized = Math.PI;
   return normalized;
 }
 
-export function stepYawTowards(currentYaw: number, targetYaw: number, maxDeltaYaw: number): number {
-  const diff = Math.atan2(Math.sin(targetYaw - currentYaw), Math.cos(targetYaw - currentYaw));
-  if (Math.abs(diff) <= maxDeltaYaw) {
-    return normalizeAngleRadians(targetYaw);
+function angleForTurn(angle: number): number {
+  if (!Number.isFinite(angle)) {
+    throw new RangeError(`angle must be finite, received: ${String(angle)}`);
   }
-  return normalizeAngleRadians(currentYaw + Math.sign(diff) * maxDeltaYaw);
+  if (angle >= -Math.PI && angle <= Math.PI) {
+    return angle;
+  }
+  return Math.atan2(Math.sin(angle), Math.cos(angle));
+}
+
+export function stepYawTowards(currentYaw: number, targetYaw: number, maxDeltaYaw: number): number {
+  const turnCurrent = angleForTurn(currentYaw);
+  const turnTarget = angleForTurn(targetYaw);
+  const diff = Math.atan2(Math.sin(turnTarget - turnCurrent), Math.cos(turnTarget - turnCurrent));
+  if (Math.abs(diff) <= maxDeltaYaw) {
+    return normalizeAngleRadians(turnTarget);
+  }
+  return normalizeAngleRadians(turnCurrent + Math.sign(diff) * maxDeltaYaw);
 }
 
 function stepDirectYawTowards(currentYaw: number, targetYaw: number, maxDeltaYaw: number): number {
-  const diff = Math.atan2(Math.sin(targetYaw - currentYaw), Math.cos(targetYaw - currentYaw));
+  const turnCurrent = angleForTurn(currentYaw);
+  const turnTarget = angleForTurn(targetYaw);
+  const diff = Math.atan2(Math.sin(turnTarget - turnCurrent), Math.cos(turnTarget - turnCurrent));
   if (Math.abs(diff) <= maxDeltaYaw) {
-    return normalizeAngleRadians(targetYaw);
+    return normalizeAngleRadians(turnTarget);
   }
   const direction =
     Math.abs(Math.abs(diff) - Math.PI) <= DIRECT_ZERO_VECTOR_EPSILON ? 1 : Math.sign(diff);
-  return normalizeAngleRadians(currentYaw + direction * maxDeltaYaw);
+  return normalizeAngleRadians(turnCurrent + direction * maxDeltaYaw);
 }
 
 function rotateGround(vector: DirectGroundPoint, yawRadians: number): DirectGroundPoint {
@@ -710,6 +726,11 @@ export function stepDirectLocomotion(
   });
   if (directEntityIds.length === 0) {
     return { entities, directSteps: [], portalCrossings, portalCrossingRefusals };
+  }
+  if (dtSeconds > DIRECT_MAX_INTEGRATION_SECONDS) {
+    throw new RangeError(
+      `Direct locomotion supports at most ${DIRECT_MAX_INTEGRATION_SECONDS} seconds per step`,
+    );
   }
 
   while (remainingSeconds > 0) {

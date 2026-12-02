@@ -162,6 +162,7 @@ export {
 } from './simulation/WorldEffectReducer.js';
 export {
   DIRECT_BODY_RADIUS_METERS,
+  DIRECT_MAX_INTEGRATION_SECONDS,
   type DirectBlocker,
   type DirectCircleBlocker,
   type DirectFloorBounds,

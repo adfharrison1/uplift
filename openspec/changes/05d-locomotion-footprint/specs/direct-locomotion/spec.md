@@ -90,6 +90,11 @@ A waypoint path effect for a direct body SHALL be rejected with reason `direct_b
 
 Each unpaused simulation step SHALL move a direct body holding a steer at its walk speed times the steer's length, in sub-steps of at most `1/60` s, and turn its facing toward the steer at its yaw speed. Movement SHALL NOT wait for facing. With no steer the body SHALL neither move nor turn. Paused steps SHALL move nothing. Waypoint bodies SHALL step exactly as before.
 
+#### Scenario: A direct step above one second with steer or portal lockout is rejected
+
+- **WHEN** an unpaused step contains a direct body with active steer or portal-hop lockout and `dtSeconds` greater than one second
+- **THEN** the call SHALL throw `RangeError` before integrating any direct sub-steps
+
 #### Scenario: One second of forward
 
 - **WHEN** a direct body with walk speed `1.4` m/s on open floor holds steer `[1, 0]` for 60 unpaused steps of `1/60` s

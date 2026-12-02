@@ -230,6 +230,57 @@ Task 4.5 reviewers: L45A correctness, logic, edges and performance (`gpt-5.6-sol
 | L45B-03 | minor | Evidence counts and content docs were stale after jambs and the overlay were added. | accepted | Updated task evidence, measurements and the content README to distinguish six clutter props from twelve jambs and to record the latest focused/full checks. |
 | L45B-05 | minor | Design context mixed the proposal-era baseline with later task 4.5 content. | accepted | Renamed it `Proposal baseline` and linked delivered task results to `task-evidence.md`. |
 
+## Task 5.1 delivery reviews
+
+### Adversarial — GPT-6.2-Astra
+
+The owner approved using the available model in place of the pinned Codex reviewer slug for this closeout. The independent reviewer reported two verified hang risks:
+
+| ID | Sev | Claim | Disposition | Fix/evidence |
+| --- | --- | --- | --- | --- |
+| F51-ADV-01 | major | Repeated-subtraction angle normalization may never terminate for large finite headings; naive modulo reduction can also lose the commanded turn direction or increment. | fixed; independently closed | Bounded trig reduction occurs before turn subtraction, preserving in-range signed ±π values; normal headings use a fast path. Regressions cover large-heading left/right turns and waypoint reversal at both signs of π. Adversarial reviewer reran both focused suites: 40/40 pass. |
+| F51-ADV-02 | moderate | A sufficiently large finite `dtSeconds` can leave the sub-step remainder unchanged and stall direct integration indefinitely. | fixed; independently closed | Added a one-second direct integration budget and `RangeError` before direct sub-stepping; added a boundary regression. Adversarial reviewer reran both focused suites: 40/40 pass. |
+
+The same reviewer independently verified `IN05D-CTXMENU-01`'s context-menu listener and 27-test suite; the two unrelated direct-integration findings were then raised in the same review. Follow-up confirmed both code findings closed, including signed `±π` waypoint turns and large-heading left/right turns.
+
+### Architecture/adherence — GPT-6 Luna
+
+| ID | Sev | Claim | Disposition | Fix/evidence |
+| --- | --- | --- | --- | --- |
+| F51-ARCH-01 | minor | The play-shell summary still described direct locomotion as planned and page clicks as its future replacement. | fixed; independently closed | Updated the session summary in `DESIGN_NOTES.md`; direct locomotion is shipped, proximity use remains planned. |
+| F51-ARCH-02 | minor | The one-second direct-step budget was absent from the public API and domain guides. | fixed; independently closed | Updated `stepKinematics` JSDoc plus domain README/AGENTS with the condition and split-call instruction. |
+
+The architecture reviewer confirmed no layer-boundary, type-safety or scenario-matrix issue and closed the JSDoc finding after follow-up.
+
+### Performance — GPT-6 Luna
+
+PASS after follow-up. The one-second cap bounds calls to 60 direct sub-steps; per-step work still scales with active direct bodies and blockers. A fast path preserves normal-angle cost, and out-of-range headings are reduced before turn math. No target-machine measurement exists and no 60 FPS claim is made. The initial documentation observation is resolved under F51-ARCH-02.
+
+### Testing — GPT-6 Luna
+
+| ID | Sev | Claim | Disposition | Fix/evidence |
+| --- | --- | --- | --- | --- |
+| F51-G6-01 | moderate | The newly bounded direct-step contract had no delta-spec scenario or matrix row. | fixed; independently closed | Added the one-second rejection scenario and mapped the named steer/lockout regressions. The reviewer matched all 133 scenarios across the four delta specs with no missing entries. |
+
+### Logic/simulation integrity — GPT-6 Luna
+
+| ID | Sev | Claim | Disposition | Fix/evidence |
+| --- | --- | --- | --- | --- |
+| F51-LOGIC-01 | minor | The over-budget guard also applies to portal-lockout-only direct bodies, but the scenario and test covered only active steer. | fixed; independently closed | Expanded the scenario to steer or portal lockout and added the lockout-only boundary assertion. The reviewer reran four focused suites: 96 tests passed. |
+
+### Design coherence — GPT-6 Luna
+
+| ID | Sev | Claim | Disposition | Fix/evidence |
+| --- | --- | --- | --- | --- |
+| F51-DESIGN-01 | minor | The roadmap still said `applyInputFrame` returned a steer and turn, contrary to O-07 and task 4.4. | fixed; independently closed | Corrected the roadmap to dispatch the steer only. Follow-up found no remaining issue with O-02/O-03/O-07, shipped status or downstream ordering. |
+
+The owner authorized using currently available reviewer models. Review counts are six independent judgments across the required dimensions: adversarial used `gpt-6.2-astra`; the other five used `gpt-6-luna`. Follow-up checks verified fixes and did not replace independent initial reports.
+
+### Task checkpoint reviews
+
+- Correctness, logic, edges and performance: `gpt-6-luna`, PASS, no findings; independently checked large-yaw left/right turns, both `±π` waypoint directions, steer and lockout-only budget rejection, and reran the two focused domain suites (40 tests).
+- Architecture, spec, types, coverage and document integrity: `gpt-6-luna`, PASS, no findings; independently checked the bounded-step contract across code/spec/guides/tests/matrix, all 133 scenario headings, final six-review manifest and defect evidence references.
+
 ## Owner decisions
 
 | ID | Decision | Recorded in |

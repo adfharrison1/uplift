@@ -395,19 +395,26 @@ entries:
     depends_on:
       - 05d-input-and-control-frame
     specs_modified:
+      - (new) direct-locomotion
+      - player-input
       - play-shell
+      - starter-hold-embodied-slice
     status: planned
     note: This change owns the footprint builder. Footprints come from
       resolvePropShape and the shape tessellation constants, never a second copy
       of the mesh numbers. A footprint is the union of the parts' footprints,
       with radial and icosahedron extents from the same constants; moving a door
       pivot to its leaf edge is an offset edit. Revisit the deferred
-      blocksMovement flag here. Dispatch the steer and turn that playInput's
+      blocksMovement flag here. Dispatch the steer that playInput's
       applyInputFrame already returns each frame (gated on canDraw, pause and
-      lab mode); do not read keys again.
-    scope: Camera-relative WASD for a direct-mode body, mesh-footprint prop blocking
-      with the 0.03 m slop and 0.22 m body disc, and portal hops; the original
-      05d tasks keep their meaning and NPCs stay on waypoint paths.
+      lab mode); do not read keys again. `stepKinematics` consumes the stored
+      steer, leaves waypoint NPCs on paths, and reports per-step movement as
+      `directSteps`.
+    scope: Shipped camera-relative compass movement for the direct-mode operative,
+      mesh-derived prop blocking with the 0.03 m slop and 0.22 m body disc, and
+      open/ajar portal hops; the original 05d tasks keep their meaning and NPCs
+      stay on waypoint paths. The grounded footprint projection of overhead parts
+      remains a known gap.
   - id: 05d-reference-driven-agent-playtesting
     title: "05d (amended) part 3: reference-driven agent design and playtesting"
     milestone: M2
@@ -441,7 +448,9 @@ entries:
     scope: The player-only arrival hold emits an ambient line then slides the player
       if the disc still covers the point, verified separately as a feel check. A
       readability contract test pins three value tiers and reserves signal hues
-      so mood cannot mask a signal.
+      so mood cannot mask a signal. Reuse the shipped 0.22 m player disc, direct
+      locomotion escape rule and `directSteps` for hold, legal slide and movement
+      event reporting.
   - id: 05e-modal-stack-use-and-menu
     title: "05e (amended) part 1: modal stack, proximity use, warm mark"
     milestone: M2
@@ -454,7 +463,9 @@ entries:
       a suppression mask on the shipped input state, not a change to the
       InputFrame shape. P (shipped as a paused-bit toggle) and Escape must share
       one pause path, so P with the pause menu open resumes and closes it
-      instead of unfreezing the room under an open menu.
+      instead of unfreezing the room under an open menu. Reuse the shipped prop
+      footprints for proximity distance, facing for the use arc, and the visible
+      `landing_blocked` status for a refused portal landing.
     scope: A modal input stack consumes Space and Escape in the frame, proximity use
       selects the same-room target within 0.4 m and 45 degrees, and prop state
       variants live in the shape table. The selected target gets a warm mark
@@ -483,7 +494,8 @@ entries:
       - (new) audio-minimal
     status: planned
     scope: "Its own change directly after 05e: footsteps by surface (reading the
-      surface attribute from the shape descriptor), doors, menu confirm and back
+      movement distance and surface attribute from `directSteps` and the shape
+      descriptor), doors, menu confirm and back
       sounds, and murmur through doors using a provisional audibility-tier table
       that the Observation-step change replaces. Tone blips are excluded and
       ride with the 07 text pages; the full 05a stays later."
