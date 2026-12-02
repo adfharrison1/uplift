@@ -83,3 +83,21 @@
 - **G5:** all findings dispositioned.
 - **G6:** every task 4.1 test bullet maps to a test.
 
+## 4.2 The operative walks the starter hold
+
+**Scope.** The starter operative is `locomotionMode: 'direct'`. The `oak_portal_door` part offset is `[0.6, 1.1, 0]`, so the group origin is the leaf's hinge edge. The yard stage draws the door at `[3.4, 0, −0.6]` with yaw `0` (crossed with `W`), and the chambers stage draws the same portal prop at `[6.6, 0, 1.6]` with yaw `π` (crossed with `S`). Two content source files. No source fix was needed for the shared prop: launch checks, the renderer, the pointer portal binding, the stage lab and the inspector mirror all accept a stage prop whose registry prop is in the connected space.
+
+**Verification.** `npx vitest run tests/unit/content tests/unit/application tests/unit/interfaces` passed 37 files and 439 tests, then 21 files and 239 tests for the content and interfaces suites after review fixes. One unidentified failure occurred once in the first full run of that set and did not recur in seven reruns or in either reviewer's run; it is recorded as a transient. Three existing tests changed: the connected-room command test now uses the yard walker, and the door-mesh and shape-entry tests expect the new hinge offset.
+
+**Evidence.** `StarterHoldStage.test.ts` "starter hold direct walking geometry": operative and walker modes, `W`/`S` crossings, clear landings and approaches in every state, the closed leaf across the crossing line, and the ajar rotation sense. `PlayInput.test.ts` "the starter operative walks through the chambers door on keys": key walks crossing both ways with the door open and ajar, held by the leaf when closed or barred, and the shared door through the pointer, stage lab and inspector.
+
+**Independent reviews.** L42A and L42B on `sonnet`; dispositions in [finding-inventory.md](finding-inventory.md).
+
+**G1–G6.**
+- **G1:** verified headlessly from key input frames to crossings and stage swaps on the real starter launch. The browser trace (keys, `browserMain`, the drawn page) is proved by the record-hall content task's manual run on the reference Mac (task 4.5 once the compass-steer tasks are inserted as 4.3 and 4.4).
+- **G2:** content data only; it parses through the existing schemas.
+- **G3:** no new runtime work; one more stage prop.
+- **G4:** closed and barred doors hold the body in its room against the leaf.
+- **G5:** all findings dispositioned.
+- **G6:** every task 4.2 test bullet maps to a test.
+

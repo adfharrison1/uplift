@@ -4,7 +4,10 @@
  * One stage per pack space. Prop positions are world coordinates, the same
  * frame as the pack waypoints. The floor, the walls, and the camera volume
  * stay centered on the stage. The chambers door is a portal so the existing
- * hinge yaw can pose it. Every prop names its shape in `STARTER_HOLD_SHAPES`.
+ * hinge yaw can pose it. Both rooms draw that door, as the same portal prop, in front of their
+ * threshold: the leaf pivots at one edge (the group origin) and swings away from the threshold,
+ * and its local `−Z` is the direction a body walks to cross. Every prop names its shape in
+ * `STARTER_HOLD_SHAPES`.
  */
 import {
   formatFloorSemanticId,
@@ -35,7 +38,8 @@ export const STARTER_HOLD_SHAPES: ShapeLibrary = deepFreeze(
   ShapeLibrarySchema.parse({
     oak_portal_door: {
       surface: 'wood',
-      parts: [{ primitive: 'box', width: 1.2, height: 2.2, depth: 0.14, offset: [0, 1.1, 0] }],
+      // The leaf extends from its hinge at the group origin, so the hinge sits at one leaf edge.
+      parts: [{ primitive: 'box', width: 1.2, height: 2.2, depth: 0.14, offset: [0.6, 1.1, 0] }],
     },
     crate_prop: {
       surface: 'wood',
@@ -52,6 +56,7 @@ function stageFor(
     readonly propId: string;
     readonly kitbashId: string;
     readonly position: readonly [number, number, number];
+    readonly yawRadians?: number;
     readonly isPortal: boolean;
   }>,
 ): StageSceneBlueprint {
@@ -85,6 +90,7 @@ function stageFor(
         semanticId: formatPropSemanticId(spaceId, prop.propId),
         kitbashId: prop.kitbashId,
         position: prop.position,
+        ...(prop.yawRadians !== undefined ? { yawRadians: prop.yawRadians } : {}),
         isPortal: prop.isPortal,
       })),
       cameraVolumes: [
@@ -108,7 +114,9 @@ export const STARTER_HOLD_YARD_STAGE: StageSceneBlueprint = stageFor(
     {
       propId: 'prop_chambers_door',
       kitbashId: 'oak_portal_door',
-      position: [4, 0, 0],
+      // Crossed into the picture (`W`); the closed leaf spans X 3.4–4.6, 0.6 m beyond the threshold.
+      position: [3.4, 0, -0.6],
+      yawRadians: 0,
       isPortal: true,
     },
   ],
@@ -118,7 +126,16 @@ export const STARTER_HOLD_CHAMBERS_STAGE: StageSceneBlueprint = stageFor(
   'stage_player_chambers',
   'space_player_chambers',
   'stone',
-  [],
+  [
+    {
+      propId: 'prop_chambers_door',
+      kitbashId: 'oak_portal_door',
+      // Crossed toward the camera (`S`); the closed leaf spans X 5.4–6.6, 0.6 m beyond the threshold.
+      position: [6.6, 0, 1.6],
+      yawRadians: Math.PI,
+      isPortal: true,
+    },
+  ],
 );
 
 export const STARTER_HOLD_STAGE_DIRECTORY: Readonly<Record<string, StageSceneBlueprint>> =

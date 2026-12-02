@@ -212,7 +212,7 @@ At every checkpoint:
   - **Docs:** update `src/interfaces/README.md` and `AGENTS.md`.
   - **Verify:** `npx vitest run tests/unit/interfaces`, `npm run verify`.
 
-- [ ] 4.2 The operative walks the starter hold. **Commit:** `feat(content): make the starter operative direct and draw the door in both rooms`
+- [x] 4.2 The operative walks the starter hold. **Commit:** `feat(content): make the starter operative direct and draw the door in both rooms`
   - **Files:**
     - `starterHoldPack.ts` (design D8): the operative is `direct`.
     - `starterHoldStages.ts`:

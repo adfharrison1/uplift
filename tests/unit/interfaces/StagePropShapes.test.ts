@@ -265,7 +265,8 @@ describe('stage props drawn from shape descriptors', () => {
       height: 2.2,
       depth: 0.14,
     });
-    expect(doorMeshes[0]?.position.toArray()).toEqual([0, 1.1, 0]);
+    // The leaf is offset from the group origin, which is its hinge at one leaf edge.
+    expect(doorMeshes[0]?.position.toArray()).toEqual([0.6, 1.1, 0]);
     expect(colorOf(doorMeshes[0])).toBe(wood);
 
     const crateMeshes = meshesOf(built.propGroups.get('crate'));

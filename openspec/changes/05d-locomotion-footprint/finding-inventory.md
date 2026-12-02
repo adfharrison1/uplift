@@ -174,6 +174,21 @@ Task 4.1 reviewers: L41A correctness, edges and performance (`sonnet`); L41B arc
 | L41B-03 | nit | The mode toggle in the stand-still cases needed a comment. | accepted | Comment added. |
 | L41B-04 | nit | `playInput.ts` README entry and the page seam. | rejected (no action) | The `browserMain` entry covers it, as the reviewer notes. |
 
+## Task 4.2 review dispositions
+
+Task 4.2 reviewers: L42A correctness, edges and performance (`sonnet`); L42B architecture, spec, types, coverage and document integrity (`sonnet`). Both ran independently in Claude Code (Claude list step 1, first run). L42A re-derived every leaf span and clearance with the real builder and traced the key walk.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| L42A-01, L42B-01 | minor | The shared-door test used a throwaway coordinator and did not exercise the pointer path. | accepted | The test uses the walk's own session and coordinator, clicks the chambers leaf through the real `createPlayInput` portal binding (`open` → `ajar`), and picks it in the stage lab and inspector mirror. The launch acceptance is the session's construction with both stages. No source fix was needed. |
+| L42A-02 | nit | Only the ajar clearance guarded the rotation sense. | accepted | An explicit assertion that the ajar yard leaf's centre lies toward `−Z`. |
+| L42A-03 | nit | The yard walker's path ends at the threshold, short of the moved door. | rejected (no action) | Cosmetic; waypoint bodies hop at the threshold, and landing fallbacks cover an occupied threshold. |
+| L42B-02 | minor | The closed and barred test passed even if the body never moved. | accepted | A lower bound shows the body reached the leaf; the stop is derived from `DIRECT_BODY_RADIUS_METERS`. |
+| L42B-03 | minor | Earlier evidence said the browser trace closes in 4.2, but 4.2 owes no manual run. | accepted | The 4.2 evidence records that the browser G1 trace and the `browserMain` line are proved by the record-hall content task's manual run (task 4.5 after the compass-steer insert). |
+| L42B-04 | minor | Root and interfaces docs still implied the operative is click-moved. | accepted | Root README, interfaces README and AGENTS say waypoint commands and floor clicks move waypoint bodies only and the operative is walked with the keys. |
+| L42B-05 | nit | `tests/README.md` did not mention the new starter-hold coverage. | accepted | Added. |
+| L42B-06 | nit | The test helper re-implements the rotation; an import out of order. | accepted in part | The key walks and the ajar-centre assertion corroborate the sense; the import order is fixed. |
+
 ## Owner decisions
 
 | ID | Decision | Recorded in |

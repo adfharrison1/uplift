@@ -92,6 +92,8 @@ export const STARTER_HOLD_PACK: EpochModulePackInput = deepFreeze({
       drives: { curiosity: 0.7 },
       emergencyVice: 'curiosity',
       inertiaPillars: [],
+      // The player walks this body directly with the keyboard steer.
+      locomotionMode: 'direct',
     },
   ],
 });

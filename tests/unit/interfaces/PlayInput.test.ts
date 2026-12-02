@@ -20,7 +20,11 @@ import {
   STARTER_HOLD_SHAPES,
   STARTER_HOLD_STAGE_DIRECTORY,
 } from '../../../src/content/index.js';
-import { EpochModuleRegistry, type TelemetryClock } from '../../../src/domain/index.js';
+import {
+  DIRECT_BODY_RADIUS_METERS,
+  EpochModuleRegistry,
+  type TelemetryClock,
+} from '../../../src/domain/index.js';
 import {
   FileSaveSlotRepository,
   InMemorySaveSlotRepository,
@@ -664,6 +668,150 @@ describe('the input frame drives a direct focus body', () => {
   });
 });
 
+describe('the starter operative walks through the chambers door on keys', () => {
+  const DT = 1 / 60;
+
+  /** The starter launch driven like the page: input frame, then the session with its steer. */
+  function starterWalk(portalState: 'open' | 'ajar' | 'closed' | 'barred') {
+    const registry = new EpochModuleRegistry();
+    registry.registerPack(STARTER_HOLD_PACK);
+    const coordinator = new SimulationCoordinator({
+      epochId: STARTER_HOLD_PACK.epochId,
+      registry,
+      telemetry: new InMemorySessionTelemetry('session_starter_walk', createClock()),
+      saveRepository: new InMemorySaveSlotRepository(),
+      clock: createClock(),
+    });
+    const session = new PlaySession(coordinator, new RenderFrameBuilder(), {
+      stages: new Map(Object.entries(STARTER_HOLD_STAGE_DIRECTORY)),
+      shapes: STARTER_HOLD_SHAPES,
+      characterVisuals: STARTER_HOLD_CHARACTER_VISUALS,
+      theme: DEFAULT_HIGHGLASS_VISUAL_THEME,
+      focusEntityId: 'char_player_operative',
+    });
+    if (portalState !== 'open') {
+      expect(coordinator.requestSetPortalState('prop_chambers_door', portalState)).toBe('updated');
+    }
+    const input = createPlayInput({
+      session,
+      isPaused: () => coordinator.getWorldState().paused,
+      isLabMode: () => session.getLabMode(),
+      waypointIds: () => [],
+      entityIds: () => [],
+      readPortalState: (propId) => coordinator.getWorldState().props[propId]?.portalState,
+      raycastFloor: () => null,
+      raycastPortal: () => null,
+      raycastPick: () => null,
+      onPick: () => undefined,
+    });
+    let control: ControlYaw | null = null;
+    const operative = () => coordinator.getWorldState().entities['char_player_operative'];
+    /** Holds the keys for up to `frames` frames, stopping early once `until` holds. */
+    const hold = (
+      keys: readonly PlayAction[],
+      frames: number,
+      until: () => boolean = () => false,
+    ): void => {
+      for (let frame = 0; frame < frames && !until(); frame += 1) {
+        const steer = input.applyInputFrame(inputFrame(keys), {
+          control,
+          currentStageId: session.getResidentStage()?.stageId ?? null,
+          canDraw: true,
+          dtSeconds: DT,
+        });
+        const result = session.frame(DT, { steer });
+        const stage = result.residentStage;
+        control =
+          result.renderFrame === null || stage === null
+            ? null
+            : { stageId: stage.stageId, yawDegrees: result.renderFrame.camera.controlYawDegrees };
+      }
+    };
+    return { coordinator, session, input, hold, operative };
+  }
+
+  it.each(['open', 'ajar'] as const)(
+    'crosses into the yard with S and back into the chambers with W when %s',
+    (state) => {
+      const { session, hold, operative } = starterWalk(state);
+      const inYard = () => operative()?.spaceId === 'space_glass_yard';
+      expect(operative()?.spaceId).toBe('space_player_chambers');
+      // From the hearth, W+A then S+A heads for the chambers threshold, where S+A crosses.
+      hold(['forward', 'left'], 60);
+      hold(['back', 'left'], 120, inYard);
+      expect(operative()?.spaceId).toBe('space_glass_yard');
+      expect(session.getResidentStage()?.spaceId).toBe('space_glass_yard');
+      // The body landed on the yard threshold. Release past the crossing lockout, then W crosses back.
+      hold([], 30);
+      expect(operative()?.spaceId).toBe('space_glass_yard');
+      hold(['forward'], 60, () => !inYard());
+      expect(operative()?.spaceId).toBe('space_player_chambers');
+      expect(session.getResidentStage()?.spaceId).toBe('space_player_chambers');
+    },
+  );
+
+  it('lets the pointer, the stage lab and the inspector use the chambers door, whose registry prop is in the yard', () => {
+    // The launch itself accepts the shared prop: the session was built with both stages.
+    const { coordinator, session } = starterWalk('open');
+    const chambers = STARTER_HOLD_STAGE_DIRECTORY['space_player_chambers'];
+    const door = chambers?.props.find((prop) => prop.propId === 'prop_chambers_door');
+    expect(door?.isPortal).toBe(true);
+    expect(session.getResidentStage()?.stageId).toBe(chambers?.stageId);
+
+    // A portal click on the chambers-side leaf, through the real play input.
+    const pointer = createPlayInput({
+      session,
+      isPaused: () => coordinator.getWorldState().paused,
+      isLabMode: () => session.getLabMode(),
+      waypointIds: () => [],
+      entityIds: () => [],
+      readPortalState: (propId) => coordinator.getWorldState().props[propId]?.portalState,
+      raycastFloor: () => null,
+      raycastPortal: () => ({ propId: 'prop_chambers_door', semanticId: door?.semanticId ?? '' }),
+      raycastPick: () => null,
+      onPick: () => undefined,
+    });
+    pointer.pointerDown();
+    expect(pointer.statusText()).toBe('updated');
+    expect(coordinator.getWorldState().props['prop_chambers_door']?.portalState).toBe('ajar');
+
+    // The stage lab and its inspector mirror pick the same leaf by its chambers semantic id.
+    const sink = new InMemoryDomAttributeSink();
+    session.setLabMode(true);
+    const lab = createStageLab({
+      mirror: new StageInspectorDomMirror(sink),
+      isPaused: () => coordinator.getWorldState().paused,
+      getStage: () => session.getResidentStage(),
+      getVisuals: () => STARTER_HOLD_CHARACTER_VISUALS,
+      requestPortal: (propId, portalState) =>
+        coordinator.requestSetPortalState(propId, portalState),
+      transport: () => undefined,
+    });
+    lab.pick(door?.semanticId ?? '', 'debug_free_cam');
+    expect(sink.getAttribute('data-selected-semantic-id')).toBe(door?.semanticId);
+    // Paused, the lab's portal request is refused like any paused request.
+    expect(lab.requestSelectedPortal('barred')).toBe('paused');
+  });
+
+  it.each(['closed', 'barred'] as const)(
+    'stays in the chambers and is held by the leaf when %s',
+    (state) => {
+      const { hold, operative } = starterWalk(state);
+      // W+A then S+A for a second each ends on the chambers threshold, under the leaf; S then
+      // walks straight at the closed leaf, whose half-depth is 0.07 plus 0.03 slop.
+      hold(['forward', 'left'], 60);
+      hold(['back', 'left'], 60);
+      hold(['back'], 120);
+      const body = operative();
+      expect(body?.spaceId).toBe('space_player_chambers');
+      const stop = 1.6 - 0.1 - DIRECT_BODY_RADIUS_METERS;
+      // It walked up to the leaf and stopped there, rather than standing still all along.
+      expect(body?.position[2]).toBeLessThanOrEqual(stop + 1e-6);
+      expect(body?.position[2]).toBeGreaterThan(stop - 0.05);
+    },
+  );
+});
+
 describe('play input and the stage lab', () => {
   it('updates a portal from a pointer hit and does not raycast the floor or portal while paused', () => {
     const { coordinator, session } = doorSession();
@@ -852,7 +1000,8 @@ describe('play input and the stage lab', () => {
     ]);
   });
 
-  it('walks the proving operative to a connected-room command and swaps the stage', () => {
+  // The operative is walked directly, so the waypoint command runs on the yard walker.
+  it('walks the proving yard walker to a connected-room command and swaps the stage', () => {
     const registry = new EpochModuleRegistry();
     registry.registerPack(STARTER_HOLD_PACK);
     const coordinator = new SimulationCoordinator({
@@ -867,7 +1016,7 @@ describe('play input and the stage lab', () => {
       shapes: STARTER_HOLD_SHAPES,
       characterVisuals: STARTER_HOLD_CHARACTER_VISUALS,
       theme: DEFAULT_HIGHGLASS_VISUAL_THEME,
-      focusEntityId: 'char_player_operative',
+      focusEntityId: 'char_yard_walker',
     });
     const focusSpaceId = (): string | undefined =>
       coordinator.getWorldState().entities[session.getFocusEntityId()]?.spaceId;
@@ -889,27 +1038,27 @@ describe('play input and the stage lab', () => {
       onPick: () => undefined,
     });
 
-    expect(session.getResidentStage()?.spaceId).toBe('space_player_chambers');
-    expect(input.waypointIds()).toEqual([
-      'wp_player_chambers_threshold',
-      'wp_player_chambers_hearth',
-      'wp_glass_yard_gate',
-      'wp_glass_yard_threshold',
-    ]);
-    expect(input.activateWaypoint('wp_glass_yard_gate')).toBe('path');
-
-    let releasedStageId: string | null = null;
-    for (let frame = 0; frame < 600 && focusSpaceId() !== 'space_glass_yard'; frame += 1) {
-      releasedStageId = session.frame(1 / 30).releasedStageId ?? releasedStageId;
-    }
-    expect(focusSpaceId()).toBe('space_glass_yard');
-    expect(releasedStageId).toBe(STARTER_HOLD_STAGE_DIRECTORY['space_player_chambers']?.stageId);
     expect(session.getResidentStage()?.spaceId).toBe('space_glass_yard');
     expect(input.waypointIds()).toEqual([
       'wp_glass_yard_gate',
       'wp_glass_yard_threshold',
       'wp_player_chambers_threshold',
       'wp_player_chambers_hearth',
+    ]);
+    expect(input.activateWaypoint('wp_player_chambers_hearth')).toBe('path');
+
+    let releasedStageId: string | null = null;
+    for (let frame = 0; frame < 600 && focusSpaceId() !== 'space_player_chambers'; frame += 1) {
+      releasedStageId = session.frame(1 / 30).releasedStageId ?? releasedStageId;
+    }
+    expect(focusSpaceId()).toBe('space_player_chambers');
+    expect(releasedStageId).toBe(STARTER_HOLD_STAGE_DIRECTORY['space_glass_yard']?.stageId);
+    expect(session.getResidentStage()?.spaceId).toBe('space_player_chambers');
+    expect(input.waypointIds()).toEqual([
+      'wp_player_chambers_threshold',
+      'wp_player_chambers_hearth',
+      'wp_glass_yard_gate',
+      'wp_glass_yard_threshold',
     ]);
   });
 

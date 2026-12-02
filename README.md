@@ -2,7 +2,7 @@
 
 **Uplift** is a 100% local, offline-capable covert civilization simulation inspired by Iain M. Banks' Culture stories (_Inversions_, _Matter_, _Use of Weapons_ / _Special Circumstances_) and Fred Saberhagen's _Brother Assassin_.
 
-The current build is a deterministic simulation foundation with a two-room proving pack, waypoint movement, portal requests, a volume-framed tracking camera, a stage/wardrobe inspector, guarded local disk bridges and headless tests. The page's waypoint and floor-click controls are development tools. Browser telemetry and saves currently stay in memory; stage-lab JSON can be saved to disk but is not loaded back into the launch.
+The current build is a deterministic simulation foundation with a two-room proving pack, waypoint movement, portal requests, a volume-framed tracking camera, a stage/wardrobe inspector, guarded local disk bridges and headless tests. The player operative is walked directly with the keyboard (WASD) and crosses open doors on its own; the page's waypoint and floor-click controls are development tools for waypoint bodies such as the yard walker. Browser telemetry and saves currently stay in memory; stage-lab JSON can be saved to disk but is not loaded back into the launch.
 
 The intended game follows covert operatives across a configurable civilizational ladder. The economy, rivals, conversations, generational campaign and local generated-text adapter remain design work. Registry schemas and several reducers exist for these systems; their presence does not imply complete gameplay. [DESIGN_NOTES.md](DESIGN_NOTES.md) distinguishes shipped foundations from planned systems and links their canonical detail.
 

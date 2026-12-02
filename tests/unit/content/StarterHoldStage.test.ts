@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  buildDirectGeometry,
   RenderFrameBuilder,
   resolvePropShape,
   SimulationCoordinator,
@@ -20,9 +21,13 @@ import {
 import { STARTER_HOLD_SHAPES } from '../../../src/content/scene/starterHoldStages.js';
 import {
   createInitialWorldState,
+  DIRECT_BODY_RADIUS_METERS,
+  type DirectBlocker,
+  type DirectGroundPoint,
   EpochModuleRegistry,
   FAST_EVAL_PACING_CONFIG,
   planWaypointPath,
+  type PortalState,
   type TelemetryClock,
 } from '../../../src/domain/index.js';
 import {
@@ -212,7 +217,7 @@ describe('starter hold pack and stages', () => {
     expect(door === undefined ? null : resolvePropShape(door, STARTER_HOLD_SHAPES)).toMatchObject({
       ok: true,
       surface: 'wood',
-      parts: [{ primitive: 'box', width: 1.2, height: 2.2, depth: 0.14, offset: [0, 1.1, 0] }],
+      parts: [{ primitive: 'box', width: 1.2, height: 2.2, depth: 0.14, offset: [0.6, 1.1, 0] }],
     });
     expect(STARTER_HOLD_SHAPES['crate_prop']?.parts).toEqual([
       { primitive: 'box', width: 0.9, height: 0.9, depth: 0.9, offset: [0, 0.45, 0] },
@@ -262,5 +267,112 @@ describe('starter hold pack and stages', () => {
       'blocked',
     );
     expect(sim.getWorldState().entities['char_yard_walker']?.spaceId).toBe('space_glass_yard');
+  });
+});
+
+describe('starter hold direct walking geometry', () => {
+  const STATES: readonly PortalState[] = ['open', 'ajar', 'closed', 'barred'];
+  const THRESHOLDS: Readonly<Record<string, DirectGroundPoint>> = {
+    space_glass_yard: [4, 0],
+    space_player_chambers: [6, 1],
+  };
+
+  function geometry() {
+    return buildDirectGeometry({
+      stages: new Map(Object.entries(STARTER_HOLD_STAGE_DIRECTORY)),
+      shapes: STARTER_HOLD_SHAPES,
+      spaces: STARTER_HOLD_PACK.spaces,
+    });
+  }
+
+  function doorIn(spaceId: string): DirectBlocker {
+    const door = geometry()
+      .spaces.get(spaceId)
+      ?.blockers.find((blocker) => blocker.propId === 'prop_chambers_door');
+    if (door === undefined) throw new Error(`no door footprint in ${spaceId}`);
+    return door;
+  }
+
+  /** Distance from a point to the door leaf's footprint in a state, using the renderer's rotation sense. */
+  function leafDistance(point: DirectGroundPoint, door: DirectBlocker, state: PortalState): number {
+    if (door.kind !== 'rectangle') throw new Error('the door leaf is a box');
+    const yaw = door.yawRadians + (door.hingeYawByState?.[state] ?? 0);
+    const cos = Math.cos(yaw);
+    const sin = Math.sin(yaw);
+    const center = [
+      door.position[0] + door.offset[0] * cos + door.offset[1] * sin,
+      door.position[1] - door.offset[0] * sin + door.offset[1] * cos,
+    ] as const;
+    const dx = point[0] - center[0];
+    const dz = point[1] - center[1];
+    const localX = dx * cos - dz * sin;
+    const localZ = dx * sin + dz * cos;
+    const qx = Math.abs(localX) - door.halfExtents[0];
+    const qz = Math.abs(localZ) - door.halfExtents[1];
+    return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0);
+  }
+
+  function crossingIn(spaceId: string): DirectGroundPoint {
+    const side = geometry().portalSides.find(
+      (candidate) => candidate.propId === 'prop_chambers_door' && candidate.spaceId === spaceId,
+    );
+    if (side === undefined) throw new Error(`no crossing side in ${spaceId}`);
+    return side.crossing;
+  }
+
+  it('makes the operative direct and keeps the walker on waypoints', () => {
+    const entities = coordinator().getWorldState().entities;
+    expect(entities['char_player_operative']?.locomotionMode).toBe('direct');
+    expect('locomotionMode' in (entities['char_yard_walker'] ?? {})).toBe(false);
+  });
+
+  it('crosses the yard door with W and the chambers door with S', () => {
+    const yard = crossingIn('space_glass_yard');
+    const chambers = crossingIn('space_player_chambers');
+    expect(yard[0]).toBeCloseTo(0, 9);
+    expect(yard[1]).toBeCloseTo(-1, 9);
+    expect(chambers[0]).toBeCloseTo(0, 9);
+    expect(chambers[1]).toBeCloseTo(1, 9);
+  });
+
+  it('keeps every landing and approach clear of the leaf in every state', () => {
+    for (const [spaceId, threshold] of Object.entries(THRESHOLDS)) {
+      const door = doorIn(spaceId);
+      const crossing = crossingIn(spaceId);
+      const floor = geometry().spaces.get(spaceId)?.floor;
+      for (const state of STATES) {
+        expect(leafDistance(threshold, door, state)).toBeGreaterThanOrEqual(0.5 - 1e-9);
+        // The approach runs back into the room against the crossing direction.
+        for (let back = 0; back <= 2; back += 0.25) {
+          const point: DirectGroundPoint = [
+            threshold[0] - crossing[0] * back,
+            threshold[1] - crossing[1] * back,
+          ];
+          expect(leafDistance(point, door, state)).toBeGreaterThan(DIRECT_BODY_RADIUS_METERS);
+          expect(point[0]).toBeGreaterThanOrEqual(floor?.minX ?? Number.NaN);
+          expect(point[0]).toBeLessThanOrEqual(floor?.maxX ?? Number.NaN);
+          expect(point[1]).toBeGreaterThanOrEqual(floor?.minZ ?? Number.NaN);
+          expect(point[1]).toBeLessThanOrEqual(floor?.maxZ ?? Number.NaN);
+        }
+      }
+    }
+  });
+
+  it('lays the closed leaf across the crossing line and swings it away when passable', () => {
+    for (const [spaceId, threshold] of Object.entries(THRESHOLDS)) {
+      const door = doorIn(spaceId);
+      const crossing = crossingIn(spaceId);
+      const onLine: DirectGroundPoint = [
+        threshold[0] + crossing[0] * 0.6,
+        threshold[1] + crossing[1] * 0.6,
+      ];
+      expect(leafDistance(onLine, door, 'closed')).toBeLessThan(0);
+      expect(leafDistance(onLine, door, 'barred')).toBeLessThan(0);
+      expect(leafDistance(onLine, door, 'open')).toBeGreaterThan(DIRECT_BODY_RADIUS_METERS);
+    }
+    // Pins the rotation sense: the ajar yard leaf's centre swings toward −Z, to about (3.96, −0.82).
+    const yardDoor = doorIn('space_glass_yard');
+    const ajarCentre: DirectGroundPoint = [3.4 + 0.6 * Math.cos(0.38), -0.6 - 0.6 * Math.sin(0.38)];
+    expect(leafDistance(ajarCentre, yardDoor, 'ajar')).toBeLessThan(-0.05);
   });
 });
