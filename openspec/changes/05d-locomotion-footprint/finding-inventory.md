@@ -214,6 +214,10 @@ Task 4.2 reviewers: L42A correctness, edges and performance (`sonnet`); L42B arc
 
 Task 4.3 reviewers: L43A correctness, edges and performance (`sonnet`); L43B architecture, spec, types, coverage and document integrity (`sonnet`). Both ran independently in Claude Code (Claude list step 1, first run). Neither found an issue. L43A traced the stale-turn clear, the rejected-steer key, chord releases and the no-yaw latch; L43B mapped every 4.3 scenario to a test and found no live turn wording in the guides. L43B's unfiled nit (the A/D walk test counts 29 and 31 frames because the first frame has no yaw to latch) is explained by the test's comment and needs no change.
 
+## Task 4.4 review dispositions
+
+Task 4.4 reviewers: correctness, logic, edges, performance and document fidelity (`gpt-5.6-sol`, high); architecture, spec, types, coverage and document coherence (`gpt-5.6-sol`, high). Both ran independently in Codex. Both PASS with no findings. The correctness reviewer confirmed the strict snapshot rejection, unchanged steer validation, no-steer behavior and unchanged deterministic collision/portal paths. The architecture reviewer confirmed all seven approved source files, no outward domain dependency, complete requested coverage and accurate shipped guidance. No finding IDs were created; both judgments and their scope are retained in [task-evidence.md](task-evidence.md#44-retire-turn-in-place-from-the-domain).
+
 ## Owner decisions
 
 | ID | Decision | Recorded in |

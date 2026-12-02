@@ -77,19 +77,17 @@ describe('direct steer validity', () => {
 });
 
 describe('direct entity fields in the world snapshot', () => {
-  it('round-trips a direct body with steer and lockout, and with a turn, with equal hashes', () => {
+  it('round-trips a direct body with steer and lockout with equal hashes', () => {
     const steering = worldWith(
       directEntity({ directSteer: [0.6, -0.8], portalHopCooldownSeconds: 0.25 }),
     );
-    const turning = worldWith(directEntity({ directTurn: 'left' }));
-    for (const world of [steering, turning]) {
+    for (const world of [steering]) {
       const decoded = roundTrip(world);
       expect(decoded).toEqual(encodeWorldState(world));
       const entity = decoded.entities['npc_alpha'];
       const original = world.entities['npc_alpha'];
       expect(entity?.locomotionMode).toBe('direct');
       expect(entity?.directSteer).toEqual(original?.directSteer);
-      expect(entity?.directTurn).toEqual(original?.directTurn);
       expect(entity?.portalHopCooldownSeconds).toEqual(original?.portalHopCooldownSeconds);
       if (entity === undefined) throw new Error('missing decoded entity');
       // Rebuilt from the decoded entity alone, so a dropped field would change the hash.
@@ -104,8 +102,6 @@ describe('direct entity fields in the world snapshot', () => {
       worldWith(directEntity()),
       worldWith(directEntity({ directSteer: [1, 0] })),
       worldWith(directEntity({ directSteer: [0.5, 0] })),
-      worldWith(directEntity({ directTurn: 'left' })),
-      worldWith(directEntity({ directTurn: 'right' })),
       worldWith(directEntity({ portalHopCooldownSeconds: 0.2 })),
     ].map((world) => hashWorldState(world));
     expect(new Set(hashes).size).toBe(hashes.length);
@@ -144,23 +140,31 @@ describe('direct entity fields in the world snapshot', () => {
     expect(() => encodeWorldState(worldWith(directEntity(overrides)))).toThrow();
   });
 
-  it('names the field for an invalid steer and for a steer with a turn', () => {
+  it('names the field for an invalid steer', () => {
     expect(() => encodeWorldState(worldWith(directEntity({ directSteer: [1.2, 0] })))).toThrow(
       /directSteer must be finite with a length in \(0, 1\]/,
     );
-    expect(() =>
-      encodeWorldState(worldWith(directEntity({ directSteer: [1, 0], directTurn: 'right' }))),
-    ).toThrow(/directSteer and directTurn cannot both be set/);
   });
 
   it.each([
     ['a steer', { directSteer: [1, 0] }],
-    ['a turn', { directTurn: 'left' }],
     ['a lockout', { portalHopCooldownSeconds: 0.2 }],
   ] as const)('rejects %s without the direct mode', (_label, overrides) => {
     expect(() => encodeWorldState(worldWith(makeWorldEntity('npc_alpha', overrides)))).toThrow(
       /requires locomotionMode 'direct'/,
     );
+  });
+
+  it('rejects a legacy snapshot carrying directTurn as an unknown field', () => {
+    const snapshot = JSON.parse(JSON.stringify(encodeWorldState(worldWith(directEntity())))) as {
+      entities: Record<string, Record<string, unknown>>;
+    };
+    const entity = snapshot.entities['npc_alpha'];
+    if (entity === undefined) throw new Error('missing entity');
+    entity['directTurn'] = 'left';
+    expect(() =>
+      decodeWorldStateSnapshot(snapshot, { epochId: 'epoch_test', worldTick: 0 }),
+    ).toThrow(/directTurn/);
   });
 
   it('rejects an unknown mode in a loaded snapshot', () => {
@@ -183,11 +187,10 @@ describe('set_direct_steer and the waypoint refusal', () => {
   function steer(
     world: WorldState,
     value: readonly [number, number] | null,
-    turn: 'left' | 'right' | null = null,
     entityId = 'npc_alpha',
   ): ReturnType<typeof applyWorldEffects> {
     return applyWorldEffects(world, [
-      { type: 'set_direct_steer', entityId, steer: value === null ? null : [...value], turn },
+      { type: 'set_direct_steer', entityId, steer: value === null ? null : [...value] },
     ]);
   }
 
@@ -199,7 +202,6 @@ describe('set_direct_steer and the waypoint refusal', () => {
     expect(rejectedEffects).toEqual([]);
     const entity = state.entities['npc_alpha'];
     expect(entity?.directSteer).toEqual([1, 0]);
-    expect('directTurn' in (entity ?? {})).toBe(false);
     expect(entity?.activePath).toEqual([]);
     expect(entity?.position).toEqual([1, 0, 2]);
     expect(entity?.yawRadians).toBe(0.5);
@@ -211,47 +213,26 @@ describe('set_direct_steer and the waypoint refusal', () => {
     expect(steer(world, [0, -1]).state.entities['npc_alpha']?.cognitivePhase).toBe('idle');
   });
 
-  it('stores a turn, and clears both by leaving the fields out', () => {
-    const turning = steer(worldWith(directEntity({ directSteer: [1, 0] })), null, 'left').state;
-    expect(turning.entities['npc_alpha']?.directTurn).toBe('left');
-    expect('directSteer' in (turning.entities['npc_alpha'] ?? {})).toBe(false);
-    const cleared = steer(turning, null).state;
-    const entity = cleared.entities['npc_alpha'];
-    expect('directSteer' in (entity ?? {})).toBe(false);
-    expect('directTurn' in (entity ?? {})).toBe(false);
-    expect(() => encodeWorldState(cleared)).not.toThrow();
-  });
-
   it.each([
     [
       'a waypoint body',
       'npc_alpha',
       worldWith(makeWorldEntity('npc_alpha')),
       [1, 0],
-      null,
       'not_direct_body',
     ],
-    ['an unknown entity', 'npc_ghost', worldWith(directEntity()), [1, 0], null, 'unknown_entity'],
+    ['an unknown entity', 'npc_ghost', worldWith(directEntity()), [1, 0], 'unknown_entity'],
     [
       'a non-finite steer',
       'npc_alpha',
       worldWith(directEntity()),
       [Number.NaN, 0],
-      null,
       'invalid_steer',
     ],
-    ['a zero steer', 'npc_alpha', worldWith(directEntity()), [0, 0], null, 'invalid_steer'],
-    ['an over-unit steer', 'npc_alpha', worldWith(directEntity()), [1.5, 0], null, 'invalid_steer'],
-    [
-      'a steer with a turn',
-      'npc_alpha',
-      worldWith(directEntity()),
-      [1, 0],
-      'left',
-      'invalid_steer',
-    ],
-  ] as const)('rejects %s', (_label, entityId, world, value, turn, reasonCode) => {
-    const result = steer(world, value, turn, entityId);
+    ['a zero steer', 'npc_alpha', worldWith(directEntity()), [0, 0], 'invalid_steer'],
+    ['an over-unit steer', 'npc_alpha', worldWith(directEntity()), [1.5, 0], 'invalid_steer'],
+  ] as const)('rejects %s', (_label, entityId, world, value, reasonCode) => {
+    const result = steer(world, value, entityId);
     expect(result.rejectedEffects.map((rejected) => rejected.reasonCode)).toEqual([reasonCode]);
     expect(result.state).toBe(world);
   });

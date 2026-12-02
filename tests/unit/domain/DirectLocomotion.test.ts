@@ -139,7 +139,7 @@ describe('direct walking and facing', () => {
     expect(positionOf(adversarial.state)[0]).toBeGreaterThanOrEqual(0.03 - 1e-7);
   });
 
-  it('turns toward travel, resolves exact reversals by increasing yaw, and turns in place', () => {
+  it('turns toward travel and resolves exact reversals by increasing yaw', () => {
     const facing = stepDirect(directState({ walkSpeedMetersPerSec: 0 }), 1 / 60);
     expect(facing.state.entities['direct_body']?.yawRadians).toBeCloseTo(0.1, 10);
 
@@ -148,12 +148,6 @@ describe('direct walking and facing', () => {
       1 / 60,
     );
     expect(reversal.state.entities['direct_body']?.yawRadians).toBeCloseTo(0.1, 10);
-
-    const left = stepDirect(directState({ directSteer: undefined, directTurn: 'left' }), 1 / 60);
-    const right = stepDirect(directState({ directSteer: undefined, directTurn: 'right' }), 1 / 60);
-    expect(positionOf(left.state)).toEqual([0, 0, 0]);
-    expect(left.state.entities['direct_body']?.yawRadians).toBeCloseTo(0.1, 10);
-    expect(right.state.entities['direct_body']?.yawRadians).toBeCloseTo(-0.1, 10);
   });
 
   it('stops on release, turns with zero walk speed, and freezes while paused', () => {
@@ -162,7 +156,10 @@ describe('direct walking and facing', () => {
     expect(released.state.entities['direct_body']?.yawRadians).toBe(0);
     expect(released.directSteps).toBeUndefined();
 
-    const turnOnly = stepDirect(directState({ walkSpeedMetersPerSec: 0 }), 1 / 60);
+    const turnOnly = stepDirect(
+      directState({ directSteer: [1, 0], walkSpeedMetersPerSec: 0 }),
+      1 / 60,
+    );
     expect(positionOf(turnOnly.state)).toEqual([0, 0, 0]);
     expect(turnOnly.state.entities['direct_body']?.yawRadians).toBeCloseTo(0.1, 10);
 

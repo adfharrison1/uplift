@@ -99,13 +99,9 @@ describe('SimulationCoordinator with direct bodies', () => {
       { propId: 'prop_door', spaceId: 'space_alpha', crossing: [1, 0] as const },
       { propId: 'prop_door', spaceId: 'space_beta', crossing: [-1, 0] as const },
     ];
-    subject.dispatchEffects([
-      { type: 'set_direct_steer', entityId: 'char_alpha', steer: [1, 0], turn: null },
-    ]);
+    subject.dispatchEffects([{ type: 'set_direct_steer', entityId: 'char_alpha', steer: [1, 0] }]);
     if (movingLandingBlocker)
-      subject.dispatchEffects([
-        { type: 'set_direct_steer', entityId: 'char_beta', steer: [1, 0], turn: null },
-      ]);
+      subject.dispatchEffects([{ type: 'set_direct_steer', entityId: 'char_beta', steer: [1, 0] }]);
     return { subject, telemetry, repository, registry, spaces, portalSides };
   }
 
@@ -145,6 +141,7 @@ describe('SimulationCoordinator with direct bodies', () => {
     });
     subject.saveToSlot('crossed');
     const restored = coordinator(registry, repository).loadFromSlot('crossed');
+    expect(restored.entities['char_alpha']?.directSteer).toEqual([1, 0]);
     expect(restored.entities['char_alpha']?.portalHopCooldownSeconds).toBe(0.4);
     expect(hashWorldState(restored)).toBe(hashWorldState(result.state));
   });
@@ -245,24 +242,20 @@ describe('SimulationCoordinator with direct bodies', () => {
     const registry = registryWithDirect(new Set(['char_alpha', 'char_beta']));
     const writer = coordinator(registry, repository);
     const result = writer.dispatchEffects([
-      { type: 'set_direct_steer', entityId: 'char_alpha', steer: [0.6, -0.8], turn: null },
-      { type: 'set_direct_steer', entityId: 'char_beta', steer: null, turn: 'right' },
+      { type: 'set_direct_steer', entityId: 'char_alpha', steer: [0.6, -0.8] },
     ]);
     expect(result.rejectedEffects).toEqual([]);
     writer.saveToSlot('direct');
 
     const restored = coordinator(registry, repository).loadFromSlot('direct');
     expect(restored.entities['char_alpha']?.directSteer).toEqual([0.6, -0.8]);
-    expect(restored.entities['char_beta']?.directTurn).toBe('right');
     expect(hashWorldState(restored)).toBe(hashWorldState(writer.getWorldState()));
   });
 
   it('takes each body mode from the registry when a save loads', () => {
     const repository = new InMemorySaveSlotRepository();
     const writer = coordinator(registryWithDirect(new Set(['char_alpha'])), repository);
-    writer.dispatchEffects([
-      { type: 'set_direct_steer', entityId: 'char_alpha', steer: [1, 0], turn: null },
-    ]);
+    writer.dispatchEffects([{ type: 'set_direct_steer', entityId: 'char_alpha', steer: [1, 0] }]);
     expect(writer.requestWaypointMove('char_beta', 'wp_a1')).toBe('path');
     writer.saveToSlot('modes');
 
@@ -270,12 +263,7 @@ describe('SimulationCoordinator with direct bodies', () => {
     const restored = reader.loadFromSlot('modes');
     const alpha = restored.entities['char_alpha'];
     const beta = restored.entities['char_beta'];
-    for (const field of [
-      'locomotionMode',
-      'directSteer',
-      'directTurn',
-      'portalHopCooldownSeconds',
-    ]) {
+    for (const field of ['locomotionMode', 'directSteer', 'portalHopCooldownSeconds']) {
       expect(field in (alpha ?? {})).toBe(false);
     }
     expect(beta?.locomotionMode).toBe('direct');

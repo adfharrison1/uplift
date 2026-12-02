@@ -259,7 +259,7 @@ At every checkpoint:
   - **Docs:** update `src/application/README.md` and `AGENTS.md` (the `steerFromHeld` turn, the no-latch turn and the grace), and `src/interfaces/README.md` and `AGENTS.md` where they describe the readout.
   - **Verify:** `npx vitest run tests/unit/application tests/unit/interfaces`, `npm run verify`.
 
-- [ ] 4.4 Retire turn-in-place from the domain. **Commit:** `refactor(domain): remove the direct turn in place`
+- [x] 4.4 Retire turn-in-place from the domain. **Commit:** `refactor(domain): remove the direct turn in place`
   - **Scope justification:** this is removal only, of one field, across its type, codec, reducer, step and two application callers. It touches up to seven source files (`WorldState.ts`, `WorldStateCodec.ts`, `WorldEffectReducer.ts`, `DirectLocomotion.ts`, `src/domain/index.ts` for the `DirectTurn` export, `SimulationCoordinator.ts`, `PlaySession.ts`), beyond the three-file rule. Splitting it would leave a commit whose type and codec disagree. The owner approved the task (O-07).
   - **Files (design D11):**
     - `WorldState.ts` and `src/domain/index.ts`: remove `directTurn` and `DirectTurn`.

@@ -383,7 +383,7 @@ describe('PlaySession drives a direct focus body from the frame steer', () => {
       fixture.session.frame(DT, { steer: { steer: [-1, 0] } });
     }
     expect(steerDispatches(spy)).toEqual([
-      { type: 'set_direct_steer', entityId: 'char_walker', steer: [-1, 0], turn: null },
+      { type: 'set_direct_steer', entityId: 'char_walker', steer: [-1, 0] },
     ]);
     expect(walker(fixture)?.directSteer).toEqual([-1, 0]);
   });
@@ -412,19 +412,6 @@ describe('PlaySession drives a direct focus body from the frame steer', () => {
     expect(body?.position[0]).toBeCloseTo(8 + speed, 3);
     expect(body?.position[2]).toBeCloseTo(0, 9);
     expect(body?.yawRadians).toBeCloseTo(Math.PI / 2, 9);
-  });
-
-  it('clears a turn the body still holds', () => {
-    const fixture = directDoorSession();
-    fixture.coordinator.dispatchEffects(
-      [{ type: 'set_direct_steer', entityId: 'char_walker', steer: null, turn: 'left' }],
-      { actorId: 'char_walker' },
-    );
-    expect(walker(fixture)?.directTurn).toBe('left');
-    const yaw = walker(fixture)?.yawRadians;
-    fixture.session.frame(DT, { steer: NONE });
-    expect(walker(fixture)?.directTurn).toBeUndefined();
-    expect(walker(fixture)?.yawRadians).toBe(yaw);
   });
 
   // The page sends an empty steer while paused, in lab mode or warming; warming is a page
@@ -481,8 +468,8 @@ describe('PlaySession drives a direct focus body from the frame steer', () => {
       fixture.session.frame(DT, { steer: { steer: [2, 0] } });
     }
     expect(steerDispatches(spy)).toEqual([
-      { type: 'set_direct_steer', entityId: 'char_walker', steer: [2, 0], turn: null },
-      { type: 'set_direct_steer', entityId: 'char_walker', steer: null, turn: null },
+      { type: 'set_direct_steer', entityId: 'char_walker', steer: [2, 0] },
+      { type: 'set_direct_steer', entityId: 'char_walker', steer: null },
     ]);
     expect('directSteer' in (walker(fixture) ?? {})).toBe(false);
   });

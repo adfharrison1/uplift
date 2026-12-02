@@ -132,7 +132,6 @@ export {
   createInitialWorldState,
   DEFAULT_GAMEPLAY_PACING_CONFIG,
   DIRECT_STEER_LENGTH_TOLERANCE,
-  type DirectTurn,
   type EmittedAudioCue,
   type EntitySimulationState,
   FAST_EVAL_PACING_CONFIG,

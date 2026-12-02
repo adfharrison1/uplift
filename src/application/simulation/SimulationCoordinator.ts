@@ -189,7 +189,7 @@ function buildInitialEntities(
  * The locomotion mode is authored, so a loaded world takes it from the registry for every
  * authored character; an entity with no blueprint keeps what it was saved with. The base
  * registry characters are the right source because legacy resolution changes drives only.
- * A body that loads as a waypoint body keeps no direct steer, turn or lockout.
+ * A body that loads as a waypoint body keeps no direct steer or lockout.
  */
 function reconcileLocomotionModes(
   entities: Readonly<Record<string, EntitySimulationState>>,
@@ -213,13 +213,11 @@ function reconcileLocomotionModes(
       const {
         locomotionMode: _mode,
         directSteer: _steer,
-        directTurn: _turn,
         portalHopCooldownSeconds: _lockout,
         ...waypointBody
       } = entity;
       void _mode;
       void _steer;
-      void _turn;
       void _lockout;
       next[id] = waypointBody;
     }

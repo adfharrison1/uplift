@@ -644,11 +644,6 @@ function stepDirectBody(
       Math.atan2(steer[0], steer[1]),
       entity.yawSpeedRadiansPerSec * dtSeconds,
     );
-  } else if (entity.directTurn !== undefined) {
-    const direction = entity.directTurn === 'left' ? 1 : -1;
-    yawRadians = normalizeAngleRadians(
-      yawRadians + direction * entity.yawSpeedRadiansPerSec * dtSeconds,
-    );
   }
 
   if (steer === undefined || !(entity.walkSpeedMetersPerSec > 0)) {
@@ -710,9 +705,7 @@ export function stepDirectLocomotion(
     const entity = entities[entityId];
     return (
       entity?.locomotionMode === 'direct' &&
-      (entity.directSteer !== undefined ||
-        entity.directTurn !== undefined ||
-        entity.portalHopCooldownSeconds !== undefined)
+      (entity.directSteer !== undefined || entity.portalHopCooldownSeconds !== undefined)
     );
   });
   if (directEntityIds.length === 0) {

@@ -124,18 +124,16 @@ function applySingleWorldEffect(
       if (entity.locomotionMode !== 'direct') {
         return rejectEffect('not_direct_body');
       }
-      if (effect.steer !== null && (effect.turn !== null || !isValidDirectSteer(effect.steer))) {
+      if (effect.steer !== null && !isValidDirectSteer(effect.steer)) {
         return rejectEffect('invalid_steer');
       }
       // Cleared fields are left out, never written as `undefined`, so saves and hashes stay valid.
-      const { directSteer: _steer, directTurn: _turn, ...rest } = entity;
+      const { directSteer: _steer, ...rest } = entity;
       void _steer;
-      void _turn;
       const steered: EntitySimulationState = {
         ...rest,
         activePath: [],
         ...(effect.steer !== null ? { directSteer: [effect.steer[0], effect.steer[1]] } : {}),
-        ...(effect.turn !== null ? { directTurn: effect.turn } : {}),
       };
       return appliedState({
         ...state,

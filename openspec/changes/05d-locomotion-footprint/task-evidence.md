@@ -119,3 +119,15 @@
 - **G5:** no findings.
 - **G6:** every task 4.3 test bullet maps to a test.
 
+## 4.4 Retire turn-in-place from the domain
+
+**Scope.** Removed `directTurn` and `DirectTurn` from entity state, domain exports, strict snapshots, the steer effect/reducer, direct integration, registry-mode load reconciliation and session dispatch/clear. Direct bodies with no steer now remain still. Added a regression proving a saved snapshot carrying the removed field is rejected; save/load retains an active steer and portal lockout with an equal hash. Updated the domain and application README/AGENTS to describe the shipped contract. The only remaining `directTurn` reference is the explicit strict-rejection test.
+
+**Verification.** `npx vitest run tests/unit/domain tests/unit/application` passed 30 files and 427 tests. The first `npm run verify` passed format, lint and typecheck; 36 HTTP tests failed because the sandbox denied `127.0.0.1` sockets (`listen EPERM`). The loopback-enabled rerun passed all four checks: format, lint, typecheck and test (66 test files, 990 tests). `npm run defects -- reconcile --check` passed with 24 active and 58 resolved records. `git diff --check` passed.
+
+**Document integrity.** Shipped capability guidance was updated only in the domain/application README and AGENTS. The status index, Where-facts-live table, design disposition, roadmap and owner decisions are unchanged because this task changes the implementation of the already-approved D11/O-07 decision, not its intent or ordering. No wording, unresolved inbox material or other capability guidance was cut. Section guide word counts before → after: domain README 1666 → 1645, domain AGENTS 1625 → 1616, application README 2082 → 2071, application AGENTS 2023 → 2011. Independent fidelity and coherence lenses were included in the two task reviews.
+
+**Independent reviews.** Two fresh Codex `gpt-5.6-sol` high-reasoning reviews completed independently. Correctness/logic/edges/performance and document fidelity: PASS, no findings. Architecture/spec/types/coverage and document coherence: PASS, no findings. Both confirmed the removed snapshot field fails strict decoding, the no-steer body stays still, steer and lockout persist together, and no runtime or shipped-guide turn-state references remain. Review dispositions are in [finding-inventory.md](finding-inventory.md).
+
+**G1–G6.** G1 is verified through session steer dispatch → coordinator reducer → domain integration, and through coordinator save/load of steer plus crossing lockout. G2/G4 are verified by strict rejection of the legacy field and reducer validation of malformed steer. G3 has no new runtime work; removal reduces idle-entity checks and state branches. G5 has no findings, with both reviews independent and ledger reconciliation clean. G6 maps each task bullet to `DirectLocomotion.test.ts`, `DirectLocomotionContract.test.ts`, `SimulationCoordinator/direct-locomotion.test.ts` and `PlaySessionControls.test.ts`. No reference-hardware measurement was made.
+

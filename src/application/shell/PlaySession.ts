@@ -352,7 +352,7 @@ export class PlaySession {
 
   /**
    * Dispatches the frame's steer to a direct focus body when it differs from what the body
-   * holds, or the body still holds a turn. A rejected steer is cleared and not retried until the
+   * holds. A rejected steer is cleared and not retried until the
    * input changes.
    */
   private applyFrameSteer(input: PlayFrameSteer): void {
@@ -367,7 +367,7 @@ export class PlaySession {
       steer === null
         ? held === undefined
         : held !== undefined && held[0] === steer[0] && held[1] === steer[1];
-    if (sameSteer && entity.directTurn === undefined) {
+    if (sameSteer) {
       // The input matches the body again, so a later rejected value may be retried.
       this.rejectedSteerKey = null;
       return;
@@ -382,7 +382,6 @@ export class PlaySession {
           type: 'set_direct_steer',
           entityId: this.focusEntityId,
           steer: steer === null ? null : [steer[0], steer[1]],
-          turn: null,
         },
       ],
       { actorId: this.focusEntityId },
@@ -395,19 +394,15 @@ export class PlaySession {
     this.clearDirectSteer(this.focusEntityId);
   }
 
-  /** Clears a direct body's steer and turn, if it holds either. */
+  /** Clears a direct body's steer, if it holds one. */
   private clearDirectSteer(entityId: string): void {
     const entity = this.coordinator.getWorldState().entities[entityId];
-    if (
-      entity?.locomotionMode !== 'direct' ||
-      (entity.directSteer === undefined && entity.directTurn === undefined)
-    ) {
+    if (entity?.locomotionMode !== 'direct' || entity.directSteer === undefined) {
       return;
     }
-    this.coordinator.dispatchEffects(
-      [{ type: 'set_direct_steer', entityId, steer: null, turn: null }],
-      { actorId: entityId },
-    );
+    this.coordinator.dispatchEffects([{ type: 'set_direct_steer', entityId, steer: null }], {
+      actorId: entityId,
+    });
   }
 
   private resetSteerMemory(): void {

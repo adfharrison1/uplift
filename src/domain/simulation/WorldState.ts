@@ -103,13 +103,9 @@ export interface EntitySimulationState {
   readonly locomotionMode?: 'direct' | undefined;
   /** Ground `[x, z]` direction of length `(0, 1]` held by a direct body; omitted when none. */
   readonly directSteer?: readonly [number, number] | undefined;
-  /** Turn-in-place sign held by a direct body with no steer; omitted when none. */
-  readonly directTurn?: DirectTurn | undefined;
   /** Seconds until a direct body may cross a portal again; omitted at `0`. */
   readonly portalHopCooldownSeconds?: number | undefined;
 }
-
-export type DirectTurn = 'left' | 'right';
 
 /** A direct body may not cross another portal for this long after crossing one. */
 export const PORTAL_CROSSING_LOCKOUT_SECONDS = 0.4;
@@ -198,7 +194,6 @@ export const WorldEffectSchema = z.discriminatedUnion('type', [
         z.custom<number>((value) => typeof value === 'number'),
       ])
       .nullable(),
-    turn: z.enum(['left', 'right']).nullable(),
   }),
   z.object({
     type: z.literal('set_separation_weight'),

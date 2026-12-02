@@ -104,13 +104,12 @@ const EntitySnapshotSchema = z
     separationWeight: z.number().min(0).max(1).optional(),
     locomotionMode: z.literal('direct').optional(),
     directSteer: z.tuple([z.number(), z.number()]).optional(),
-    directTurn: z.enum(['left', 'right']).optional(),
     // Omission is the only form of no lockout, so a stored `0` cannot hash differently.
     portalHopCooldownSeconds: z.number().positive().max(PORTAL_CROSSING_LOCKOUT_SECONDS).optional(),
   })
   .superRefine((entity, context) => {
     const direct = entity.locomotionMode === 'direct';
-    for (const field of ['directSteer', 'directTurn', 'portalHopCooldownSeconds'] as const) {
+    for (const field of ['directSteer', 'portalHopCooldownSeconds'] as const) {
       if (!direct && entity[field] !== undefined) {
         context.addIssue({
           code: 'custom',
@@ -124,13 +123,6 @@ const EntitySnapshotSchema = z
         code: 'custom',
         path: ['directSteer'],
         message: 'directSteer must be finite with a length in (0, 1]',
-      });
-    }
-    if (entity.directSteer !== undefined && entity.directTurn !== undefined) {
-      context.addIssue({
-        code: 'custom',
-        path: ['directTurn'],
-        message: 'directSteer and directTurn cannot both be set',
       });
     }
   });
