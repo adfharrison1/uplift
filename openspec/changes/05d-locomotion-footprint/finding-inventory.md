@@ -123,6 +123,21 @@ Independent reviewers: T22C correctness/edges/performance and T22A architecture/
 
 Primary consumer inspection also added optional aggregated events to `SimulationTickResult`: the later session status consumer needs refusals after `tick`, which previously exposed only teleport ids. Tests assert both arrays; architecture reviewer verified the refreshed trace. This stays within the planned coordinator file.
 
+## Task 3.1 review recovery and dispositions
+
+The original independent slots, `/root/task_3_1_correctness` and `/root/task_3_1_architecture`, were launched on `gpt-5.6-sol` at high reasoning with distinct task/document lenses. The daemon restart removed both before a result was retained; recovery listed only `/root`. The primary initially used the exhausted-chain fallback. The owner then explicitly requested fresh independent reviews; both reruns completed successfully and supersede that fallback as the checkpoint's review evidence.
+
+- **Correctness/edges/performance and document fidelity fallback:** checked floor centre/inset, scale-before-rotation, pivot and hinge signs, enclosing radii, missing shapes, input ownership and setup-only allocation. Prior guidance is retained except the explicitly superseded pending-builder status. No runtime defect found; T31P-01 below tightens test evidence.
+- **Architecture/spec/types/coverage and document coherence fallback:** checked inward imports, public exports, three-source-file scope, compatibility with the coordinator's structural geometry input, all seven shape scenarios, no raw-JSON validation claim, explicit pending session/browser consumers and overhead gap, canonical document placement and unchanged roadmap/design status. No architecture or document blocker found. These are primary judgments, not independent reviews.
+
+**Independent rerun — correctness:** `/root/task_3_1_correctness_rerun`, `gpt-5.6-sol`, high reasoning: PASS, no T31C findings. Independently checked floors, scale/yaw/hinge transforms, enclosing mesh radii, parsed-input boundaries, missing-shape containment, input ownership, setup cost and document fidelity. Focused suites passed 2 files/34 tests (466 ms observed, no reference-hardware claim). No prior guidance loss or leaked live change citation found.
+
+**Independent rerun — architecture:** `/root/task_3_1_architecture_rerun`, `gpt-5.6-sol`, high reasoning: PASS, no T31A findings. Independently checked layer/type boundaries, three-source-file scope, coordinator/session API compatibility, task-local consumer traces, all seven shape scenarios and document coherence. Focused suites passed 2 files/34 tests, diff check and defect reconciliation passed (24 active/58 resolved). Independently closed T31P-01. Browser wiring and target-hardware measurements remain correctly unverified.
+
+| ID | Severity/type | Claim and trigger | Disposition / owner / evidence |
+| --- | --- | --- | --- |
+| T31P-01 | minor, test coverage | The transformed-box test derived the comparison yaw from the emitted blocker, so a wrong emitted yaw could pass the corner comparison. | fixed by primary; explicit authored-yaw and world-pivot assertions accompany the Three.js transform comparison. Focused suites pass 2 files/34 tests. Initially lacked independent evidence after the restart; independently verified and closed by the owner-requested architecture rerun. |
+
 ## Owner decisions
 
 | ID | Decision | Recorded in |

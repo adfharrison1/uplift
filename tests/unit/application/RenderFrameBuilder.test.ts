@@ -7,6 +7,7 @@ import {
   CharacterVisualBlueprintSchema,
   EpochVisualThemeSchema,
   projectWorldToNdc,
+  portalHingeYawRadians,
   RenderFrameBuilder,
   selectActiveCameraVolume,
   SimulationCoordinator,
@@ -24,6 +25,14 @@ import {
 import { makeRegistry } from '../../support/makeRegistry.js';
 import { makeStageBlueprint } from '../../support/makeStageBlueprint.js';
 import { createClock } from './SimulationCoordinator/fixtures.js';
+
+it('keeps the shared portal hinge angles unchanged', () => {
+  expect(portalHingeYawRadians('open')).toBe(Math.PI / 2);
+  expect(portalHingeYawRadians('ajar')).toBe(0.38);
+  expect(portalHingeYawRadians('closed')).toBe(0);
+  expect(portalHingeYawRadians('barred')).toBe(0);
+  expect(portalHingeYawRadians(undefined)).toBe(0);
+});
 
 function makeEntity(
   entityId: string,

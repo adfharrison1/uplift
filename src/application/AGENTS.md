@@ -15,6 +15,8 @@
 
 ## Shape descriptors
 
+- Build direct geometry once from parsed stage/shape data through `locomotion/DirectGeometry.ts`. Reuse `spaceOrigin`, the domain body radius and `resolvePropShape`. Preserve scale-before-rotation for part offsets; boxes use scaled half-extents plus footprint slop, and radial/icosahedron parts use the larger XZ scale times the descriptor's enclosing radius plus slop. Bake each portal's hinge table through the renderer's exported `portalHingeYawRadians`, and take its crossing from rotated local minus-Z, without hinge rotation. Every part blocks, including overhead parts. Return missing-shape warnings rather than inventing a footprint; reject a stage key without a matching registered space. Session setup is not wired yet.
+
 - Keep the shape schema, tessellation constants and `resolvePropShape` in `rendering/ShapeDescriptor.ts`. Shape tables and exemplar shape ids belong in content and arrive through the launch payload.
 - Look up library keys only with `Object.hasOwn`, so inherited names such as `constructor` are misses. Keep entry and part objects strict; add later entry fields explicitly. Library keys are matched untrimmed, and an own `__proto__` key is rejected.
 - The resolver does not mutate its inputs. Its prop surface is `prop.surfaceMaterial ?? entry.surface`, and each part's surface is `part.surface ?? prop surface`.

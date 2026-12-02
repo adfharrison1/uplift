@@ -548,7 +548,7 @@ export function projectWorldToNdc(
   };
 }
 
-function portalStateToHingeYaw(portalState: PortalState | undefined): number {
+export function portalHingeYawRadians(portalState: PortalState | undefined): number {
   switch (portalState) {
     case 'open':
       return Math.PI * 0.5;
@@ -794,7 +794,7 @@ export class RenderFrameBuilder {
         kitbashId: stageProp.kitbashId,
         position: toLocal(stageProp.position, origin),
         yawRadians: stageProp.yawRadians,
-        hingeYawOffsetRadians: stageProp.isPortal ? portalStateToHingeYaw(portalState) : 0,
+        hingeYawOffsetRadians: stageProp.isPortal ? portalHingeYawRadians(portalState) : 0,
         scale: [stageProp.scale[0], stageProp.scale[1], stageProp.scale[2]],
         isPortal: stageProp.isPortal,
         ...(portalState !== undefined ? { portalState } : {}),

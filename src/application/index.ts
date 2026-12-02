@@ -19,6 +19,7 @@ export {
   MAX_CAMERA_SPRING_DT_SECONDS,
   type NdcProjection,
   projectWorldToNdc,
+  portalHingeYawRadians,
   type PropRenderPose,
   type RenderFrame,
   RenderFrameBuilder,
@@ -146,3 +147,10 @@ export {
   type PlaySessionLaunch,
   type PlaySessionStatus,
 } from './shell/PlaySession.js';
+export {
+  buildDirectGeometry,
+  type BuildDirectGeometryInput,
+  type BuiltDirectGeometry,
+  type DirectPortalSide,
+  FOOTPRINT_SLOP_METERS,
+} from './locomotion/DirectGeometry.js';

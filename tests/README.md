@@ -1,5 +1,7 @@
 # Test Suites (`tests/`)
 
+`unit/application/DirectGeometry.test.ts` verifies derived floors, scaled/rotated multipart footprints, portal hinge and crossing direction, missing-shape warnings, and real kinematics blocked by the multipart union while its gap remains walkable. CPU-only Three.js geometry vertices at the shared tessellation constants verify conservative radial/icosahedron containment. `RenderFrameBuilder.test.ts` pins the exported hinge angles.
+
 Direct portal regressions also cover a moving landing blocker: earlier refusals are superseded by a successful crossing within the same integration or aggregated tick result, while telemetry retains earlier attempts.
 
 `unit/domain/DirectPortals.test.ts` covers directed open/ajar crossings, cone/radius refusal, lockout expiry, clear landing fallbacks, missing floor, prop/body blocking and teleport-distance exclusion. `unit/application/SimulationCoordinator/direct-locomotion.test.ts` also exercises geometry setup warnings, crossing/refusal telemetry, tick teleport ids and a save/load with a real crossing lockout.

@@ -145,7 +145,7 @@ At every checkpoint:
 
 ## 3. Shell
 
-- [ ] 3.1 Floor, footprint and crossing builder. **Commit:** `feat(application): build direct floors, prop footprints and portal sides from shapes`
+- [x] 3.1 Floor, footprint and crossing builder. **Commit:** `feat(application): build direct floors, prop footprints and portal sides from shapes`
   - **Files:**
     - Add `src/application/locomotion/DirectGeometry.ts` (design D5): `buildDirectGeometry`, `FOOTPRINT_SLOP_METERS = 0.03`, portal sides and warnings.
     - `RenderFrameBuilder.ts`: export its hinge rule as `portalHingeYawRadians`, unchanged.

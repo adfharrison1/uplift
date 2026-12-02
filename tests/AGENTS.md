@@ -21,6 +21,8 @@
 
 ## Direct locomotion tests
 
+Keep the derived-geometry suite in `unit/application/DirectGeometry.test.ts`. Use synthetic stages/shapes, compare transformation order against actual Three.js transforms, and check every radial/icosahedron mesh vertex at shared tessellation constants without WebGL. Assert multipart blocking and gap progress through real kinematics, plus floor bounds, hinge states, crossing directions and missing-shape warnings. The render-frame suite pins shared hinge angles.
+
 Assert optional aggregated tick crossing/refusal events as well as teleport ids. A moving destination blocker must be able to cause early refusals followed by a success in the same integration/tick, with no stale refusal in the final result.
 
 Keep direct portal tests in `unit/domain/DirectPortals.test.ts` and coordinator integration in its direct-locomotion suite. Assert both directions, cone/proximity exclusions, idle and paused lockout, destination confinement, fallback order, telemetry names, tick teleports and the hash after a genuine crossing save/load. Do not count teleport distance as walking.
