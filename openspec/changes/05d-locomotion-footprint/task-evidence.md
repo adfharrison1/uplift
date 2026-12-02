@@ -101,3 +101,21 @@
 - **G5:** all findings dispositioned.
 - **G6:** every task 4.2 test bullet maps to a test.
 
+## 4.3 Compass steer
+
+**Scope.** `ControlFrame.ts`: `steerFromHeld` sums every held direction, so the move keys and adjacent pairs give eight screen directions and `A` or `D` alone steers sideways; `turnFromHeld`, `SteerTurn` and `turn` on `Steer` and `LatchedSteer` are removed, and the no-yaw latch returns no steer. `PlaySession.ts`: `PlayFrameSteer` drops `turn`; the turn grace, its constants and memory, the `DirectTurn` import and `applyFrameSteer`'s `dtSeconds` are removed; a body still holding a turn is cleared; effects send `turn: null` until task 4.4. `playInput.ts`: the readout drops the turn. `src/application/index.ts`: the two removed exports (size note in task 4.3).
+
+**Verification.** `npx vitest run tests/unit/application tests/unit/interfaces` passed 36 files and 429 tests. `npm run verify` passed all four checks. An earlier run failed format (fixed by Prettier) and once failed the loopback `LocalDiskBridgeHttp/lifecycle.test.ts` "failed replacement and retry" case, which passed 15/15 in isolation and in the next full run and is untouched by this task. `npm run defects -- reconcile --check` ok.
+
+**Evidence.** `ControlFrame.test.ts`: eight compass directions, cancelling pairs, the yaw-90 sideways basis, no steer with no yaw, a latched sideways key and one held across a stage change. `PlaySessionControls.test.ts`: a sideways steer walks `+X` and faces `π / 2`; a body still holding a turn is cleared; release, pause, focus change and rejection still clear. `PlayInput.test.ts`: `A` alone walks the starter operative screen-left and `D` alone screen-right, facing the travel; the readout shows `steer 1.00, 0.00` for `D` and no turn; the 4.2 door walks still pass.
+
+**Independent reviews.** L43A and L43B on `sonnet`; no findings. Dispositions in [finding-inventory.md](finding-inventory.md).
+
+**G1–G6.**
+- **G1:** verified headlessly from input frames through the session to the walking body on the starter launch; the browser trace is proved by task 4.5's manual run.
+- **G2:** no new trust boundary; the domain still validates the steer effect.
+- **G3:** less per-frame work (no grace accumulator).
+- **G4:** a stale turn is cleared; a rejected steer is cleared and not retried.
+- **G5:** no findings.
+- **G6:** every task 4.3 test bullet maps to a test.
+

@@ -235,7 +235,7 @@ At every checkpoint:
   - **Docs:** update `src/content/README.md` and `AGENTS.md`.
   - **Verify:** `npx vitest run tests/unit/content tests/unit/application tests/unit/interfaces`, `npm run verify`.
 
-- [ ] 4.3 Compass steer. **Commit:** `feat(application): steer the direct body by compass directions`
+- [x] 4.3 Compass steer. **Commit:** `feat(application): steer the direct body by compass directions`
   - **Size:** three source files plus a one-line removal from the application barrel, `src/application/index.ts`, which re-exports `SteerTurn` and `DIRECT_TURN_GRACE_SECONDS` (audit C-01).
   - **Files:**
     - `ControlFrame.ts` (design D11): `steerFromHeld` sums every held direction, so `A` or `D` alone steers sideways on the screen; `turnFromHeld` is removed; `Steer` and `LatchedSteer` drop `turn`; `SteerTurn` is removed; the latch's no-yaw branch returns no steer.

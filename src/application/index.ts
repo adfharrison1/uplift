@@ -40,7 +40,6 @@ export {
   type Steer,
   steerFromHeld,
   type SteerLatch,
-  type SteerTurn,
 } from './input/ControlFrame.js';
 export {
   assertWaypointsOnStage,
@@ -139,7 +138,6 @@ export {
   type TickPoseSnapshot,
 } from './simulation/SimulationCoordinator.js';
 export {
-  DIRECT_TURN_GRACE_SECONDS,
   FLOOR_WAYPOINT_RADIUS_METERS,
   type FloorClickResult,
   type PlayFrameInput,

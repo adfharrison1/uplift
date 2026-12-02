@@ -210,6 +210,10 @@ Task 4.2 reviewers: L42A correctness, edges and performance (`sonnet`); L42B arc
 | L42B-05 | nit | `tests/README.md` did not mention the new starter-hold coverage. | accepted | Added. |
 | L42B-06 | nit | The test helper re-implements the rotation; an import out of order. | accepted in part | The key walks and the ajar-centre assertion corroborate the sense; the import order is fixed. |
 
+## Task 4.3 review dispositions
+
+Task 4.3 reviewers: L43A correctness, edges and performance (`sonnet`); L43B architecture, spec, types, coverage and document integrity (`sonnet`). Both ran independently in Claude Code (Claude list step 1, first run). Neither found an issue. L43A traced the stale-turn clear, the rejected-steer key, chord releases and the no-yaw latch; L43B mapped every 4.3 scenario to a test and found no live turn wording in the guides. L43B's unfiled nit (the A/D walk test counts 29 and 31 frames because the first frame has no yaw to latch) is explained by the test's comment and needs no change.
+
 ## Owner decisions
 
 | ID | Decision | Recorded in |

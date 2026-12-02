@@ -467,7 +467,6 @@ describe('play controls from the input frame', () => {
     const { input } = keyboardInput();
     const warming = input.applyInputFrame(inputFrame(['forward']), context({ canDraw: false }));
     expect(warming.steer).toBeNull();
-    expect(warming.turn).toBeNull();
     const drawn = input.applyInputFrame(
       inputFrame(['forward']),
       context({ control: { stageId: ROOM_STAGE, yawDegrees: 45 } }),
@@ -499,19 +498,17 @@ describe('play controls from the input frame', () => {
     expect(drawn.steer?.[1]).toBeCloseTo(z, 9);
   });
 
-  it('shows no steer or turn while paused or in lab mode', () => {
+  it('shows no steer while paused or in lab mode, including for a sideways key', () => {
     const { input } = keyboardInput();
     press(input, 'pause');
     for (const held of [['forward'], ['left']] as const) {
       const paused = input.applyInputFrame(inputFrame(held), context());
       expect(paused.steer).toBeNull();
-      expect(paused.turn).toBeNull();
     }
     press(input, 'pause');
     press(input, 'lab');
     const lab = input.applyInputFrame(inputFrame(['forward']), context());
     expect(lab.steer).toBeNull();
-    expect(lab.turn).toBeNull();
   });
 
   it('does not latch the previous stage yaw on a swap-frame first press', () => {
@@ -557,22 +554,21 @@ describe('play controls from the input frame', () => {
   it('reads forward at yaw 0, then no steer and the Space count', () => {
     const { input } = keyboardInput();
     input.applyInputFrame(inputFrame(['forward']), context());
-    expect(input.inputReadout()).toBe(
-      'steer 0.00, -1.00 · yaw 0 · turn none · zoom normal · use 0',
-    );
+    expect(input.inputReadout()).toBe('steer 0.00, -1.00 · yaw 0 · zoom normal · use 0');
     press(input, 'use');
     press(input, 'use');
     press(input, 'zoom');
-    expect(input.inputReadout()).toBe('steer none · yaw none · turn none · zoom out · use 2');
+    expect(input.inputReadout()).toBe('steer none · yaw none · zoom out · use 2');
+    input.applyInputFrame(inputFrame(['right']), context());
+    expect(input.inputReadout()).toBe('steer 1.00, 0.00 · yaw 0 · zoom out · use 2');
     expect(
       formatInputReadout({
         steer: [-0.0001, 0.70710678],
-        turn: 'left',
         latchedYawDegrees: -0.2,
         zoomedOut: false,
         useCount: 0,
       }),
-    ).toBe('steer 0.00, 0.71 · yaw 0 · turn left · zoom normal · use 0');
+    ).toBe('steer 0.00, 0.71 · yaw 0 · zoom normal · use 0');
   });
 
   it('writes the input readout line only when its text changes, outside a live region', () => {
@@ -729,6 +725,22 @@ describe('the starter operative walks through the chambers door on keys', () => 
     };
     return { coordinator, session, input, hold, operative };
   }
+
+  it('walks screen-left on A alone and screen-right on D alone, facing the travel', () => {
+    const { hold, operative } = starterWalk('open');
+    const start = operative()?.position ?? [Number.NaN, Number.NaN, Number.NaN];
+    const speed = operative()?.walkSpeedMetersPerSec ?? Number.NaN;
+    // The first frame has no control yaw to latch yet, so the body walks the other 29.
+    hold(['left'], 30);
+    expect(operative()?.position[0]).toBeCloseTo(start[0] - (speed * 29) / 60, 6);
+    expect(operative()?.position[2]).toBeCloseTo(start[2], 9);
+    expect(operative()?.yawRadians).toBeCloseTo(-Math.PI / 2, 9);
+    // A move key stays held, so the latch holds and every frame walks; a second covers the reversal.
+    hold(['right'], 60);
+    expect(operative()?.position[0]).toBeCloseTo(start[0] + (speed * 31) / 60, 6);
+    expect(operative()?.yawRadians).toBeCloseTo(Math.PI / 2, 9);
+    expect(operative()?.spaceId).toBe('space_player_chambers');
+  });
 
   it.each(['open', 'ajar'] as const)(
     'crosses into the yard with S and back into the chambers with W when %s',

@@ -24,7 +24,7 @@ export const FREE_CAM_SPEED_METERS_PER_SECOND = 3;
 /** A stalled frame moves the free-cam at most this long. */
 export const FREE_CAM_MAX_DT_SECONDS = 0.25;
 
-const NO_STEER: LatchedSteer = Object.freeze({ steer: null, turn: null, latchedYawDegrees: null });
+const NO_STEER: LatchedSteer = Object.freeze({ steer: null, latchedYawDegrees: null });
 
 /** A floor hit in stage space. The play session's space origin converts it to world meters. */
 export interface FloorPoint {
@@ -316,7 +316,7 @@ function fixed(value: number, digits: number): string {
   return Number(text) === 0 ? (0).toFixed(digits) : text;
 }
 
-/** One line: steer, latched yaw, turn, zoom and the `Space` count. */
+/** One line: steer, latched yaw, zoom and the `Space` count. */
 export function formatInputReadout(state: InputReadoutState): string {
   const steer =
     state.steer === null
@@ -324,13 +324,9 @@ export function formatInputReadout(state: InputReadoutState): string {
       : `steer ${fixed(state.steer[0], 2)}, ${fixed(state.steer[1], 2)}`;
   const yaw =
     state.latchedYawDegrees === null ? 'yaw none' : `yaw ${fixed(state.latchedYawDegrees, 0)}`;
-  return [
-    steer,
-    yaw,
-    `turn ${state.turn ?? 'none'}`,
-    `zoom ${state.zoomedOut ? 'out' : 'normal'}`,
-    `use ${state.useCount}`,
-  ].join(' · ');
+  return [steer, yaw, `zoom ${state.zoomedOut ? 'out' : 'normal'}`, `use ${state.useCount}`].join(
+    ' · ',
+  );
 }
 
 /** A dev readout paragraph that is not a live region; the setter writes only changed text. */

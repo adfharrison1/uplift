@@ -35,20 +35,50 @@ describe('control basis', () => {
 
 describe('steer from held actions', () => {
   it('keeps a diagonal at unit length halfway between its keys', () => {
-    const { steer, turn } = steerFromHeld(held('forward', 'right'), BASIS_0);
+    const { steer } = steerFromHeld(held('forward', 'right'), BASIS_0);
     expectVector(steer, [HALF, -HALF]);
     expect(Math.hypot(...(steer ?? [0, 0]))).toBeCloseTo(1, 12);
-    expect(turn).toBeNull();
   });
 
-  it('cancels opposite keys with no steer and no turn', () => {
-    expect(steerFromHeld(held('forward', 'back'), BASIS_0)).toEqual({ steer: null, turn: null });
-    expect(steerFromHeld(held('left', 'right'), BASIS_0)).toEqual({ steer: null, turn: null });
+  it('steers in eight compass directions on the screen at yaw 0', () => {
+    const cases: ReadonlyArray<readonly [readonly PlayAction[], GroundVector]> = [
+      [['forward'], [0, -1]],
+      [['back'], [0, 1]],
+      [['left'], [-1, 0]],
+      [['right'], [1, 0]],
+      [
+        ['forward', 'left'],
+        [-HALF, -HALF],
+      ],
+      [
+        ['forward', 'right'],
+        [HALF, -HALF],
+      ],
+      [
+        ['back', 'left'],
+        [-HALF, HALF],
+      ],
+      [
+        ['back', 'right'],
+        [HALF, HALF],
+      ],
+    ];
+    for (const [actions, expected] of cases) {
+      const result = steerFromHeld(held(...actions), BASIS_0);
+      expectVector(result.steer, expected);
+      expect(result).not.toHaveProperty('turn');
+    }
   });
 
-  it('turns in place with left or right alone', () => {
-    expect(steerFromHeld(held('left'), BASIS_0)).toEqual({ steer: null, turn: 'left' });
-    expect(steerFromHeld(held('right'), BASIS_0)).toEqual({ steer: null, turn: 'right' });
+  it('cancels opposite keys with no steer', () => {
+    expect(steerFromHeld(held('forward', 'back'), BASIS_0)).toEqual({ steer: null });
+    expect(steerFromHeld(held('left', 'right'), BASIS_0)).toEqual({ steer: null });
+  });
+
+  it('steers sideways along the yaw-90 basis', () => {
+    const basis90 = controlBasis(90);
+    expectVector(steerFromHeld(held('right'), basis90).steer, basis90.right);
+    expectVector(steerFromHeld(held('left'), basis90).steer, [0, 1]);
   });
 
   it('sums three keys', () => {
@@ -59,7 +89,6 @@ describe('steer from held actions', () => {
   it('ignores non-move actions', () => {
     expect(steerFromHeld(held('use', 'zoom', 'pause', 'free_cam_forward'), BASIS_0)).toEqual({
       steer: null,
-      turn: null,
     });
     expectVector(steerFromHeld(held('back', 'use', 'lab'), BASIS_0).steer, [0, 1]);
   });
@@ -71,10 +100,7 @@ describe('steer from held actions', () => {
     expectVector(steerFromHeld(held('back', 'right'), BASIS_0).steer, [HALF, HALF]);
   });
 
-  it('steers, not turns, when forward or back is held with one side', () => {
-    expect(steerFromHeld(held('forward', 'left'), BASIS_0).turn).toBeNull();
-    expectVector(steerFromHeld(held('forward', 'left'), BASIS_0).steer, [-HALF, -HALF]);
-    expect(steerFromHeld(held('forward', 'back', 'left'), BASIS_0).turn).toBeNull();
+  it('leaves the other axis when a pair cancels', () => {
     expectVector(steerFromHeld(held('forward', 'back', 'left'), BASIS_0).steer, [-1, 0]);
   });
 
@@ -126,7 +152,6 @@ describe('steer latch', () => {
     latch.step(held('forward'), { stageId: 'stage_a', yawDegrees: 0 }, 'stage_a');
     expect(latch.step(held('use'), { stageId: 'stage_a', yawDegrees: 45 }, 'stage_a')).toEqual({
       steer: null,
-      turn: null,
       latchedYawDegrees: null,
     });
     const again = latch.step(held('forward'), { stageId: 'stage_a', yawDegrees: 45 }, 'stage_a');
@@ -138,7 +163,6 @@ describe('steer latch', () => {
     const latch = createSteerLatch();
     expect(latch.step(held('forward'), { stageId: 'stage_a', yawDegrees: 0 }, 'stage_b')).toEqual({
       steer: null,
-      turn: null,
       latchedYawDegrees: null,
     });
     const next = latch.step(held('forward'), { stageId: 'stage_b', yawDegrees: 90 }, 'stage_b');
@@ -148,7 +172,7 @@ describe('steer latch', () => {
 
   it('gives no steer and no latch for a null or non-finite yaw', () => {
     const latch = createSteerLatch();
-    const none = { steer: null, turn: null, latchedYawDegrees: null };
+    const none = { steer: null, latchedYawDegrees: null };
     expect(latch.step(held('forward'), null, 'stage_a')).toEqual(none);
     expect(latch.step(held('forward'), null, null)).toEqual(none);
     expect(
@@ -184,26 +208,27 @@ describe('steer latch', () => {
     expect(Object.isFrozen(result)).toBe(true);
   });
 
-  it('reports a turn with no yaw latched', () => {
+  it('gives no steer for left or right alone with no yaw latched', () => {
     const latch = createSteerLatch();
-    expect(latch.step(held('right'), null, 'stage_a')).toEqual({
-      steer: null,
-      turn: 'right',
-      latchedYawDegrees: null,
-    });
-    expect(latch.step(held('left'), { stageId: 'stage_a', yawDegrees: 0 }, 'stage_b')).toEqual({
-      steer: null,
-      turn: 'left',
-      latchedYawDegrees: null,
-    });
+    const none = { steer: null, latchedYawDegrees: null };
+    expect(latch.step(held('right'), null, 'stage_a')).toEqual(none);
+    expect(latch.step(held('left'), { stageId: 'stage_a', yawDegrees: 0 }, 'stage_b')).toEqual(
+      none,
+    );
   });
 
-  it('reports the turn for left alone once latched', () => {
+  it('steers sideways for left alone once latched', () => {
     const latch = createSteerLatch();
-    expect(latch.step(held('left'), { stageId: 'stage_a', yawDegrees: 0 }, 'stage_a')).toEqual({
-      steer: null,
-      turn: 'left',
-      latchedYawDegrees: 0,
-    });
+    const result = latch.step(held('left'), { stageId: 'stage_a', yawDegrees: 0 }, 'stage_a');
+    expectVector(result.steer, [-1, 0]);
+    expect(result.latchedYawDegrees).toBe(0);
+  });
+
+  it('holds a sideways key across a stage change', () => {
+    const latch = createSteerLatch();
+    latch.step(held('right'), { stageId: 'stage_a', yawDegrees: 0 }, 'stage_a');
+    const after = latch.step(held('right'), { stageId: 'stage_b', yawDegrees: 90 }, 'stage_b');
+    expectVector(after.steer, [1, 0]);
+    expect(after.latchedYawDegrees).toBe(0);
   });
 });

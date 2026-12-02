@@ -554,7 +554,7 @@ describe('PlaySession with a direct focus body at a portal', () => {
     const { coordinator, session } = directDoorSession('open');
     expect(session.getResidentStage()?.spaceId).toBe('space_room');
     const before = session.frame(DT);
-    const crossed = session.frame(DT, { steer: { steer: [0, 1], turn: null } });
+    const crossed = session.frame(DT, { steer: { steer: [0, 1] } });
     const walker = coordinator.getWorldState().entities['char_walker'];
     expect(walker?.spaceId).toBe('space_yard');
     expect(crossed.residentStage?.spaceId).toBe('space_yard');
@@ -581,12 +581,12 @@ describe('PlaySession with a direct focus body at a portal', () => {
 
   it('stays put and reports landing_blocked when every landing is covered', () => {
     const { coordinator, session } = directDoorSession('open', { blockLanding: true });
-    const result = session.frame(DT, { steer: { steer: [0, 1], turn: null } });
+    const result = session.frame(DT, { steer: { steer: [0, 1] } });
     expect(coordinator.getWorldState().entities['char_walker']?.spaceId).toBe('space_room');
     expect(result.status).toBe('landing_blocked');
     expect(session.getStatus()).toBe('landing_blocked');
     // The refusal is live: a frame without one clears it.
-    session.frame(DT, { steer: { steer: null, turn: null } });
+    session.frame(DT, { steer: { steer: null } });
     expect(session.getStatus()).toBe('ready');
   });
 
@@ -609,7 +609,7 @@ describe('PlaySession with a direct focus body at a portal', () => {
   it('does not cross a closed door', () => {
     const { coordinator, session } = directDoorSession('closed');
     for (let frame = 0; frame < 10; frame += 1) {
-      session.frame(DT, { steer: { steer: [0, 1], turn: null } });
+      session.frame(DT, { steer: { steer: [0, 1] } });
     }
     expect(coordinator.getWorldState().entities['char_walker']?.spaceId).toBe('space_room');
   });

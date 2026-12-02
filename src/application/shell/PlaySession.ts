@@ -11,8 +11,8 @@
  * passes the frame's steer to a direct focus body whenever it changes. No DOM, Three.js, or
  * content pack.
  */
-import type { DirectTurn, PortalState } from '../../domain/index.js';
-import type { GroundVector, SteerTurn } from '../input/ControlFrame.js';
+import type { PortalState } from '../../domain/index.js';
+import type { GroundVector } from '../input/ControlFrame.js';
 import { buildDirectGeometry } from '../locomotion/DirectGeometry.js';
 import type { RenderFrame, RenderFrameBuilder } from '../rendering/RenderFrameBuilder.js';
 import {
@@ -43,14 +43,8 @@ export type PlaySessionStatus =
   | 'ready'
   | 'landing_blocked';
 
-/** A turn in place counts only once it has been held this long, so chord releases do not spin. */
-export const DIRECT_TURN_GRACE_SECONDS = 0.1;
-/** One frame adds at most this much to the turn grace, so a single hitch frame cannot satisfy it. */
-const MAX_TURN_GRACE_STEP_SECONDS = 1 / 30;
-
 export interface PlayFrameSteer {
   readonly steer: GroundVector | null;
-  readonly turn: SteerTurn | null;
 }
 
 export type FloorClickResult = WaypointMoveRequestStatus | 'miss';
@@ -94,8 +88,6 @@ export class PlaySession {
   private freeCamOffset: readonly [number, number, number] = [0, 0, 0];
   private zoomedOut = false;
   private cameraFocusOverride: readonly [number, number, number] | null = null;
-  private heldTurn: SteerTurn | null = null;
-  private heldTurnSeconds = 0;
   /** The last steer the reducer rejected, so the same input is not retried every frame. */
   private rejectedSteerKey: string | null = null;
 
@@ -298,7 +290,7 @@ export class PlaySession {
       this.reduceMotionAndFlashing = input.reduceMotionAndFlashing;
     }
     if (input?.steer !== undefined) {
-      this.applyFrameSteer(input.steer, dtSeconds);
+      this.applyFrameSteer(input.steer);
     }
     this.lastTick = this.coordinator.tick(dtSeconds);
     const refused =
@@ -360,25 +352,14 @@ export class PlaySession {
 
   /**
    * Dispatches the frame's steer to a direct focus body when it differs from what the body
-   * holds. A turn counts only after `DIRECT_TURN_GRACE_SECONDS`; a rejected steer is cleared
-   * and not retried until the input changes.
+   * holds, or the body still holds a turn. A rejected steer is cleared and not retried until the
+   * input changes.
    */
-  private applyFrameSteer(input: PlayFrameSteer, dtSeconds: number): void {
+  private applyFrameSteer(input: PlayFrameSteer): void {
     const entity = this.coordinator.getWorldState().entities[this.focusEntityId];
     if (entity?.locomotionMode !== 'direct') {
       this.resetSteerMemory();
       return;
-    }
-    let turn: DirectTurn | null = null;
-    if (input.steer === null && input.turn !== null) {
-      const step = Math.min(Math.max(dtSeconds, 0), MAX_TURN_GRACE_STEP_SECONDS);
-      this.heldTurnSeconds = input.turn === this.heldTurn ? this.heldTurnSeconds + step : step;
-      this.heldTurn = input.turn;
-      // A small tolerance so six 1/60 s frames reach the 0.1 s grace.
-      turn = this.heldTurnSeconds >= DIRECT_TURN_GRACE_SECONDS - 1e-9 ? input.turn : null;
-    } else {
-      this.heldTurn = null;
-      this.heldTurnSeconds = 0;
     }
     const steer = input.steer === null ? null : ([input.steer[0], input.steer[1]] as const);
     const held = entity.directSteer;
@@ -386,12 +367,12 @@ export class PlaySession {
       steer === null
         ? held === undefined
         : held !== undefined && held[0] === steer[0] && held[1] === steer[1];
-    if (sameSteer && (entity.directTurn ?? null) === turn) {
+    if (sameSteer && entity.directTurn === undefined) {
       // The input matches the body again, so a later rejected value may be retried.
       this.rejectedSteerKey = null;
       return;
     }
-    const key = JSON.stringify([steer, turn]);
+    const key = JSON.stringify(steer);
     if (key === this.rejectedSteerKey) {
       return;
     }
@@ -401,7 +382,7 @@ export class PlaySession {
           type: 'set_direct_steer',
           entityId: this.focusEntityId,
           steer: steer === null ? null : [steer[0], steer[1]],
-          turn,
+          turn: null,
         },
       ],
       { actorId: this.focusEntityId },
@@ -430,8 +411,6 @@ export class PlaySession {
   }
 
   private resetSteerMemory(): void {
-    this.heldTurn = null;
-    this.heldTurnSeconds = 0;
     this.rejectedSteerKey = null;
   }
 
