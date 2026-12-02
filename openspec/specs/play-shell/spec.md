@@ -105,21 +105,21 @@ Each animation frame SHALL feed wall-clock delta into a fixed-step simulation ti
 
 ### Requirement: Play input stays on authored targets
 
-The shell SHALL route play input through authored waypoint and portal requests, display their statuses as text, and keep pause and free-cam controls separate from entity positions. Keyboard controls SHALL be read from the input frame, not from individual key events.
+The shell SHALL route play input through authored waypoint and portal requests, display their statuses as text, and keep pause and free-cam controls separate from entity positions. Keyboard controls SHALL be read from the input frame, not from individual key events. Waypoint commands and floor clicks SHALL NOT move a direct-mode focus body.
 
 #### Scenario: Authored movement and portal requests
 
 - **WHEN** input is unpaused
-- **THEN** Unpaused input SHALL be able to issue `requestWaypointMove` for the focus entity to an authored waypoint in the active space or in a space connected to it, and `requestSetPortalState` for a portal prop. A floor click SHALL select the nearest waypoint in the active space only when the hit is within `1.5` meters of that waypoint on XZ. A farther floor click SHALL NOT move the entity.
+- **THEN** Unpaused input SHALL be able to issue `requestWaypointMove` for a waypoint-mode focus entity to an authored waypoint in the active space or in a space connected to it, and `requestSetPortalState` for a portal prop. A floor click SHALL select the nearest waypoint in the active space only when the hit is within `1.5` meters of that waypoint on XZ. A farther floor click SHALL NOT move the entity.
 
 #### Scenario: Waypoint commands and status vocabulary
 
 - **WHEN** the dev HUD presents movement and portal controls
-- **THEN** The dev HUD SHALL list every waypoint in the active space, followed by every waypoint in each space connected to it in authored order and without duplicates, as a command that issues the same move. The waypoint status (`path`, `already_there`, `blocked`, `unknown_waypoint`, `unknown_entity`, `paused`) or the portal status (`updated`, `unknown_prop`, `paused`) SHALL be shown as text.
+- **THEN** The dev HUD SHALL list every waypoint in the active space, followed by every waypoint in each space connected to it in authored order and without duplicates, as a command that issues the same move. The waypoint status (`path`, `already_there`, `blocked`, `unknown_waypoint`, `unknown_entity`, `paused`, `direct_body`) or the portal status (`updated`, `unknown_prop`, `paused`) SHALL be shown as text.
 
 #### Scenario: A connected-room command changes the stage
 
-- **WHEN** the focus entity is in the chambers with the door open and the player activates the yard gate command
+- **WHEN** a waypoint-mode focus entity is in the chambers with the door open and the player activates the yard gate command
 - **THEN** the status SHALL be `path`, and after the entity crosses the portal the resident stage SHALL be the yard stage
 
 #### Scenario: Paused commands and raycast gating
@@ -139,7 +139,7 @@ The shell SHALL route play input through authored waypoint and portal requests, 
 
 #### Scenario: A barred door does not change space
 
-- **WHEN** the chambers door is barred and the focus entity requests the yard gate
+- **WHEN** the chambers door is barred and a waypoint-mode focus entity requests the yard gate
 - **THEN** the status SHALL be `blocked` and the active stage SHALL remain the chambers stage
 
 #### Scenario: A paused click does not move
@@ -211,6 +211,11 @@ The shell SHALL route play input through authored waypoint and portal requests, 
 
 - **WHEN** a dev-HUD button has keyboard focus and the player presses `Space` or a move key
 - **THEN** the button SHALL NOT be activated by that key, and the key SHALL reach the input frame; `Enter` and `Tab` SHALL keep their browser behaviour, so the dev HUD stays keyboard operable
+
+#### Scenario: A direct focus body ignores waypoint commands and floor clicks
+
+- **WHEN** the simulation is unpaused, the focus body is direct, and the player activates a waypoint command or clicks the floor anywhere
+- **THEN** the status SHALL be `direct_body`, and the body's position, path and steer SHALL be unchanged
 
 ### Requirement: Missing stage does not kill the loop
 When the focus entity's `spaceId` has no stage in the launch directory, the session SHALL keep the previous resident stage, SHALL set a visible `missing_stage` status, and SHALL NOT throw.
@@ -483,7 +488,7 @@ After building a resident stage, at boot or on a room change, the page SHALL war
 
 ### Requirement: Steer is shown only when the player can act on it
 
-The page SHALL step the control-frame latch from the input frame on every animation frame. It SHALL report a steer and turn only while the resident stage can draw and the simulation is neither paused nor in lab mode; otherwise both SHALL be empty, while the latch keeps following the held keys.
+The page SHALL step the control-frame latch from the input frame on every animation frame. It SHALL report a steer only while the resident stage can draw and the simulation is neither paused nor in lab mode; otherwise it SHALL be empty, while the latch keeps following the held keys.
 
 #### Scenario: Steer is empty while a new room warms
 
@@ -503,21 +508,26 @@ The page SHALL step the control-frame latch from the input frame on every animat
 #### Scenario: No steer while paused or in lab mode
 
 - **WHEN** forward is held while the simulation is paused or lab mode is active
-- **THEN** the steer and turn SHALL be empty
+- **THEN** the steer SHALL be empty
 
 ### Requirement: Dev input readout
 
-The dev HUD stage panel SHALL show the current input state as text: the steer, the latched control yaw, the turn sign, whether the zoom-out is on, and the number of `Space` presses since load. The text SHALL change only when its content changes and SHALL NOT be a live region.
+The dev HUD stage panel SHALL show the current input state as text: the steer, the latched control yaw, whether the zoom-out is on, and the number of `Space` presses since load. The text SHALL change only when its content changes and SHALL NOT be a live region.
 
 #### Scenario: Holding forward shows the steer
 
 - **WHEN** forward is held at control yaw `0` and the stage can draw
 - **THEN** the readout SHALL show a steer of `0.00, -1.00` and a latched yaw of `0`
 
+#### Scenario: Holding right alone shows a sideways steer
+
+- **WHEN** only right is held at control yaw `0` and the stage can draw
+- **THEN** the readout SHALL show a steer of `1.00, 0.00`
+
 #### Scenario: Releasing every key shows no steer
 
 - **WHEN** every move key is released
-- **THEN** the readout SHALL show no steer, no latched yaw and no turn
+- **THEN** the readout SHALL show no steer and no latched yaw
 
 #### Scenario: Space presses are counted once each
 
@@ -566,3 +576,14 @@ The dev HUD stage panel SHALL show the current input state as text: the steer, t
 
 - **WHEN** every mapped action is pressed and held across several frames
 - **THEN** no camera focus override SHALL be set or cleared
+
+### Requirement: Lab collision-footprint overlay
+While lab mode is active, the dev stage panel SHALL let the owner toggle an outline of the resident stage's non-portal collision footprints. The outline SHALL use the same derived blocker dimensions, offsets and stage origin as direct locomotion. It SHALL be off by default and hidden outside lab mode.
+
+#### Scenario: Show and hide collision outlines
+- **WHEN** the owner enters lab mode and toggles collision outlines
+- **THEN** the resident stage SHALL show depth-tested floor outlines for each non-portal blocker, and the next toggle SHALL hide them
+
+#### Scenario: Collision outlines are absent during play
+- **WHEN** the owner leaves lab mode or the outline toggle is off
+- **THEN** no collision-footprint outlines SHALL be visible

@@ -76,7 +76,7 @@ A `keydown` that carries Ctrl, Meta or Alt, or that is part of an IME compositio
 
 ### Requirement: Lost keys cannot leave the player walking
 
-The input state SHALL release every held key and drop every pending press when the window loses focus, when the page is hidden or unloaded, when an editable element gains focus, and when Meta goes down. A `keyup` SHALL release its key wherever the focus is.
+The input state SHALL release every held key and drop every pending press when the window loses focus, when the page is hidden or unloaded, when an editable element gains focus, when Meta goes down, and when a context menu opens. A `keyup` SHALL release its key wherever the focus is.
 
 #### Scenario: Losing window focus releases held keys
 
@@ -113,39 +113,10 @@ The input state SHALL release every held key and drop every pending press when t
 - **WHEN** `KeyW` is held, the window loses focus, and the `keyup` arrives after focus returns
 - **THEN** no input frame after the focus loss SHALL hold forward
 
-### Requirement: Steer is the normalised sum of held directions in a control frame
+#### Scenario: A context menu releases held keys
 
-A control frame SHALL be a ground-plane basis derived from a yaw in degrees: forward points into the picture and right points to the screen's right. The steer SHALL be the sum of the held move directions in that basis, normalised to unit length. With only left or right held, there SHALL be no steer and a turn toward that side instead.
-
-#### Scenario: Forward at zero yaw points into the picture
-
-- **WHEN** only forward is held and the control yaw is `0`
-- **THEN** the steer SHALL be the unit vector pointing from the camera's side of the stage toward the far side, which is `-Z` in stage space
-
-#### Scenario: A diagonal keeps full speed
-
-- **WHEN** forward and right are held
-- **THEN** the steer SHALL have length `1` and SHALL point halfway between forward and right
-
-#### Scenario: Opposite keys cancel
-
-- **WHEN** forward and back are both held and no other move key is held
-- **THEN** there SHALL be no steer and no turn
-
-#### Scenario: Left or right alone turns in place
-
-- **WHEN** only left is held
-- **THEN** there SHALL be no steer and the turn SHALL be left; with only right held it SHALL be right
-
-#### Scenario: The basis follows the yaw
-
-- **WHEN** only forward is held and the control yaw is `90`
-- **THEN** the steer SHALL be the forward vector at zero yaw rotated by a quarter turn about the vertical axis, in the same sense as the camera's yaw
-
-#### Scenario: A missing or non-finite yaw gives no steer
-
-- **WHEN** a move key is held and no finite control yaw is available
-- **THEN** there SHALL be no steer and no latch
+- **WHEN** `KeyW` is held and a context menu opens, for example on a Ctrl-click, before its `keyup` arrives
+- **THEN** the next input frame SHALL hold no actions, and the context menu SHALL NOT be prevented
 
 ### Requirement: The control frame is latched while a move key is held
 
@@ -175,3 +146,52 @@ When a move key is held and no yaw is latched, the first available control yaw f
 
 - **WHEN** forward goes down on the frame the resident stage changes, and the only control yaw available was reported for the previous stage
 - **THEN** no yaw SHALL be latched on that frame, and the first control yaw reported for the new stage SHALL be latched
+
+### Requirement: Steer is the compass sum of held directions in a control frame
+
+A control frame SHALL be a ground-plane basis derived from a yaw in degrees: forward points into the picture and right points to the screen's right. The steer SHALL be the sum of the held move directions in that basis, normalised to unit length, so `W`, `S`, `A` and `D` and each adjacent pair give eight compass directions on the screen. Left or right held alone SHALL steer toward that side of the screen. The input SHALL NOT produce a turn in place.
+
+#### Scenario: Forward at zero yaw points into the picture
+
+- **WHEN** only forward is held and the control yaw is `0`
+- **THEN** the steer SHALL be the unit vector pointing from the camera's side of the stage toward the far side, which is `-Z` in stage space
+
+#### Scenario: Left or right alone steers sideways on the screen
+
+- **WHEN** only right is held and the control yaw is `0`
+- **THEN** the steer SHALL be `[1, 0]`, toward the screen's right; with only left held it SHALL be `[-1, 0]`
+
+#### Scenario: Back alone steers toward the camera
+
+- **WHEN** only back is held and the control yaw is `0`
+- **THEN** the steer SHALL be `[0, 1]`
+
+#### Scenario: A diagonal keeps full speed
+
+- **WHEN** forward and right are held
+- **THEN** the steer SHALL have length `1` and SHALL point halfway between forward and right
+
+#### Scenario: Every adjacent pair is a diagonal
+
+- **WHEN** each of forward and left, back and left, and back and right is held at control yaw `0`
+- **THEN** the steer SHALL be the unit vector halfway between the two held directions: `[-√½, -√½]`, `[-√½, √½]` and `[√½, √½]`
+
+#### Scenario: Opposite keys cancel
+
+- **WHEN** forward and back, or left and right, are both held and no other move key is held
+- **THEN** there SHALL be no steer
+
+#### Scenario: A cancelled pair leaves the other axis
+
+- **WHEN** left, right and forward are held at control yaw `0`
+- **THEN** the steer SHALL be the forward vector
+
+#### Scenario: The basis follows the yaw
+
+- **WHEN** only forward is held and the control yaw is `90`
+- **THEN** the steer SHALL be the forward vector at zero yaw rotated by a quarter turn about the vertical axis, in the same sense as the camera's yaw
+
+#### Scenario: A missing or non-finite yaw gives no steer
+
+- **WHEN** a move key, including left or right alone, is held and no finite control yaw is available
+- **THEN** there SHALL be no steer and no latch
