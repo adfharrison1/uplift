@@ -51,6 +51,13 @@ export interface StageResidency<G> {
   state(): StageResidencyState;
   /** The stage last swapped to, resident or failed; `null` when empty. */
   stageId(): string | null;
+  /**
+   * Counts every effective `swap`, including `swap(null)` (even when already empty), the first
+   * swap from empty and a swap back to an earlier stage. Only the no-op swap to an already failed
+   * stage, a warm-up timeout and a settlement leave it unchanged. Agent paging cursors use it to
+   * detect a replaced stage, so a spurious increment only restarts paging.
+   */
+  generation(): number;
 }
 
 export function createStageResidency<G>(options: StageResidencyOptions<G>): StageResidency<G> {
@@ -59,6 +66,7 @@ export function createStageResidency<G>(options: StageResidencyOptions<G>): Stag
   let graph: G | null = null;
   let stageId: string | null = null;
   let token = 0;
+  let generation = 0;
   let heldMs = 0;
   let skipNextAdvance = false;
 
@@ -79,6 +87,7 @@ export function createStageResidency<G>(options: StageResidencyOptions<G>): Stag
         return;
       }
       token += 1;
+      generation += 1;
       if (stage !== null) {
         options.report(null);
       }
@@ -142,6 +151,7 @@ export function createStageResidency<G>(options: StageResidencyOptions<G>): Stag
     current: () => graph,
     state: () => state,
     stageId: () => stageId,
+    generation: () => generation,
   };
 }
 

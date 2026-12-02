@@ -1,11 +1,11 @@
 /**
  * Dev frame readout (`src/interfaces/composition/frameReadout.ts`).
  *
- * Tracks animation-frame intervals for the dev HUD: the longest interval in a
- * rolling window, a peak since the last reset, the renderer's live and created
- * program counts, and the cost of the last room change (that frame's work and
- * the next interval). Pure and headless-testable; the page owns the DOM element,
- * the clock and the renderer.
+ * Tracks animation-frame intervals for the dev HUD: the median, 95th percentile
+ * and longest interval in a rolling window, a peak since the last reset, the
+ * renderer's live and created program counts, and the cost of the last room
+ * change (that frame's work and the next interval). Pure and headless-testable;
+ * the page owns the DOM element, the clock and the renderer.
  */
 
 export const FRAME_READOUT_WINDOW_MS = 5000;
@@ -27,6 +27,18 @@ export interface RoomChangeTiming {
   readonly nextIntervalMs: number | null;
 }
 
+/**
+ * Interval distribution of the current window. The median is the lower middle sample,
+ * element `floor((n - 1) / 2)`; the 95th percentile is element `ceil(0.95 n) - 1`.
+ * Intervals expose missed frames only, not GPU cost.
+ */
+export interface FrameWindowStats {
+  readonly samples: number;
+  readonly medianMs: number | null;
+  readonly p95Ms: number | null;
+  readonly maxMs: number | null;
+}
+
 export interface FrameReadout {
   /** Records one frame interval ending at `nowMs`. Non-finite or negative values are ignored. */
   record(nowMs: number, intervalMs: number): void;
@@ -35,6 +47,8 @@ export interface FrameReadout {
   /** Records the work time of a frame that swapped stages; the next interval completes it. */
   recordRoomChange(workMs: number): void;
   windowMaxMs(): number;
+  /** Sorts a copy of the window into a reused buffer; the ring itself is not reordered. */
+  windowStats(): FrameWindowStats;
   peakMs(): number;
   lastRoomChange(): RoomChangeTiming | null;
   resetPeak(): void;
@@ -48,6 +62,7 @@ export interface FrameReadout {
 export function createFrameReadout(): FrameReadout {
   const times = new Float64Array(FRAME_READOUT_CAPACITY);
   const intervals = new Float64Array(FRAME_READOUT_CAPACITY);
+  const sorted = new Float64Array(FRAME_READOUT_CAPACITY);
   let head = 0;
   let count = 0;
   let latestMs = Number.NEGATIVE_INFINITY;
@@ -74,6 +89,23 @@ export function createFrameReadout(): FrameReadout {
       }
     }
     return max;
+  };
+
+  const windowStats = (): FrameWindowStats => {
+    if (count === 0) {
+      return { samples: 0, medianMs: null, p95Ms: null, maxMs: null };
+    }
+    for (let offset = 0; offset < count; offset += 1) {
+      sorted[offset] = intervals[(head + offset) % FRAME_READOUT_CAPACITY] ?? 0;
+    }
+    const ordered = sorted.subarray(0, count);
+    ordered.sort();
+    return {
+      samples: count,
+      medianMs: ordered[Math.floor((count - 1) / 2)] ?? null,
+      p95Ms: ordered[Math.ceil(0.95 * count) - 1] ?? null,
+      maxMs: ordered[count - 1] ?? null,
+    };
   };
 
   return {
@@ -114,6 +146,7 @@ export function createFrameReadout(): FrameReadout {
       }
     },
     windowMaxMs: windowMax,
+    windowStats,
     peakMs: () => peak,
     lastRoomChange: () => roomChange,
     resetPeak(): void {
@@ -125,7 +158,7 @@ export function createFrameReadout(): FrameReadout {
       }
       // Advance on every pass so the window scan also runs at most once per interval.
       lastPublishMs = nowMs;
-      const text = formatFrameReadout(windowMax(), peak, readPrograms(), roomChange);
+      const text = formatFrameReadout(windowStats(), peak, readPrograms(), roomChange);
       if (text === lastText) {
         return null;
       }
@@ -153,13 +186,17 @@ export function countPrograms(
   return { live: programs?.length ?? 0, created };
 }
 
+const formatMs = (value: number | null): string => (value === null ? 'n/a' : value.toFixed(1));
+
 export function formatFrameReadout(
-  windowMaxMs: number,
+  stats: FrameWindowStats,
   peakMs: number,
   programs: ProgramCounts,
   roomChange: RoomChangeTiming | null,
 ): string {
-  const frames = `frame max ${windowMaxMs.toFixed(1)} ms (5 s) · peak ${peakMs.toFixed(1)} ms`;
+  const frames = `frame p50 ${formatMs(stats.medianMs)} · p95 ${formatMs(stats.p95Ms)} · max ${formatMs(
+    stats.maxMs,
+  )} ms (5 s) · peak ${peakMs.toFixed(1)} ms`;
   const counts = `programs live ${programs.live} · created ${programs.created}`;
   const change =
     roomChange === null

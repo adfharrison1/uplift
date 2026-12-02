@@ -197,6 +197,36 @@ describe('stage residency', () => {
     expect(h.reports).toEqual(['stage_warmup_timeout']);
   });
 
+  it('advances the generation on every swap, including empty and A to B to A, but not on a warm timeout', async () => {
+    const h = harness();
+    expect(h.residency.generation()).toBe(0);
+    h.residency.swap(null);
+    expect(h.residency.generation()).toBe(1);
+    h.residency.swap(stage('stage_a'));
+    expect(h.residency.generation()).toBe(2);
+    h.residency.advance(0);
+    h.residency.advance(STAGE_WARM_HOLD_MS);
+    expect(h.reports).toEqual(['stage_warmup_timeout']);
+    expect(h.residency.generation()).toBe(2);
+    h.warmUps[0]?.resolve();
+    await flush();
+    expect(h.residency.generation()).toBe(2);
+    h.residency.swap(stage('stage_b'));
+    h.residency.swap(stage('stage_a'));
+    expect(h.residency.stageId()).toBe('stage_a');
+    expect(h.residency.generation()).toBe(4);
+    h.residency.swap(null);
+    expect(h.residency.generation()).toBe(5);
+  });
+
+  it('holds the generation when a swap to the same failed stage does nothing', () => {
+    const h = harness({ failBuild: new Set(['stage_bad']) });
+    h.residency.swap(stage('stage_bad'));
+    expect(h.residency.generation()).toBe(1);
+    h.residency.swap(stage('stage_bad'));
+    expect(h.residency.generation()).toBe(1);
+  });
+
   it('draws through the frame step once the warm-up settles, applying before rendering', async () => {
     const h = harness();
     const play = fakeSession(stage('stage_a'));

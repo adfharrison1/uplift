@@ -79,7 +79,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
   - **Docs:** domain and application README and AGENTS.
   - **Verify:** `npx vitest run tests/unit/domain/ tests/unit/application/`.
 
-- [ ] 2.2 Frame stats and residency generation. **Commit:** `feat(interfaces): report frame distribution and residency generation`
+- [x] 2.2 Frame stats and residency generation. **Commit:** `feat(interfaces): report frame distribution and residency generation`
   - **Files:**
     - `frameReadout.ts`: `windowStats` and the `p50`/`p95` HUD text (D3);
     - `stageResidency.ts`: `generation()`, which increments only in `swap`.

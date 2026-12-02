@@ -1179,7 +1179,7 @@ describe('play input and the stage lab', () => {
     expect(reset?.textContent).toBe('reset peak');
 
     readout.record(0, 40);
-    const text = formatFrameReadout(40, 40, { live: 1, created: 2 }, null);
+    const text = formatFrameReadout(readout.windowStats(), 40, { live: 1, created: 2 }, null);
     setText(text);
     expect(line?.textContent).toBe(text);
     expect((line?.style as { whiteSpace?: string } | undefined)?.whiteSpace).toBe('pre-line');

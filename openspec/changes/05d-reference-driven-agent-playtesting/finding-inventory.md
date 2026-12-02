@@ -165,3 +165,30 @@ Two independent task reviewers ran on `sonnet` (Claude list step 1, no fallback)
   - **Interleaved re-measure:** the previous code (stashed) gave medians of 0.117, 0.135 and 0.140 ms; the final code gave 0.115, 0.121 and 0.144 ms. There is no measurable change against a 16.7 ms frame.
 - **Checks:** domain and application tests pass, including 8 new tests (one added after review); `npm run verify` passes all four checks; `defects reconcile --check` is ok; G5 uses the bootstrap inventory.
 - **Interim state:** the new accessors have no runtime consumer until task 2.3, as planned.
+
+## Task 2.2 review
+
+Two independent task reviewers ran on `sonnet` (Claude list step 1, no fallback):
+
+- **R1:** correctness, edges and performance.
+- **R2:** architecture, spec adherence, coverage and docs.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T22-R1-01 | minor | No test separated nearest-rank p95 from `floor(0.95n)` or `ceil(0.95(n-1))`. | fixed | A new test pins n = 20 (shuffled 1..20: median 10, p95 19), n = 2 and n = 1. A scratch mutation to `floor(0.95n)` failed it. The file was restored and its rerun passes. |
+| T22-R1-02 | minor | The publish-throttle test derived its expected text from `windowStats()`, the code under test. | fixed | It now uses the literal window `{2, 16, 50, 50}`. The PlayInput DOM round-trip keeps the derived value, because it checks only the text sink. |
+| T22-R1-03 / R2-01 | minor | `swap(null)` on an empty residency increments `generation`, but the docs said "released or replaced". | fixed | The semantics are kept: every effective swap counts, and a spurious increment only restarts paging. The source comment and README were reworded. The test now starts with `swap(null)` on an empty residency. |
+| T22-R1-04 | nit | A swap to the same non-failed stage rebuilds the stage and increments `generation`. | no change | Deliberate and conservative. |
+| T22-R1-05 / R2-04 | nit | The header comment wrapped unevenly. | fixed | Rewrapped. |
+| T22-R2-02 | minor | The spec's literal windows (16,16,17,17,50 and 16,17,18,40) were not asserted. | fixed | Added the test "matches the spec windows, including duplicate values". |
+| T22-R2-03 | minor | Each call also allocates a result object and a subarray view; do not claim zero allocation. | no change | AGENTS says only "never allocate a sample array". The D11 wording "reused scratch" stays accurate. |
+| T22-R2-05 | nit | The skipped-interval test also depended on time eviction. | fixed | The skipped interval is now inside the window: the expected samples are 2, the median is 16, and 900 is absent. |
+
+**Task 2.2 evidence (2 Dec 2026).**
+
+- **Task Verify:** FrameReadout and StageResidency run 34 tests, all passing.
+- **Full gate:** `npm run verify` passes all four checks, and `defects reconcile --check` is ok.
+- **Spec coverage:**
+  - **Supported here:** the windowed percentile scenarios (odd, even, refilled, empty, skipped).
+  - **Left for task 2.3:** the contract readings, draw calls, triangles, the GPU string and the `unrepresentative` flag.
+- **Intermittent failure (not caused by this change):** one full run failed `LocalDiskBridgeHttp/storage.test.ts`, "rejects substituted root links over HTTP without touching outside data". The suite passed alone (20/20), and the next full run passed all four checks. In task 1.1, two other loopback HTTP tests failed once under load. This is reported to the owner as a candidate defect, not fixed here.
