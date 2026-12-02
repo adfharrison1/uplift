@@ -159,6 +159,21 @@ Task 3.2 reviewers: L32A correctness, edges and performance (`sonnet`); L32B arc
 | L32B-07 | minor | The tests guides did not mention `directDoorSession`. | accepted | `tests/README.md` and `tests/AGENTS.md` updated. |
 | L32B-10 | nit | A hard-coded walk speed in a test. | accepted | Derived from the fixture body. |
 
+## Task 4.1 review dispositions
+
+Task 4.1 reviewers: L41A correctness, edges and performance (`sonnet`); L41B architecture, spec, types, coverage and document integrity (`sonnet`). Both ran independently in Claude Code (Claude list step 1, first run).
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| L41A-01 | minor | A key still held through a context menu stays released until pressed again. | accepted (documented) | A fail-safe matching the Meta rule; interfaces AGENTS says so. |
+| L41A-02 | minor | No automated test covers `browserMain` passing the steer. | rejected | `browserMain` needs WebGL. The chain test uses the real `createPlayInput` and session; the page wiring is checked by task 4.2's manual key-to-body run on the reference Mac. |
+| L41A-03 | nit | Paused and lab cases stand still anyway; only the cleared steer proves anything. | rejected (no action) | The test asserts the cleared steer; the warming case proves position. |
+| L41A-04 | nit | A late keyup after the context menu is unasserted. | accepted | The context-menu test dispatches the late keyup and asserts nothing is held. |
+| L41B-01 | minor | `DESIGN_NOTES.md` Input and walk's release list lacks the context menu. | deferred to task 5.1 | Task 5.1 rewrites that shipped line; recorded in the 4.1 evidence. |
+| L41B-02 | nit | `tests/AGENTS.md` does not say `PlayInput.test.ts` uses `directDoorSession`. | accepted | Added. |
+| L41B-03 | nit | The mode toggle in the stand-still cases needed a comment. | accepted | Comment added. |
+| L41B-04 | nit | `playInput.ts` README entry and the page seam. | rejected (no action) | The `browserMain` entry covers it, as the reviewer notes. |
+
 ## Owner decisions
 
 | ID | Decision | Recorded in |

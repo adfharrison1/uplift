@@ -56,6 +56,7 @@ import {
 } from '../../../src/interfaces/composition/residentPlayLists.js';
 import { createStageLab } from '../../../src/interfaces/composition/stageLabPanel.js';
 import { makeShapeLibrary } from '../../support/makeShapeLibrary.js';
+import { directDoorSession } from '../application/PlaySessionFixtures.js';
 import {
   handleLocalDiskBridgeRequest,
   InMemoryDomAttributeSink,
@@ -587,6 +588,79 @@ describe('play controls from the input frame', () => {
     expect(line?.textContent).toBe('untouched');
     setText('steer 0.00, -1.00');
     expect(line?.textContent).toBe('steer 0.00, -1.00');
+  });
+});
+
+describe('the input frame drives a direct focus body', () => {
+  const DT = 1 / 60;
+
+  function chain(): {
+    readonly fixture: ReturnType<typeof directDoorSession>;
+    readonly input: PlayInputController;
+    readonly step: (held: readonly PlayAction[], canDraw?: boolean) => void;
+  } {
+    const fixture = directDoorSession();
+    const { coordinator, session } = fixture;
+    const input = createPlayInput({
+      session,
+      isPaused: () => coordinator.getWorldState().paused,
+      isLabMode: () => session.getLabMode(),
+      waypointIds: () => [],
+      entityIds: () => ['char_walker'],
+      readPortalState: () => undefined,
+      raycastFloor: () => null,
+      raycastPortal: () => null,
+      raycastPick: () => null,
+      onPick: () => undefined,
+    });
+    // The same order as the page: apply the input frame, then step the session with its steer.
+    const step = (held: readonly PlayAction[], canDraw = true): void => {
+      const steer = input.applyInputFrame(
+        inputFrame(held),
+        context({ control: { stageId: ROOM_STAGE, yawDegrees: 0 }, canDraw, dtSeconds: DT }),
+      );
+      session.frame(DT, { steer });
+    };
+    return { fixture, input, step };
+  }
+
+  function walkerPosition(fixture: ReturnType<typeof directDoorSession>) {
+    return fixture.coordinator.getWorldState().entities['char_walker']?.position;
+  }
+
+  it('walks the body along the latched forward while W is held', () => {
+    const { fixture, step } = chain();
+    const speed =
+      fixture.coordinator.getWorldState().entities['char_walker']?.walkSpeedMetersPerSec ??
+      Number.NaN;
+    for (let frame = 0; frame < 60; frame += 1) {
+      step(['forward']);
+    }
+    const position = walkerPosition(fixture);
+    expect(position?.[0]).toBeCloseTo(8, 9);
+    expect(position?.[2]).toBeCloseTo(-speed, 3);
+  });
+
+  it.each(['paused', 'lab mode', 'warming'] as const)('stands the body still while %s', (state) => {
+    const { fixture, input, step } = chain();
+    for (let frame = 0; frame < 10; frame += 1) {
+      step(['forward']);
+    }
+    // Toggle the mode with its own key press first; the page then keeps holding W.
+    if (state === 'paused') {
+      input.applyInputFrame(inputFrame([], ['pause']), context());
+    } else if (state === 'lab mode') {
+      input.applyInputFrame(inputFrame([], ['lab']), context());
+    }
+    step(['forward'], state !== 'warming');
+    const held = walkerPosition(fixture);
+    expect(
+      'directSteer' in (fixture.coordinator.getWorldState().entities['char_walker'] ?? {}),
+    ).toBe(false);
+    for (let frame = 0; frame < 10; frame += 1) {
+      step(['forward'], state !== 'warming');
+    }
+    expect(walkerPosition(fixture)).toEqual(held);
   });
 });
 

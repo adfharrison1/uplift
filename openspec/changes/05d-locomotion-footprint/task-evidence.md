@@ -61,3 +61,25 @@
 - **G5:** all findings dispositioned.
 - **G6:** every task 3.2 test bullet maps to a test in `PlaySessionControls.test.ts`, `PlaySessionStage.test.ts` or the coordinator suite, except warming, which task 4.1's page chain covers.
 
+## 4.1 The page drives the focus body
+
+**Scope.** `browserMain.ts` passes `applyInputFrame`'s returned steer as the frame input's `steer` to `stepCampaignFrame`, which hands it to `PlaySession.frame` on every frame. `inputState.ts` releases every key on window `contextmenu` without preventing it, which fixes ledger defect IN05D-CTXMENU-01. Two source files.
+
+**Verification.** `npx vitest run tests/unit/interfaces` passed 20 files and 222 tests. `npm run verify` and reconcile results are in the approval package.
+
+**Evidence for later tasks.**
+- **IN05D-CTXMENU-01 (task 5.1 ledger verification):** `InputState.test.ts` "releases on a context menu without preventing it" (held keys and pending presses released, `preventDefault` not called, a late keyup revives nothing) and "removes every listener on unbind".
+- **Warming deferred from 3.2:** `PlayInput.test.ts` "stands the body still while warming" chains `applyInputFrame` with `canDraw` false into `session.frame` and shows the steer cleared and the body still.
+- **Key-to-body seam:** `PlayInput.test.ts` "walks the body along the latched forward while W is held".
+- **Deferred doc edit:** `DESIGN_NOTES.md` Input and walk's shipped release list gains the context menu in task 5.1 (L41B-01).
+
+**Independent reviews.** L41A and L41B on `sonnet`; dispositions in [finding-inventory.md](finding-inventory.md).
+
+**G1–G6.**
+- **G1:** verified from the input frame through `applyInputFrame` and `session.frame` to the body's position in tests. The `browserMain` line itself is covered by the manual run in task 4.2, when the operative becomes direct.
+- **G2:** the context menu is never prevented.
+- **G3:** no new per-frame work beyond passing one object.
+- **G4:** a lost keyup after a context menu cannot leave a key held.
+- **G5:** all findings dispositioned.
+- **G6:** every task 4.1 test bullet maps to a test.
+

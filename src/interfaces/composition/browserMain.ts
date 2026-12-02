@@ -277,7 +277,8 @@ export function bootCampaignPage(
     frameReadout.record(nowMs, nowMs - previousMs);
     previousMs = nowMs;
     // Input first, so a pause or zoom pressed now affects this frame's tick and render.
-    input.applyInputFrame(inputState.fold(), {
+    // Empty while warming, paused or in lab mode, so the session clears the body's steer then.
+    const steer = input.applyInputFrame(inputState.fold(), {
       control,
       currentStageId: residency.stageId(),
       canDraw: residency.canDraw(),
@@ -290,6 +291,7 @@ export function bootCampaignPage(
       input: {
         reduceMotionAndFlashing: prefersReducedMotion((query) => ownerWindow.matchMedia(query)),
         aspect: ownerWindow.innerHeight > 0 ? ownerWindow.innerWidth / ownerWindow.innerHeight : 1,
+        steer,
       },
       apply: (graph, renderFrame) => {
         const selection = lab.selection();

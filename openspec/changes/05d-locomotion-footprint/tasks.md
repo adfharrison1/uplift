@@ -197,7 +197,7 @@ At every checkpoint:
 
 ## 4. Page and proving slice
 
-- [ ] 4.1 The page drives the focus body. **Commit:** `feat(interfaces): walk the focus body from the input frame`
+- [x] 4.1 The page drives the focus body. **Commit:** `feat(interfaces): walk the focus body from the input frame`
   - **Files:**
     - `browserMain.ts` (design D7): pass `applyInputFrame`'s result as the frame input's `steer`.
     - `inputState.ts` (design D9): release on `contextmenu` without preventing it.

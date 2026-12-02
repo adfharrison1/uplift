@@ -355,6 +355,22 @@ describe('bindInputEvents', () => {
     expect(frame.pressed.size).toBe(0);
   });
 
+  it('releases on a context menu without preventing it', () => {
+    const { state, win } = bound();
+    win.dispatch('keydown', domKey('KeyW'));
+    state.fold();
+    win.dispatch('keydown', domKey('Space'));
+    const menu = { target: { tagName: 'CANVAS' }, preventDefault: vi.fn<() => void>() };
+    win.dispatch('contextmenu', menu);
+    const frame = state.fold();
+    expect(frame.held.size).toBe(0);
+    expect(frame.pressed.size).toBe(0);
+    expect(menu.preventDefault).not.toHaveBeenCalled();
+    // The keyup the menu swallowed may still arrive later; it must not revive anything.
+    win.dispatch('keyup', domKey('KeyW'));
+    expect(state.fold().held.size).toBe(0);
+  });
+
   it('releases on visibilitychange only when hidden', () => {
     const { state, win, doc } = bound();
     win.dispatch('keydown', domKey('KeyD'));
@@ -376,7 +392,8 @@ describe('bindInputEvents', () => {
 
   it('removes every listener on unbind', () => {
     const { state, win, doc, unbind } = bound();
-    expect(win.count()).toBe(4);
+    expect(win.count()).toBe(5);
+    expect(win.listeners.get('contextmenu')?.size).toBe(1);
     expect(doc.count()).toBe(2);
     unbind();
     expect(win.count()).toBe(0);

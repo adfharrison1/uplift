@@ -5,7 +5,7 @@
  * and folds them into one input frame per animation frame: the actions held
  * now and the actions pressed since the last fold. Shortcuts (Ctrl, Meta, Alt),
  * IME composition and editable targets are left alone. Focus loss, a hidden or
- * unloaded page, an editable focus and Meta release every key, so a lost
+ * unloaded page, an editable focus, a context menu and Meta release every key, so a lost
  * `keyup` cannot leave the player walking. Headless: `bindInputEvents` takes
  * event-target-shaped objects, so tests drive it with fakes.
  */
@@ -229,6 +229,8 @@ export function bindInputEvents(state: InputState, targets: InputEventTargets): 
     [targets.window, 'keyup', onKeyUp],
     [targets.window, 'blur', onRelease],
     [targets.window, 'pagehide', onRelease],
+    // A context menu can swallow a keyup without a blur; it is released but never prevented.
+    [targets.window, 'contextmenu', onRelease],
     [targets.document, 'visibilitychange', onVisibility],
     [targets.document, 'focusin', onFocusIn],
   ];
