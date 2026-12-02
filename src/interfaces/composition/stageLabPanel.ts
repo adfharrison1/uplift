@@ -26,6 +26,8 @@ export interface StageLabPanel {
   saveStage(): void;
   saveVisual(characterId: string): void;
   requestSelectedPortal(portalState: PortalState): string | null;
+  collisionFootprintsVisible(): boolean;
+  toggleCollisionFootprints(): boolean;
   selection(): string | null;
   /** Drops the pick and its mirror highlight, e.g. when lab mode ends. */
   clearSelection(): void;
@@ -43,6 +45,7 @@ export interface StageLabOptions {
 
 export function createStageLab(options: StageLabOptions): StageLabPanel {
   let selectedSemanticId: string | null = null;
+  let showCollisionFootprints = false;
 
   const selectedPortalId = (): string | null => {
     const stage = options.getStage();
@@ -137,6 +140,16 @@ export function createStageLab(options: StageLabOptions): StageLabPanel {
       }
       return options.requestPortal(propId, portalState);
     },
+    collisionFootprintsVisible(): boolean {
+      return showCollisionFootprints;
+    },
+    toggleCollisionFootprints(): boolean {
+      if (!options.isPaused()) {
+        return showCollisionFootprints;
+      }
+      showCollisionFootprints = !showCollisionFootprints;
+      return showCollisionFootprints;
+    },
     attach(panel: HTMLElement): void {
       const save = panel.ownerDocument.createElement('button');
       save.type = 'button';
@@ -145,6 +158,16 @@ export function createStageLab(options: StageLabOptions): StageLabPanel {
         lab.saveStage();
       });
       panel.append(save);
+      const footprints = panel.ownerDocument.createElement('button');
+      footprints.type = 'button';
+      footprints.textContent = 'Show collision outlines';
+      footprints.setAttribute('aria-pressed', 'false');
+      footprints.addEventListener('click', () => {
+        const visible = lab.toggleCollisionFootprints();
+        footprints.textContent = visible ? 'Hide collision outlines' : 'Show collision outlines';
+        footprints.setAttribute('aria-pressed', String(visible));
+      });
+      panel.append(footprints);
       for (const portalState of PORTAL_STATES) {
         const button = panel.ownerDocument.createElement('button');
         button.type = 'button';

@@ -41,7 +41,7 @@ Keep strict TypeScript and the existing null, index, optional-property and overr
 
 ## Shipped contracts and consumers
 
-`EpochModuleRegistry` accepts spatial, character, behavior, office, quiet-claim, rival, thread, channel, emergency and orbital blueprints. Character contracts include tiers, lineage, drives, emergency vice, inertia pillars and separation weight. The proving pack supplies spaces, bodies, a portal and a waypoint behavior. The additional registry kinds are contracts, not a playable economy, correspondence or rival campaign.
+`EpochModuleRegistry` accepts spatial, character, behavior, office, quiet-claim, rival, thread, channel, emergency and orbital blueprints. Character contracts include tiers, lineage, drives, emergency vice, inertia pillars and separation weight. The proving pack supplies three spaces, three portals, collision props and waypoint bodies; the player operative uses direct keyboard locomotion. The additional registry kinds are contracts, not a playable economy, correspondence or rival campaign.
 
 `applyWorldEffects` already implements pressure/discovery, emergency and orbital state transitions. `SimulationCoordinator` dispatches effects, steps waypoint kinematics, schedules cognition and exposes save/load and legacy helpers. Do not describe existing reducers as missing, or infer complete gameplay from their presence. `PlaySession` and the browser composition own one canvas, resident-stage switching, waypoint development controls and the stage lab.
 

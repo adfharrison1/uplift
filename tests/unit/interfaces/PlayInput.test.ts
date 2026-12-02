@@ -668,7 +668,10 @@ describe('the starter operative walks through the chambers door on keys', () => 
   const DT = 1 / 60;
 
   /** The starter launch driven like the page: input frame, then the session with its steer. */
-  function starterWalk(portalState: 'open' | 'ajar' | 'closed' | 'barred') {
+  function starterWalk(
+    portalState: 'open' | 'ajar' | 'closed' | 'barred',
+    posternState?: 'open' | 'ajar' | 'closed' | 'barred',
+  ) {
     const registry = new EpochModuleRegistry();
     registry.registerPack(STARTER_HOLD_PACK);
     const coordinator = new SimulationCoordinator({
@@ -687,6 +690,11 @@ describe('the starter operative walks through the chambers door on keys', () => 
     });
     if (portalState !== 'open') {
       expect(coordinator.requestSetPortalState('prop_chambers_door', portalState)).toBe('updated');
+    }
+    if (posternState !== undefined) {
+      expect(coordinator.requestSetPortalState('prop_record_hall_postern', posternState)).toBe(
+        'updated',
+      );
     }
     const input = createPlayInput({
       session,
@@ -761,6 +769,72 @@ describe('the starter operative walks through the chambers door on keys', () => 
       expect(session.getResidentStage()?.spaceId).toBe('space_player_chambers');
     },
   );
+
+  it('crosses the ajar hall door both ways while keeping the held direction', () => {
+    const { session, hold, operative } = starterWalk('open');
+    const inHall = () => operative()?.spaceId === 'space_record_hall';
+    hold(['forward', 'left'], 60);
+    hold(['forward'], 80, inHall);
+    expect(inHall()).toBe(true);
+    expect(session.getResidentStage()?.spaceId).toBe('space_record_hall');
+    hold([], 30);
+    hold(['back'], 60, () => operative()?.spaceId === 'space_player_chambers');
+    expect(operative()?.spaceId).toBe('space_player_chambers');
+    expect(session.getResidentStage()?.spaceId).toBe('space_player_chambers');
+  });
+
+  it('walks into the registered crate stack and record clerk without penetrating either', () => {
+    const stackRun = starterWalk('open');
+    stackRun.hold(['back'], 60);
+    stackRun.hold(['right'], 120);
+    const stackStop = stackRun.operative()?.position;
+    expect(stackStop?.[0]).toBeGreaterThan(10);
+    expect(stackStop?.[0]).toBeLessThan(10.5);
+    expect(stackStop?.[2]).toBeCloseTo(2.4, 1);
+    stackRun.hold(['right'], 60);
+    expect(stackRun.operative()?.position[0]).toBeCloseTo(stackStop?.[0] ?? Number.NaN, 2);
+
+    const clerkRun = starterWalk('open');
+    clerkRun.hold(['forward', 'left'], 60);
+    clerkRun.hold(['forward'], 80, () => clerkRun.operative()?.spaceId === 'space_record_hall');
+    expect(clerkRun.operative()?.spaceId).toBe('space_record_hall');
+    clerkRun.hold(['right', 'forward'], 120);
+    const operative = clerkRun.operative();
+    const clerk = clerkRun.coordinator.getWorldState().entities['char_record_clerk'];
+    expect(operative?.spaceId).toBe('space_record_hall');
+    expect(clerk?.spaceId).toBe('space_record_hall');
+    const gap = Math.hypot(
+      (operative?.position[0] ?? Number.NaN) - (clerk?.position[0] ?? Number.NaN),
+      (operative?.position[2] ?? Number.NaN) - (clerk?.position[2] ?? Number.NaN),
+    );
+    expect(gap).toBeGreaterThan(DIRECT_BODY_RADIUS_METERS);
+    expect(gap).toBeLessThan(1);
+  });
+
+  it('keeps the closed postern shut from the hall and yard, then opens the hall-to-yard loop', () => {
+    const { coordinator, session, hold, operative } = starterWalk('open', 'closed');
+    const inHall = () => operative()?.spaceId === 'space_record_hall';
+    const inYard = () => operative()?.spaceId === 'space_glass_yard';
+    hold(['forward', 'left'], 60);
+    hold(['forward'], 80, inHall);
+    expect(inHall()).toBe(true);
+    hold(['forward'], 240);
+    expect(inHall()).toBe(true);
+    expect(operative()?.position[2]).toBeGreaterThan(-2.5);
+    expect(coordinator.requestSetPortalState('prop_record_hall_postern', 'open')).toBe('updated');
+    hold(['forward'], 60, inYard);
+    expect(inYard()).toBe(true);
+    expect(session.getResidentStage()?.spaceId).toBe('space_glass_yard');
+
+    expect(coordinator.requestSetPortalState('prop_record_hall_postern', 'closed')).toBe('updated');
+    hold(['back'], 60);
+    expect(inYard()).toBe(true);
+    expect(operative()?.position[2]).toBeLessThan(3.5);
+    expect(coordinator.requestSetPortalState('prop_record_hall_postern', 'open')).toBe('updated');
+    hold(['back'], 60, () => !inYard());
+    expect(operative()?.spaceId).toBe('space_record_hall');
+    expect(session.getResidentStage()?.spaceId).toBe('space_record_hall');
+  });
 
   it('lets the pointer, the stage lab and the inspector use the chambers door, whose registry prop is in the yard', () => {
     // The launch itself accepts the shared prop: the session was built with both stages.
@@ -1054,8 +1128,13 @@ describe('play input and the stage lab', () => {
     expect(input.waypointIds()).toEqual([
       'wp_glass_yard_gate',
       'wp_glass_yard_threshold',
+      'wp_glass_yard_postern',
       'wp_player_chambers_threshold',
       'wp_player_chambers_hearth',
+      'wp_player_chambers_archway',
+      'wp_record_hall_entry',
+      'wp_record_hall_desk',
+      'wp_record_hall_postern',
     ]);
     expect(input.activateWaypoint('wp_player_chambers_hearth')).toBe('path');
 
@@ -1069,8 +1148,13 @@ describe('play input and the stage lab', () => {
     expect(input.waypointIds()).toEqual([
       'wp_player_chambers_threshold',
       'wp_player_chambers_hearth',
+      'wp_player_chambers_archway',
       'wp_glass_yard_gate',
       'wp_glass_yard_threshold',
+      'wp_glass_yard_postern',
+      'wp_record_hall_entry',
+      'wp_record_hall_desk',
+      'wp_record_hall_postern',
     ]);
   });
 
@@ -1144,6 +1228,36 @@ describe('play input and the stage lab', () => {
     }
     lab.saveVisual(visual.characterId);
     expect(calls).toBe(0);
+  });
+
+  it('shows collision footprints as a paused lab toggle', () => {
+    let paused = false;
+    const lab = createStageLab({
+      mirror: new StageInspectorDomMirror(new InMemoryDomAttributeSink()),
+      isPaused: () => paused,
+      getStage: () => DEFAULT_CHARNEL_STAIRS_STAGE_BLUEPRINT,
+      getVisuals: () => STARTER_HOLD_CHARACTER_VISUALS,
+      requestPortal: () => 'ready',
+      transport: () => undefined,
+    });
+    const doc = { createElement: (): FakeNode => fakeNode(doc) };
+    const panel = fakeNode(doc);
+    lab.attach(panel as unknown as HTMLElement);
+    const toggle = panel.children.find((child) => child.textContent === 'Show collision outlines');
+    expect(toggle?.attributes['aria-pressed']).toBe('false');
+    toggle?.events.get('click')?.();
+    expect(lab.collisionFootprintsVisible()).toBe(false);
+    paused = true;
+    toggle?.events.get('click')?.();
+    expect(lab.collisionFootprintsVisible()).toBe(true);
+    expect(toggle?.textContent).toBe('Hide collision outlines');
+    expect(toggle?.attributes['aria-pressed']).toBe('true');
+    toggle?.events.get('click')?.();
+    expect(lab.collisionFootprintsVisible()).toBe(false);
+    expect(toggle?.textContent).toBe('Show collision outlines');
+    paused = false;
+    toggle?.events.get('click')?.();
+    expect(lab.collisionFootprintsVisible()).toBe(false);
   });
 
   it('retains an accessible save error through frame synchronization and replaces it on explicit retry', async () => {
@@ -1321,6 +1435,7 @@ interface FakeNode {
   type: string;
   readonly ownerDocument: { createElement: (tag: string) => FakeNode };
   readonly children: FakeNode[];
+  readonly events: Map<string, () => void>;
   append: (...nodes: FakeNode[]) => void;
   replaceChildren: () => void;
   addEventListener: (type: string, listener: () => void) => void;
@@ -1338,13 +1453,16 @@ function fakeNode(doc: { createElement: (tag: string) => FakeNode }): FakeNode {
     type: '',
     ownerDocument: doc,
     children: [],
+    events: new Map(),
     append: (...nodes: FakeNode[]) => {
       node.children.push(...nodes);
     },
     replaceChildren: () => {
       node.children.length = 0;
     },
-    addEventListener: () => undefined,
+    addEventListener: (type, listener) => {
+      node.events.set(type, listener);
+    },
   };
   return node;
 }

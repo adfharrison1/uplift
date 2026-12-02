@@ -53,6 +53,10 @@ import {
   disposeSceneGraph,
   resolveSemanticIdFromObject,
 } from '../three/ChiaroscuroStageRenderer.js';
+import {
+  createCollisionFootprintOverlay,
+  shouldShowCollisionFootprints,
+} from '../three/CollisionFootprintOverlay.js';
 import { createStageResourceCache } from '../three/StageResourceCache.js';
 import { createBridgeSaveTransport, readBridgeToken } from './bridgeTransport.js';
 import { bindInputEvents, createInputState } from './inputState.js';
@@ -162,16 +166,37 @@ export function bootCampaignPage(
     stagePanel instanceof HTMLElement ? createStageStatus(stagePanel) : (): void => undefined;
   // One cache for the page, so a room change reuses the resources both rooms share.
   const resources = createStageResourceCache();
+  const footprintOverlays = new WeakMap<
+    BuiltStageScene,
+    ReturnType<typeof createCollisionFootprintOverlay>
+  >();
   const residency = createStageResidency<BuiltStageScene>({
-    build: (stage) =>
-      buildStageSceneGraph({
+    build: (stage) => {
+      const graph = buildStageSceneGraph({
         theme: launch.theme,
         stage,
         shapes: launch.shapes,
         characterVisuals: launch.characterVisuals,
         resources,
-      }),
+      });
+      try {
+        const overlay = createCollisionFootprintOverlay(
+          session.getNonPortalCollisionFootprints(stage.spaceId),
+          session.getSpaceOriginFor(stage.spaceId),
+          resources.lease(),
+        );
+        graph.scene.add(overlay.group);
+        footprintOverlays.set(graph, overlay);
+        return graph;
+      } catch (error: unknown) {
+        disposeSceneGraph(graph.scene);
+        resources.sweep();
+        throw error;
+      }
+    },
     release: (graph) => {
+      footprintOverlays.get(graph)?.dispose();
+      footprintOverlays.delete(graph);
       disposeSceneGraph(graph.scene);
     },
     warm: (graph) => renderer.compileAsync(graph.scene, graph.camera),
@@ -294,6 +319,11 @@ export function bootCampaignPage(
         steer,
       },
       apply: (graph, renderFrame) => {
+        footprintOverlays
+          .get(graph)
+          ?.setVisible(
+            shouldShowCollisionFootprints(session.getLabMode(), lab.collisionFootprintsVisible()),
+          );
         const selection = lab.selection();
         applyRenderFrameToScene(
           graph,

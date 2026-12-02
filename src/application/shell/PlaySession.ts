@@ -11,7 +11,7 @@
  * passes the frame's steer to a direct focus body whenever it changes. No DOM, Three.js, or
  * content pack.
  */
-import type { PortalState } from '../../domain/index.js';
+import type { DirectBlocker, DirectGeometry, PortalState } from '../../domain/index.js';
 import type { GroundVector } from '../input/ControlFrame.js';
 import { buildDirectGeometry } from '../locomotion/DirectGeometry.js';
 import type { RenderFrame, RenderFrameBuilder } from '../rendering/RenderFrameBuilder.js';
@@ -90,6 +90,7 @@ export class PlaySession {
   private cameraFocusOverride: readonly [number, number, number] | null = null;
   /** The last steer the reducer rejected, so the same input is not retried every frame. */
   private rejectedSteerKey: string | null = null;
+  private directGeometry: DirectGeometry = new Map();
 
   public constructor(
     coordinator: SimulationCoordinator,
@@ -122,6 +123,7 @@ export class PlaySession {
       shapes: launch.shapes,
       spaces: registeredSpaces,
     });
+    this.directGeometry = geometry.spaces;
     coordinator.setDirectGeometry({
       spaces: geometry.spaces,
       portalSides: geometry.portalSides,
@@ -174,6 +176,20 @@ export class PlaySession {
     if (spaceId === undefined) {
       return [0, 0, 0];
     }
+    return this.originFor(spaceId);
+  }
+
+  /** Static world-space footprints for the lab's collision alignment overlay. */
+  public getNonPortalCollisionFootprints(spaceId: string): ReadonlyArray<DirectBlocker> {
+    return (
+      this.directGeometry
+        .get(spaceId)
+        ?.blockers.filter((blocker) => blocker.hingeYawByState === undefined) ?? []
+    );
+  }
+
+  /** World origin for any registered space with a stage; used to align stage-local diagnostics. */
+  public getSpaceOriginFor(spaceId: string): readonly [number, number, number] {
     return this.originFor(spaceId);
   }
 

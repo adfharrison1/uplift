@@ -161,3 +161,16 @@ The dev HUD stage panel SHALL show the current input state as text: the steer, t
 
 - **WHEN** `Space` is pressed twice, each held across several frames
 - **THEN** the readout SHALL show a count of `2`
+
+## ADDED Requirements
+
+### Requirement: Lab collision-footprint overlay
+While lab mode is active, the dev stage panel SHALL let the owner toggle an outline of the resident stage's non-portal collision footprints. The outline SHALL use the same derived blocker dimensions, offsets and stage origin as direct locomotion. It SHALL be off by default and hidden outside lab mode.
+
+#### Scenario: Show and hide collision outlines
+- **WHEN** the owner enters lab mode and toggles collision outlines
+- **THEN** the resident stage SHALL show depth-tested floor outlines for each non-portal blocker, and the next toggle SHALL hide them
+
+#### Scenario: Collision outlines are absent during play
+- **WHEN** the owner leaves lab mode or the outline toggle is off
+- **THEN** no collision-footprint outlines SHALL be visible

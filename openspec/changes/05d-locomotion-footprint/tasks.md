@@ -275,7 +275,7 @@ At every checkpoint:
   - **Docs:** update `src/domain/README.md` and `AGENTS.md`, and `src/application/README.md` and `AGENTS.md`.
   - **Verify:** `npx vitest run tests/unit/domain tests/unit/application`, `npm run verify`.
 
-- [ ] 4.5 A third room, a loop door, props and a clerk. **Commit:** `feat(content): add the record hall, the postern, collision props and a clerk to the starter hold`
+- [x] 4.5 A third room, a loop door, props and a clerk. **Commit:** `feat(content): add the record hall, the postern, collision props and a clerk to the starter hold`
   - **Files:**
     - `starterHoldPack.ts` (design D10):
       - the record hall space and waypoints;
@@ -287,10 +287,13 @@ At every checkpoint:
     - `starterHoldStages.ts`:
       - the hall stage;
       - both new doors in both of their rooms;
-      - the new shapes (`barrel_prop`, `boulder_prop`, `crate_stack`);
+      - the new shapes (`barrel_prop`, `boulder_prop`, `crate_stack`, `doorway_jamb`);
+      - paired registered jambs at every portal side, clear of the crossing lane;
       - two collision props per room.
       - move the yard-to-chambers threshold and door to a visible perimeter opening, splitting the yard boundary wall around the doorway while keeping its approach and portal landing clear.
     - `starterHoldCharacterVisuals.ts`: the clerk's visual.
+    - `PlaySession.ts`: expose non-portal derived collision footprints and per-space origins for diagnostics.
+    - `stageLabPanel.ts`, `browserMain.ts`, `CollisionFootprintOverlay.ts`: add an off-by-default, lab-only toggle drawing the resident stage's exact non-portal blocker footprints.
   - **Tests (`StarterHoldStage.test.ts`, `PlaySessionStage.test.ts`, `PlayInput.test.ts`):**
     - **Pack:**
       - three spaces, three portals with their initial states, and exactly three characters with their modes;
@@ -301,14 +304,16 @@ At every checkpoint:
       - every landing and approach is clear for all three portals in every state;
       - each closed leaf lies across its crossing line;
       - the yard exit aligns with its perimeter wall opening, the wall does not cover the opening, and the open door permits the operative to cross while a closed or barred leaf blocks the passage;
-      - every prop is at least `1` m from every waypoint and off every approach;
+      - each clutter prop is at least `1` m from every waypoint and off every approach; doorway jambs remain clear of their thresholds and walk lanes;
       - each room has at least two props, with box, radial and multi-part shapes used.
+      - the collision overlay uses the same offset, yaw, extents/radius and world-to-stage transform as direct movement, and releases its Three.js resources with the stage graph.
     - **Headless key walks:**
       - yard to chambers and back through the perimeter exit;
       - chambers to hall through the ajar door and back;
       - the closed postern holds the operative in the yard and in the hall;
       - opened by `requestPortalState`, the postern carries it from the hall to the yard;
       - walking into a prop and into the clerk holds it clear and slides it.
+    - **Lab diagnostic:** the collision-footprint toggle draws outlines when lab mode is active, hides them when toggled off or lab mode ends, and draws no portal leaf outline with a stale hinge state.
     - **Updated tests:**
       - the existing two-space and two-character assertions;
       - `HIGHGLASS_IDS`;
@@ -334,7 +339,7 @@ At every checkpoint:
     - **Pause and lab:** pause and lab mode stop it.
     - **Lost keys:** a Ctrl-click context menu while holding `W` stops it.
     - **Frames:** the frame readout while walking.
-  - **Docs:** update `src/content/README.md` and `AGENTS.md`, and the root `AGENTS.md` pack summary ("a portal" becomes "portals").
+  - **Docs:** update the content, application, interfaces, tests and root README/AGENTS guides for the new rooms, registered doorway jambs, collision overlay and its test ownership; update the root pack summary ("a portal" becomes "portals").
   - **Verify:** `npx vitest run tests/unit/content tests/unit/application tests/unit/interfaces`, `npm run verify`, manual checks above.
 
 ## 5. Closing evidence

@@ -1,6 +1,8 @@
 # Design
 
-## Context
+## Proposal baseline
+
+This section records the implementation state when the change was proposed, before tasks 4.5 and later owner refinements. Delivered task results are recorded in `task-evidence.md`.
 
 What ships today, from the code:
 
@@ -14,7 +16,7 @@ What ships today, from the code:
   - The two rooms overlap in world coordinates, so positions in different rooms cannot be compared.
 - **Prop meshes.** `buildStagePropGroup` places a prop group at the stage prop's world `position`, with `rotation.y = yawRadians` and `scale = prop.scale`, and puts each part mesh at its `offset` inside the group. A part's ground position is therefore `position + R(yaw) · (scale ⊙ offset)`.
 - **Proving slice.**
-  - **Yard:** waypoints `wp_glass_yard_gate [0, 0, 0]` and `wp_glass_yard_threshold [4, 0, 0]`, origin `[2, 0, 0]`. The door prop is centred on the threshold at yaw `0` with its pivot at the leaf centre.
+- **Yard:** waypoints `wp_glass_yard_gate [0, 0, 0]`, `wp_glass_yard_threshold [4, 0, −5.8]` and `wp_glass_yard_postern [2, 0, 3]`; its origin is `[2, 0, −1.4]`. The north wall opening is centered at local X `2` with width `1.6` m. The chambers door is at `[3.4, 0, −6.4]`, yaw `0`, with its hinge at the leaf edge and the leaf inside that opening.
   - **Chambers:** waypoints `wp_player_chambers_threshold [6, 0, 1]` and `wp_player_chambers_hearth [8, 0, 1]`, origin `[7, 0, 1]`. The chambers stage has no props.
   - Both stages are `12 × 10` m about their origin. Both rooms use camera yaw `0`, so `W` is `−Z` and `S` is `+Z`; `A` and `D` alone only turn (D11 makes them walk sideways).
 
@@ -140,7 +142,7 @@ In this task waypoints do not move, so space origins, floors and existing waypoi
 - **Operative.** `char_player_operative` gets `locomotionMode: 'direct'`; `char_yard_walker` stays waypoint.
 - **Door shape.** The `oak_portal_door` part offset becomes `[0.6, 1.1, 0]`, so the group origin is the hinge at one leaf edge.
 - **Yard door.** Crossed into the picture with `W`.
-  - The current placement reads as a freestanding door near the centre of the yard. Task 4.5 moves the yard threshold and door together to the yard perimeter and divides the corresponding wall span to leave a visible doorway aligned with the threshold. The exact world coordinates are selected against the task 4.5 floor bounds and recorded with its implementation evidence.
+  - The former placement read as a freestanding door near the centre of the yard. The threshold is now at `[4, 0, −5.8]` and the door at `[3.4, 0, −6.4]`. The north wall spans local X `−6…1.2` and `2.8…6`, leaving a visible doorway centered over the threshold; the floor inset still includes the approach.
   - Crossing direction: `R(0) · (0, −1) = (0, −1)`, which is `W`.
   - It swings to `−Z`, away from the threshold. The open and ajar leaf clear the doorway; the closed and barred leaf span the doorway. The threshold remains reachable from the room side inside the walkable floor inset.
 - **Chambers door.** The same prop `prop_chambers_door`, crossed toward the camera with `S`.
@@ -166,8 +168,8 @@ Task 4.5 extends the proving pack for collision and door testing. All positions 
   - **Origin and floor:** origin `[21, 0, 0]`, floor X `15.22…26.78`, Z `−4.78…4.78`. An origin is the midpoint of the space's waypoint bounding box on X and Z, not their mean.
 - **New waypoints elsewhere.**
   - **Chambers:** gains `wp_player_chambers_archway [7, 0, −2]`. Its origin moves to `[7, 0, −0.5]`, and its floor Z becomes `−5.28…4.28`.
-  - **Yard:** gains `wp_glass_yard_postern [2, 0, 3]`. Its origin moves to `[2, 0, 1.5]`, and its floor Z becomes `−3.28…6.28`.
-  - The existing yard exit is repositioned with its threshold at the perimeter doorway from D8. Every existing waypoint, door and leaf swing stays on its floor. Content tests compute origins, so no hard-coded origin changes.
+  - **Yard:** gains `wp_glass_yard_postern [2, 0, 3]`. Its origin is `[2, 0, −1.4]`, and its floor Z is `−6.18…3.38`.
+  - The yard threshold `[4, 0, −5.8]` and doorway opening are at the north perimeter. The remaining yard waypoints, postern and their leaf swing stay within the floor.
 - **Hall door** (new portal `prop_record_hall_door`), chambers to hall, initially `ajar`:
   - **Chambers side:** threshold `wp_player_chambers_archway`, crossed with `W`. The door sits at `[6.4, 0, −2.6]` with yaw `0`, and the leaf swings `−Z`.
   - **Hall side:** threshold `wp_record_hall_entry`, crossed with `S`. The door sits at `[20.6, 0, 2.6]` with yaw `π`, and the leaf swings `+Z`.
@@ -176,6 +178,7 @@ Task 4.5 extends the proving pack for collision and door testing. All positions 
   - **Hall side:** threshold `wp_record_hall_postern`, crossed with `W`. The door sits at `[19.4, 0, −2.6]` with yaw `0`, and the leaf swings `−Z`.
   - Opening it closes the loop yard → chambers → hall → yard. It is opened with a portal request: a click on the leaf cycles `open → ajar → closed → barred`, so two clicks take it from `closed` to `open`, or the stage-lab portal buttons do it in one.
 - **Door clearances.** Every door uses the `oak_portal_door` shape with its leaf `0.6` m beyond its threshold, as in D8. Every landing and approach is therefore clear in every state.
+- **Doorway cues.** Every side of all three portals has paired stone jambs with a post, broad foot and cap. Their clear centre lane is `0.98` m before the operative radius, and each threshold remains more than `0.5` m from every jamb pivot. There is no lintel: the current collision projection treats overhead parts as ground blockers. The yard-to-chambers side keeps its split perimeter wall; the other five sides use the same paired jamb cue in their open rooms. Each jamb is a registered static prop.
 - **Landings.** A crossing lands on the threshold, walking away from that room's door; the first fallback lies `0.25` m further into the room.
 - **Collision props:**
 
@@ -185,7 +188,7 @@ Task 4.5 extends the proving pack for collision and door testing. All positions 
   | Chambers | `crate_stack` multi-part (a `0.9` box at `[0, 0.45, 0]` and a `0.6` box at `[0.7, 0.3, 0.3]` beside it, so the footprint is an L-shaped union) at `[11, 0, 2]`; `barrel_prop` at `[3, 0, −3]` |
   | Hall | `boulder_prop` icosahedron (radius `0.5`) at `[24, 0, −3]`; `crate_prop` at `[17, 0, 0]` |
 
-  Each prop is at least `1` m from every waypoint and off every door's approach. The new shapes join `STARTER_HOLD_SHAPES`. Each collision prop has its own `propId` (for example `prop_yard_crate`); only portal ids are shared across stages. These are stage-only props, as the proving stages' props are today. If a launch check turns out to require a registry entry, the prop gets one with `tier: 'static'`, recorded as an unplanned fix.
+  Each prop is at least `1` m from every waypoint and off every door's approach. The new shapes join `STARTER_HOLD_SHAPES`. Each collision prop has its own `propId` (for example `prop_yard_crate`); only portal ids are shared across stages. Each collision prop is registered in the pack with `tier: 'static'`, so registry lookups and stage collision geometry refer to the same content object.
 - **Hall space fields.** `tight_interior`, with an earshot and ambient mask like the chambers'.
 - **Clerk.** `char_record_clerk`, a waypoint body with the default speeds, stands idle on `wp_record_hall_desk` with no behaviour. It gets a matching `CharacterVisualBlueprint` so it is drawn and collides as a disc. The dev HUD can still focus it and send it to waypoints.
 - **Consumers updated in the same task.**
@@ -208,6 +211,12 @@ After walking the build from task 4.2, the owner found the tank-style controls h
 - **Facing (task 4.5).** The operative's `yawSpeedRadiansPerSec` rises from `6` to `12` rad/s (about `690°/s`, near the `500–720°/s` common in third-person games), so it faces a reversal in about `0.26` s. NPCs keep their speeds. The manual run records a feel verdict. While the facing catches up on a reversal the body walks backwards; if that reads badly, the fallback is a higher yaw speed (audit S-02).
 - **Doors.** Both rooms use camera yaw `0`, so the screen directions are the world directions in D8 and D10: doors are still crossed with `W` or `S`, and `W`+`A`-style diagonals still reach thresholds.
 - **Non-goal.** Facing the mouse cursor, or aiming independently of travel, is not part of this change.
+
+### D12. Lab collision-footprint view and portal jambs
+
+- The dev stage lab adds an off-by-default **Show collision outlines** toggle. In lab mode it displays depth-tested floor outlines for the resident stage's non-portal blockers using the same rectangle/circle dimensions, transformed offsets and world-space positions as direct locomotion. `PlaySession` supplies those derived blockers; the overlay subtracts the registered space origin before drawing. It is hidden outside lab mode, and its line resources are released with their resident stage graph. Portal leaves are excluded because their footprint rotates with portal state.
+- Every portal side has two stone jamb props registered as static content. The paired posts, feet and caps frame the crossing point without a lintel that the current ground-only collision model would turn into a blocker. The yard perimeter wall remains split around the existing exit.
+- The collision calculation and mesh builder use the same authored dimensions, offsets, yaw and stage coordinates. The outline is a practical in-game diagnostic for distinguishing a transform error from the tracking camera's perspective shift between a box's floor footprint and its top surface.
 
 ## Risks / Trade-offs
 

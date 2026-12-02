@@ -218,6 +218,18 @@ Task 4.3 reviewers: L43A correctness, edges and performance (`sonnet`); L43B arc
 
 Task 4.4 reviewers: correctness, logic, edges, performance and document fidelity (`gpt-5.6-sol`, high); architecture, spec, types, coverage and document coherence (`gpt-5.6-sol`, high). Both ran independently in Codex. Both PASS with no findings. The correctness reviewer confirmed the strict snapshot rejection, unchanged steer validation, no-steer behavior and unchanged deterministic collision/portal paths. The architecture reviewer confirmed all seven approved source files, no outward domain dependency, complete requested coverage and accurate shipped guidance. No finding IDs were created; both judgments and their scope are retained in [task-evidence.md](task-evidence.md#44-retire-turn-in-place-from-the-domain).
 
+## Task 4.5 review dispositions
+
+Task 4.5 reviewers: L45A correctness, logic, edges and performance (`gpt-5.6-sol`, high); L45B architecture, spec, types, coverage and document coherence (`gpt-5.6-sol`, high). Both ran independently in Codex.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| L45A-01, L45B-01 | major | Current player-view readability and a successful portal crossing were not demonstrated. | accepted in part; crossing remains unverified | The owner reviewed the normal-camera capture and accepted the doorway cues as clear enough. The automated key route did not move or cross, so no crossing is claimed; that manual movement limitation remains in [measurements.md](measurements.md). |
+| L45A-02, L45B-04 | minor | A failure while building the overlay could retain the graph lease and a partial overlay lease. | accepted | `createCollisionFootprintOverlay` rolls back its lease on failure; the residency builder disposes the already-built scene graph and sweeps cache resources before rethrowing. Added a partial-overlay rollback test. |
+| L45B-02 | minor | Tests did not cover toggle-off, leaving lab mode, or the browser visibility predicate. | accepted | `PlayInput.test.ts` checks toggle-off and unpaused refusal; `CollisionFootprintOverlay.test.ts` covers the four lab-mode/toggle combinations used by `browserMain`. |
+| L45B-03 | minor | Evidence counts and content docs were stale after jambs and the overlay were added. | accepted | Updated task evidence, measurements and the content README to distinguish six clutter props from twelve jambs and to record the latest focused/full checks. |
+| L45B-05 | minor | Design context mixed the proposal-era baseline with later task 4.5 content. | accepted | Renamed it `Proposal baseline` and linked delivered task results to `task-evidence.md`. |
+
 ## Owner decisions
 
 | ID | Decision | Recorded in |
