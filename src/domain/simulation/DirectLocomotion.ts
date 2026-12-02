@@ -43,6 +43,26 @@ export interface DirectCircleBlocker extends DirectBlockerBase {
 
 export type DirectBlocker = DirectRectangleBlocker | DirectCircleBlocker;
 
+export interface PlacedRectangleFootprint {
+  readonly kind: 'rectangle';
+  /** World XZ part centre after offset, yaw and the current hinge rotation. */
+  readonly center: DirectGroundPoint;
+  /** Stored blocker half-extents; footprint slop is already included, body radius is not. */
+  readonly halfExtents: DirectGroundPoint;
+  readonly yawRadians: number;
+}
+
+export interface PlacedCircleFootprint {
+  readonly kind: 'circle';
+  readonly center: DirectGroundPoint;
+  /** Stored blocker radius; footprint slop is already included, body radius is not. */
+  readonly radius: number;
+  readonly yawRadians: number;
+}
+
+/** A blocker placed in the world as the movement step sees it, before body-radius inflation. */
+export type PlacedCollisionFootprint = PlacedRectangleFootprint | PlacedCircleFootprint;
+
 export interface DirectSpaceGeometry {
   /** Already inset by `DIRECT_BODY_RADIUS_METERS`. */
   readonly floor: DirectFloorBounds;
@@ -189,12 +209,7 @@ interface DiscLimit {
   readonly radius: number;
 }
 
-interface RectangleLimit {
-  readonly kind: 'rectangle';
-  readonly center: DirectGroundPoint;
-  readonly halfExtents: DirectGroundPoint;
-  readonly yawRadians: number;
-}
+type RectangleLimit = PlacedRectangleFootprint;
 
 interface CircleLimit {
   readonly kind: 'circle';
@@ -284,10 +299,14 @@ function portalHingeYaw(blocker: DirectBlocker, props: WorldState['props']): num
   return blocker.hingeYawByState?.[portalState] ?? 0;
 }
 
-function blockerLimit(
+/**
+ * Places a blocker with its offset, yaw and current hinge rotation. Movement and diagnostics
+ * share this placement so a reported footprint is exactly the one that blocks.
+ */
+export function placeCollisionFootprint(
   blocker: DirectBlocker,
   props: WorldState['props'],
-): RectangleLimit | CircleLimit {
+): PlacedCollisionFootprint {
   const yawRadians = blocker.yawRadians + portalHingeYaw(blocker, props);
   const rotatedOffset = rotateGround(blocker.offset, yawRadians);
   const center: DirectGroundPoint = [
@@ -295,17 +314,23 @@ function blockerLimit(
     blocker.position[1] + rotatedOffset[1],
   ];
   if (blocker.kind === 'rectangle') {
-    return {
-      kind: 'rectangle',
-      center,
-      halfExtents: blocker.halfExtents,
-      yawRadians,
-    };
+    return { kind: 'rectangle', center, halfExtents: blocker.halfExtents, yawRadians };
+  }
+  return { kind: 'circle', center, radius: blocker.radius, yawRadians };
+}
+
+function blockerLimit(
+  blocker: DirectBlocker,
+  props: WorldState['props'],
+): RectangleLimit | CircleLimit {
+  const placed = placeCollisionFootprint(blocker, props);
+  if (placed.kind === 'rectangle') {
+    return placed;
   }
   return {
     kind: 'circle',
-    center,
-    radius: blocker.radius + DIRECT_BODY_RADIUS_METERS,
+    center: placed.center,
+    radius: placed.radius + DIRECT_BODY_RADIUS_METERS,
   };
 }
 

@@ -60,7 +60,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
 
 ## 2. Observation
 
-- [ ] 2.1 Placed collision footprints. **Commit:** `feat(domain): expose placed collision footprints`
+- [x] 2.1 Placed collision footprints. **Commit:** `feat(domain): expose placed collision footprints`
   - **Files:**
     - `src/domain/simulation/DirectLocomotion.ts`: export a pure `placeCollisionFootprint(blocker, props)`, and refactor `blockerLimit` to call it (D2);
     - `src/domain/index.ts`: the export and its type;

@@ -114,6 +114,8 @@ Positions are world coordinates, with the resident space origin reported.
 - `halfExtents` or `radius`;
 - the effective `yaw`.
 
+Implementation note (task 2.1): the domain fields are `center`, `halfExtents` or `radius`, and `yawRadians`, matching the movement limit types so the placed rectangle is the limit object itself. The placed shape carries no `propId`; `getPlacedCollisionFootprints` adds `propId` and `partIndex` and returns copies. Yaw is in radians, and local +X maps to world `(cos yaw, -sin yaw)` on XZ. The contract (task 2.3) and the probe's local-frame transform (D12) use these names and this convention.
+
 The extents come straight from the stored blocker. That blocker already includes the `0.03` m slop (`DirectGeometry.ts:86-99`), so the slop is counted once. The body-radius inflation that the movement step adds to circles is not included.
 
 `blockerLimit` is refactored to take this object and add the inflation, so movement and report share one placement. The helper returns the object `blockerLimit` needs, with no extra copy.

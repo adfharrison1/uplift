@@ -138,3 +138,30 @@ Two independent task reviewers on `sonnet` (Claude list step 1, no fallback): R1
 - the proposal's Impact and specialist-skills wording.
 
 The rows above stay as committed.
+
+## Task 2.1 review
+
+Two independent task reviewers ran on `sonnet` (Claude list step 1, no fallback):
+
+- **R1:** correctness, edges and performance.
+- **R2:** architecture, spec adherence, coverage and docs.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T21-R1-01 | minor | `getPlacedCollisionFootprints` exposed live `halfExtents` and `getWalkableFloor` the live floor, so a consumer could mutate movement geometry. | fixed | The accessors return copies (rectangle extents and floor). The new session test "returns copies…" mutates both results and rereads. The domain helper still shares the stored extents, which is deliberate (no copy on the hot path) and pinned by the domain identity test. |
+| T21-R1-02 | minor | The equivalence window (one sub-step at 1.4 m/s, about 0.023 m) let a 0.02 m rectangle inflation pass. | fixed | The test walks at 0.1 m/s (window about 0.0017 m). A scratch mutation inflating rectangles by 0.02 m now fails the test. The file was restored and its rerun passes. |
+| T21-R1-03 | nit | The circle path allocates one extra short-lived object per circle per sub-step. | no change | The measured cost is within noise (evidence below), and the limits array keeps its previous shapes. |
+| T21-R1-04 | nit | Non-finite blocker fields are not validated. | no change | They are unreachable: geometry comes from schema-validated stage and shape data, and movement already behaved this way. Task 2.3's serialiser must treat non-finite values as an error. |
+| T21-R1-05 | nit | The session door test checks only the yaw change. | no change | The domain equivalence test covers placement against movement. |
+| T21-R2-01 | minor | The step timing evidence was not recorded. | fixed | Recorded below. |
+| T21-R2-02 | minor | The design names `centre` and `yaw`; the code uses `center` and `yawRadians`. The yaw convention is unstated. | fixed | Design D2 has an implementation note with the field names, the radians unit, the mapping of local +X to world `(cos yaw, -sin yaw)`, and the copy behaviour, for task 2.3 and D12. |
+| T21-R2-03 | nit | The application README sentence on portal leaves read ambiguously. | fixed | It now reads "that accessor does not expose portal leaves…". |
+| T21-R2-04 | nit | `partIndex` counts blockers, not shape parts. | no change | The two are identical, because the geometry has one blocker per part in part order and the renderer has one mesh per part. Task 2.3's part-mapping contract test pins the join. |
+
+**Task 2.1 evidence (2 Dec 2026, reference Mac).**
+
+- **Step timing:** a scratch benchmark (not committed) ran 2000 `stepDirectLocomotion` calls at 1/60 s, with three direct bodies and 40 blockers, half rectangles and half circles. Each run reports the median of 9.
+  - **First refactor:** the placed shape carried `propId`. The median rose from 0.105–0.119 ms to 0.135–0.171 ms, so `propId` was removed from the domain shape.
+  - **Interleaved re-measure:** the previous code (stashed) gave medians of 0.117, 0.135 and 0.140 ms; the final code gave 0.115, 0.121 and 0.144 ms. There is no measurable change against a 16.7 ms frame.
+- **Checks:** domain and application tests pass, including 8 new tests (one added after review); `npm run verify` passes all four checks; `defects reconcile --check` is ok; G5 uses the bootstrap inventory.
+- **Interim state:** the new accessors have no runtime consumer until task 2.3, as planned.

@@ -11,7 +11,14 @@
  * passes the frame's steer to a direct focus body whenever it changes. No DOM, Three.js, or
  * content pack.
  */
-import type { DirectBlocker, DirectGeometry, PortalState } from '../../domain/index.js';
+import {
+  type DirectBlocker,
+  type DirectFloorBounds,
+  type DirectGeometry,
+  placeCollisionFootprint,
+  type PlacedCollisionFootprint,
+  type PortalState,
+} from '../../domain/index.js';
 import type { GroundVector } from '../input/ControlFrame.js';
 import { buildDirectGeometry } from '../locomotion/DirectGeometry.js';
 import type { RenderFrame, RenderFrameBuilder } from '../rendering/RenderFrameBuilder.js';
@@ -186,6 +193,41 @@ export class PlaySession {
         .get(spaceId)
         ?.blockers.filter((blocker) => blocker.hingeYawByState === undefined) ?? []
     );
+  }
+
+  /**
+   * Every blocker of a space, door leaves included, placed with the current world props exactly
+   * as the movement step places it (slop included, body radius not). `partIndex` is the part's
+   * position among its prop's blockers. An unknown space gives an empty list.
+   */
+  public getPlacedCollisionFootprints(
+    spaceId: string,
+  ): ReadonlyArray<
+    PlacedCollisionFootprint & { readonly propId: string; readonly partIndex: number }
+  > {
+    const blockers = this.directGeometry.get(spaceId)?.blockers ?? [];
+    const props = this.coordinator.getWorldState().props;
+    const partCounts = new Map<string, number>();
+    return blockers.map((blocker) => {
+      const partIndex = partCounts.get(blocker.propId) ?? 0;
+      partCounts.set(blocker.propId, partIndex + 1);
+      const placed = placeCollisionFootprint(blocker, props);
+      // Copy the stored extents so a diagnostic consumer cannot reach live movement geometry.
+      return placed.kind === 'rectangle'
+        ? {
+            ...placed,
+            halfExtents: [placed.halfExtents[0], placed.halfExtents[1]] as const,
+            propId: blocker.propId,
+            partIndex,
+          }
+        : { ...placed, propId: blocker.propId, partIndex };
+    });
+  }
+
+  /** World floor bounds of a space, already inset by the body radius; `null` when unknown. */
+  public getWalkableFloor(spaceId: string): DirectFloorBounds | null {
+    const floor = this.directGeometry.get(spaceId)?.floor;
+    return floor === undefined ? null : { ...floor };
   }
 
   /** World origin for any registered space with a stage; used to align stage-local diagnostics. */
