@@ -141,6 +141,17 @@ Transforming the vertices themselves, at most a few dozen per part, is exact und
 
 When the stage is warming, or `drawnTick` is behind the simulation tick, the drawn fields are null. `browserMain` records `drawnTick` after each `renderer.render`. Entity records carry the body's drawn `heightRange` the same way.
 
+Implementation note (task 2.3): `worldTick` advances only with discrete effects, so bodies move every fixed step without a tick. `browserMain` therefore records the drawn `RenderFrame` and residency generation, and drawn fields are reported only while that frame's `worldTick` and `elapsedSimulationSeconds` equal the world's and the generation is current. A door change dispatches without a tick, so a portal prop's drawn fields also require its drawn portal state to equal the world's. The summary reports `simulationSeconds` beside `tick`. Stage blueprints author prop positions in the world frame; light positions are drawn as authored inside the stage-local scene, so a light's world position adds the stage origin. Part records come from the shape library, so they exist (with null drawn fields) before the first draw.
+
+Implementation note (task 2.3 review): further deviations from this section, recorded so later tasks build on the shipped contract.
+- **Freshness:** drawn readings also require the session view settings recorded at the last draw (focus, zoom, lab mode, free-cam offset, focus override) to equal the current ones. `browserMain` records drawn frames with an exported `createDrawnFrameRecorder`, only in development builds, and part and entity records carry `drawnSeconds` beside `drawnTick`.
+- **Stage consistency:** every list follows the stage the residency holds (through a `stages` handle), not the session's resident stage, so a cursor's generation and the records always describe one stage.
+- **Cursor:** base64 of `{q, s, g, k}` (query, stage id, generation, sort key), validated by hand as untrusted input; a cursor for another query is malformed. Sort keys break ties with the record's own id (entities by semantic id then entity id, props and lights by semantic id then their id, footprints by prop id then part index, doors by prop id).
+- **Errors:** a throwing port, a malformed record or a non-finite number gives `port_failed`; a `null` request is accepted, and only a string cursor is echoed.
+- **Handles:** `packId`, `theme`, `shapes`, `stages`, `session`, `coordinator`, `residency`, `drawnGraph`, `drawn`, `canvas`, `renderer`, `frameReadout`; the camera comes from the drawn graph. Installation goes through an exported `loadAgentPlaytestContract(load, install, onFailure)` inside the DEV block.
+- **Frame timing:** a hidden GPU string (extension missing) is also flagged `unrepresentative`.
+- **Screen rectangles:** null when the geometry crosses the camera plane.
+
 **Projection.** `project()` returns null unless `residency.canDraw()` is true and the drawn graph is current. It uses the drawn camera's existing `matrixWorldInverse` and `projectionMatrix`, and the objects' existing `matrixWorld` with geometry bounds that are already computed. It never calls `updateMatrixWorld`, `Box3.setFromObject` or `computeBoundingBox`. A part without precomputed bounds falls back to its world position as a point rectangle.
 
 Rectangles are canvas CSS pixels. The summary's renderer pixel ratio and drawing-buffer size let `analyse` convert them exactly.
@@ -381,7 +392,7 @@ The probe is a script, so it is repeatable. It has two files:
    - **Rectangle:** transform the drawn extent's corner set into the footprint's local frame (centre and yaw). Compare each local half-extent, plus slop, with the footprint's. Under-size beyond `0.01` m is a finding. Over-size is reported as spare clearance.
    - **Circle:** the footprint is conservative by design. Containment means the part's farthest drawn XZ point from the centre, plus slop, is within the radius plus `0.01` m. A failure is a finding. The spare radius is reported descriptively. An icosahedron's spare radius is expected, and is not a finding.
    - **Height:** a blocking part whose `heightRange.min` is above the operative's drawn height is put in the known overhead-blocking category. The roadmap records this as over-blocking, not as a missing footprint.
-   - **Timing:** comparison happens only when `drawnTick` equals the footprint read's tick. Otherwise the driver waits a frame and retries, up to `10` times.
+   - **Timing:** comparison happens only when the part's drawn fields are non-null (the contract withholds them whenever the drawing lags the simulation, door state, residency or view) and its `drawnTick` and `drawnSeconds` equal the summary's `tick` and `simulationSeconds` read in the same pass. Otherwise the driver waits a frame and retries, up to `10` times. Tick equality alone is not enough: bodies move and doors change without a tick.
 
 2. **Walk pass** (`planApproach`, `contactClearance` and `nearestLimit`), per rectangle face along the part's local axes, or per four world directions for a circle:
    - **Start:** plan a start point `0.8` m out along the face normal, through the face centre within `0.1` m laterally. Reach it by a feedback loop: hold the camera-relative key nearest to the needed heading (the keys come from the summary camera yaw and the matrix `controls` surface), then re-read the position.

@@ -10,6 +10,7 @@ import {
   type ControlYaw,
   type EpochVisualTheme,
   PlaySession,
+  type RenderFrame,
   RenderFrameBuilder,
   type ShapeLibrary,
   type StageSceneBlueprint,
@@ -146,10 +147,11 @@ export function bootCampaignPage(
   const registry = new EpochModuleRegistry();
   registry.registerPack(launch.pack);
   const clock = browserClock(ownerWindow);
+  const telemetry = new BrowserSessionTelemetry(clock);
   const coordinator = new SimulationCoordinator({
     epochId: launch.pack.epochId,
     registry,
-    telemetry: new BrowserSessionTelemetry(clock),
+    telemetry,
     saveRepository: new BrowserSaveRepository(clock),
     clock,
   });
@@ -292,6 +294,11 @@ export function bootCampaignPage(
   // The previous render frame's control yaw; this frame's camera is not built yet.
   let control: ControlYaw | null = null;
 
+  // Development builds record what was drawn, so agent readings can detect a lagging draw.
+  const drawnFrames = import.meta.env.DEV
+    ? createDrawnFrameRecorder(session, () => residency.generation())
+    : null;
+
   let previousMs = ownerWindow.performance.now();
   const onFrame = (nowMs: number): void => {
     const dtSeconds = computeFrameDeltaSeconds(previousMs, nowMs);
@@ -324,6 +331,7 @@ export function bootCampaignPage(
           ?.setVisible(
             shouldShowCollisionFootprints(session.getLabMode(), lab.collisionFootprintsVisible()),
           );
+        drawnFrames?.apply(renderFrame);
         const selection = lab.selection();
         applyRenderFrameToScene(
           graph,
@@ -340,6 +348,7 @@ export function bootCampaignPage(
       },
       render: (graph) => {
         renderer.render(graph.scene, graph.camera);
+        drawnFrames?.render();
       },
       clear: () => {
         renderer.clear();
@@ -364,6 +373,33 @@ export function bootCampaignPage(
       }
     }
   };
+  if (import.meta.env.DEV) {
+    loadAgentPlaytestContract(
+      () => import('./agentPlaytestContract.js'),
+      (contract) => {
+        contract.installAgentPlaytestContract(
+          globalThis,
+          contract.createAgentPlaytestPorts({
+            packId: launch.pack.packId,
+            theme: launch.theme,
+            shapes: launch.shapes,
+            session,
+            coordinator,
+            residency,
+            drawnGraph,
+            stages: launch.stages,
+            drawn: () => drawnFrames?.drawn() ?? null,
+            canvas,
+            renderer,
+            frameReadout,
+          }),
+        );
+      },
+      (error) => {
+        recordAgentPlaytestLoadFailure(telemetry, launch.pack.epochId, error);
+      },
+    );
+  }
   startCampaignFrameLoop(ownerWindow, onFrame, (error) => {
     const message = error instanceof Error ? error.message : 'frame_error';
     const panel = ownerDocument.querySelector('[data-dev-hud-panel="stage"]');
@@ -372,6 +408,97 @@ export function bootCampaignPage(
       status.textContent = `frame_error: ${message}`;
     }
   });
+}
+
+/**
+ * Loads the development agent playtest contract without blocking boot. A rejected load or a
+ * failing install goes to `onFailure` and never reaches the frame loop.
+ */
+export function loadAgentPlaytestContract<M>(
+  load: () => Promise<M>,
+  install: (module: M) => void,
+  onFailure: (error: unknown) => void,
+): void {
+  void Promise.resolve()
+    .then(load)
+    .then(install)
+    .catch((error: unknown) => {
+      onFailure(error);
+    });
+}
+
+type DrawnViewSource = Pick<
+  PlaySession,
+  'getFocusEntityId' | 'isZoomedOut' | 'getLabMode' | 'getFreeCamOffset' | 'getCameraFocusOverride'
+>;
+
+/**
+ * Records the frame applied this animation frame and, after `renderer.render`, the drawn frame,
+ * residency generation and the session view settings that change the drawing without a step.
+ * The agent playtest contract compares them with the live state before trusting drawn readings.
+ */
+export function createDrawnFrameRecorder(
+  session: DrawnViewSource,
+  generation: () => number,
+): {
+  readonly apply: (frame: RenderFrame) => void;
+  readonly render: () => void;
+  readonly drawn: () => {
+    readonly generation: number;
+    readonly renderFrame: RenderFrame;
+    readonly view: {
+      readonly focusEntityId: string;
+      readonly zoomedOut: boolean;
+      readonly labMode: boolean;
+      readonly freeCamOffset: readonly [number, number, number];
+      readonly cameraFocusOverride: readonly [number, number, number] | null;
+    };
+  } | null;
+} {
+  let applied: RenderFrame | null = null;
+  let drawn: ReturnType<ReturnType<typeof createDrawnFrameRecorder>['drawn']> = null;
+  return {
+    apply: (frame) => {
+      applied = frame;
+    },
+    render: () => {
+      if (applied === null) return;
+      const offset = session.getFreeCamOffset();
+      drawn = {
+        generation: generation(),
+        renderFrame: applied,
+        view: {
+          focusEntityId: session.getFocusEntityId(),
+          zoomedOut: session.isZoomedOut(),
+          labMode: session.getLabMode(),
+          freeCamOffset: [offset[0], offset[1], offset[2]],
+          cameraFocusOverride: session.getCameraFocusOverride(),
+        },
+      };
+    },
+    drawn: () => drawn,
+  };
+}
+
+/** Records a contract load failure in the session telemetry sink, never throwing. */
+export function recordAgentPlaytestLoadFailure(
+  telemetry: Pick<SessionTelemetryPort, 'record'>,
+  epochId: string,
+  error: unknown,
+): void {
+  try {
+    telemetry.record({
+      epochId,
+      worldTick: 0,
+      level: 'warn',
+      category: 'dev_tools',
+      actorId: 'agent_playtest_contract',
+      action: 'load_failed',
+      message: error instanceof Error ? error.message : String(error),
+    });
+  } catch {
+    // Diagnostics must not disturb the page.
+  }
 }
 
 /** Wall-clock delta between animation frames (seconds), matching the campaign loop. */

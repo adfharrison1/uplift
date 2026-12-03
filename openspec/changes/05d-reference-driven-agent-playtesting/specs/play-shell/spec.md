@@ -39,7 +39,7 @@ The summary SHALL report the resident view: identity and stage state, camera, pa
   - the pack id, the focus entity id, the resident stage and space ids, and the resident generation;
   - the warming or drawing state;
   - the camera mode, position, target and field of view, and the zoom-out flag;
-  - the paused and lab-mode states and the simulation tick;
+  - the paused and lab-mode states, the discrete world tick and the elapsed simulation time;
   - each position's coordinate frame;
   - the canvas CSS size, the renderer pixel ratio and the drawing-buffer size;
   - the unmasked GPU renderer string, or null;
@@ -48,7 +48,7 @@ The summary SHALL report the resident view: identity and stage state, camera, pa
 #### Scenario: Focus moves under real input
 
 - **WHEN** a held movement key walks the focus body for one second
-- **THEN** a later summary SHALL report a different focus position in the stated frame and an advanced tick
+- **THEN** a later summary SHALL report a different focus position in the stated frame and an advanced simulation time
 
 #### Scenario: Room change while warming
 
@@ -105,7 +105,7 @@ The contract SHALL report, for the resident space, every collision footprint par
 
 ### Requirement: The contract reports drawn mesh extents per part
 
-Each prop part record SHALL carry its drawn ground extent and height range, taken from the drawn part's vertices in world space, and the tick its matrices were last drawn for. These fields SHALL be null while the stage is warming, or while the drawn tick is behind the simulation tick. Entity records SHALL carry the drawn height range of the body.
+Each prop part record SHALL carry its drawn ground extent and height range, taken from the drawn part's vertices in world space, and the tick its matrices were last drawn for. These fields SHALL be null while the stage is warming, or while the drawn frame is behind the simulation state (its tick, simulation time or a door's state). Entity records SHALL carry the drawn height range of the body.
 
 #### Scenario: Mesh extents while warming
 

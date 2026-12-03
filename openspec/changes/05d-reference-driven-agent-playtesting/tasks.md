@@ -94,7 +94,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
   - **Docs:** interfaces README and AGENTS.
   - **Verify:** `npx vitest run tests/unit/interfaces/FrameReadout.test.ts tests/unit/interfaces/StageResidency.test.ts`.
 
-- [ ] 2.3 The agent playtest contract. **Commit:** `feat(interfaces): expose the development agent playtest contract`
+- [x] 2.3 The agent playtest contract. **Commit:** `feat(interfaces): expose the development agent playtest contract`
   - **Files:**
     - new `agentPlaytestContract.ts` (core, ports, install; D2);
     - `browserMain.ts` (handles and the DEV `void import()`);
@@ -118,7 +118,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
       - a door state change reflected in the door query and the leaf footprint;
       - per-part drawn extents from transformed vertices (a `30°` yawed box against its exact corners);
       - one mesh per shape part in order;
-      - drawn fields null while warming and while `drawnTick` lags, valid after one drawn frame;
+      - drawn fields null while warming and while the drawing lags the simulation (tick, simulation time, generation, door state or view), valid after one drawn frame;
       - entity height ranges;
       - off-screen and warming rectangles null;
       - a throwing port giving a typed error;
@@ -246,7 +246,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
       - an icosahedron circle with spare radius is descriptive only;
       - a circle that fails containment is a finding;
       - an overhead part is classified as known overhead blocking;
-      - a lagging `drawnTick` is retried, not compared.
+      - a part with null drawn fields, or whose `drawnTick` and `drawnSeconds` differ from the summary read in the same pass, is retried, not compared.
     - **Walk-pass functions:**
       - a clearance of `0.22` m plus half a sub-step is clean, and `0.30` m is flagged;
       - the nearest limit is another body, giving obstructed;

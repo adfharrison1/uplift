@@ -192,3 +192,56 @@ Two independent task reviewers ran on `sonnet` (Claude list step 1, no fallback)
   - **Supported here:** the windowed percentile scenarios (odd, even, refilled, empty, skipped).
   - **Left for task 2.3:** the contract readings, draw calls, triangles, the GPU string and the `unrepresentative` flag.
 - **Intermittent failure (not caused by this change):** one full run failed `LocalDiskBridgeHttp/storage.test.ts`, "rejects substituted root links over HTTP without touching outside data". The suite passed alone (20/20), and the next full run passed all four checks. In task 1.1, two other loopback HTTP tests failed once under load. This is reported to the owner as a candidate defect, not fixed here.
+
+## Task 2.3 review
+
+Two independent task reviewers on `sonnet` (Claude list step 1, no fallback): R1 correctness, trust boundary, cost and containment; R2 architecture, spec adherence, coverage and docs.
+
+**Amendment found during implementation (recorded here, R2-04).** `worldTick` advances only with discrete effects; bodies move every fixed step without a tick, and a door change dispatches without one. The change's own ADDED requirements assumed otherwise. Revised in the same task:
+
+- the play-shell summary now lists the discrete tick and the elapsed simulation time;
+- the scenario "Focus moves under real input" expects advanced simulation time instead of an advanced tick;
+- the drawn-extents requirement nulls drawn fields while the drawn frame lags the simulation state (tick, simulation time or a door's state);
+- design D2 gained two implementation notes;
+- D12's timing rule and the task 2.3 and 4.3 bullets were reworded to match.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T23-R2-01 | major | The DEV-block check counted braces up to the import, so an `else` branch or a later arrow body could pass. | fixed | `devBlocks` matches braces from each block start, and the import must lie inside a block. New fixtures cover after-block, `else` and later-arrow escapes. |
+| T23-R2-02 | minor | The import regexes missed template-literal and chained dynamic imports and had no re-export or multi-line fixtures. | fixed | Any `import(` whose argument names the module is counted; a `typeof import(...)` is a static type import. Fixtures cover chained, template, `export *` and multi-line forms. |
+| T23-R2-03 | minor | The top-level scan is a heuristic. | fixed | Documented in the test as erring towards flagging. |
+| T23-R2-04 | major | The spec amendment was not recorded, and D12 still gated on tick equality. | fixed | See the amendment paragraph above. Records carry `drawnSeconds`. |
+| T23-R2-05 | minor | The deviations from D2 (cursor, handles, loader, hidden-GPU flag, sort keys) were undocumented. | fixed | A D2 implementation note lists them. |
+| T23-R2-06 | minor | The footprint join test was tautological. | fixed | Each crate-stack box footprint centre equals its drawn extent centre, and its half-extents equal the drawn half-extents plus 0.03 m. Each prop's part count equals its footprint count. |
+| T23-R2-07 | minor | The entity height assertion was weak, the warming test covered props only, and off-screen was tested only on `VertexBounds`. | fixed / accepted | The height range is bounded and `drawnSeconds` is pinned. Off-screen stays a `VertexBounds` unit test, because the shipped camera rarely sees a prop off screen. |
+| T23-R2-08 / R1-05 | minor | The page's drawn-frame recording was re-implemented in the test harness, not exercised. | fixed | `createDrawnFrameRecorder` is exported from `browserMain` and used by both the page and the harness. |
+| T23-R2-09 | minor | Non-finite values were not rejected (T21-R1-04 follow-up). | fixed | `plain()` rejects non-finite numbers as `port_failed`, and a test covers it. |
+| T23-R2-10 | minor | `spaceId` and the lists followed the session's next stage while `stageId` and `generation` followed the residency, for one frame. | fixed | Every list follows the residency's stage through a `stages` handle. A test covers the window between a focus change and the swap. |
+| T23-R2-11 | nit | Test guides do not mention the new suites. | deferred | The tests README and AGENTS are owned by task 3.1 onwards, which already lists them. |
+| T23-R1-01 | minor | Geometry partly behind the camera gave a rectangle that was too small. | fixed | Any vertex at or behind the camera plane makes the rectangle null (documented). A long-slab test covers it, with new centring and canvas-clipping assertions. |
+| T23-R1-02 | minor | A `null` request threw, and object cursors were echoed and frozen. | fixed | A `null` request is accepted, and the cursor is echoed as `String(...)`. A test covers both. |
+| T23-R1-03 | minor | Sorting, slicing and cloning ran outside the failure boundary. | fixed | All of it now runs inside `try`. A test covers a non-array port. |
+| T23-R1-04 | minor | Paging skipped records that share a sort key. | fixed | Keys break ties with the record id. A test pages three props sharing one semantic id at limit 1. |
+| T23-R1-06 | minor | Session view changes between frames left a stale camera. | fixed | The recorded view is compared with the current one, and a test covers a zoom toggle while paused. |
+| T23-R1-07 | minor | Entity position is world state, but its drawn rectangle comes from the interpolated pose. | accepted | Documented in the interfaces README; the gap is at most one fixed step. |
+| T23-R1-08 | minor | The purity test could not detect matrix or bounds calls. | fixed | Spies on `updateMatrixWorld`, `updateWorldMatrix`, `computeBoundingBox`, `computeBoundingSphere` and `Box3.setFromObject` must record no calls during each read sweep. |
+| T23-R1-09 | minor | The generation clause was not isolated, and screen conversion was loosely checked. | fixed | A paused away-and-back swap leaves only the generation different. Scratch mutations removing the generation clause or the view clause each failed one test, and the file was restored. A centred box maps to the canvas centre. |
+| T23-R1-10 | nit | Production builds recorded drawn frames for nothing. | fixed | The recorder is created only when `import.meta.env.DEV` is true. |
+| T23-R1-11 | nit | A loader that throws synchronously could escape. | fixed | The load is wrapped in `Promise.resolve().then(load)`, and a test covers it. |
+| T23-R1-12 | nit | The boundary checks are heuristic, and the design said Zod for the cursor. | fixed | Both are documented: the heuristic in the test, the hand validation in the D2 note. |
+| T23-R1-13 | nit | Prop `yawRadians` excludes the hinge. | accepted | Documented. Footprints carry the effective yaw. |
+
+**Task 2.3 evidence (3 Dec 2026).**
+
+- **Contract and boundary suites:** the contract suite passes 30 tests and the boundary suite 4.
+- **Production build:** `npm run build` produced a single bundle (`index-*.js`). `grep -rl "__UPLIFT_AGENT_PLAYTEST__\|agentPlaytestContract" dist/` exited 1, so neither string is present.
+- **Live check:** in `npm run dev`, a headed `playwright cli -s=uplift-contract` session read `summary()`, `frameTiming()` and `props({limit:2})` through `eval`. It reported:
+  - **Stage:** `stage_player_chambers` drawing at generation 1, focus `char_player_operative` at `[8,0,1]`, camera `tracking_volume`, stage origin `[7,0,-0.5]`.
+  - **GPU:** `ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)`.
+  - **Frame timing:** 283 samples, median 16.7 ms, p95 17.7 ms, max 175.6 ms, 23 draw calls, 304 triangles.
+  - **Props:** prop records with drawn part extents.
+  - **Capabilities:** the seven unavailable ones.
+  - **Console:** only a pre-existing `favicon.ico` 404.
+
+  That run predates the review fixes (no `drawnSeconds`). A second run on the final code, shortly after load, reported generation 1 drawing at `simulationSeconds` 1.52 with `drawnSeconds` 1.52 on the operative and a barrel part; the operative's height range was 0.67 to 1.84 m. Frame timing was 79 samples, median 16.8 ms and p95 33.1 ms, early in the window. A rebuilt production bundle again contained neither string (`grep` exit 1). The session was closed and port 5173 checked free.
+- **Full gate:** `npm run verify` passes all four checks, and `defects reconcile --check` is ok.
