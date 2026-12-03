@@ -26,7 +26,8 @@
     "roadmap:next": "node scripts/project-status.mjs roadmap",
     "defects": "node scripts/project-status.mjs defects",
     "change:archive": "node scripts/archive-change.mjs",
-    "apply:checkpoint": "node scripts/openspec-apply-checkpoint.mjs"
+    "apply:checkpoint": "node scripts/openspec-apply-checkpoint.mjs",
+    "playtest:analyse": "node scripts/playtest/analyse.mjs"
   },
   "lint-staged": {
     "*.{ts,mjs}": [

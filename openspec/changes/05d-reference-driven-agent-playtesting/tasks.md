@@ -135,7 +135,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
 
 ## 3. Instruments
 
-- [ ] 3.1 Capture analysis. **Commit:** `feat(tooling): add playtest capture analysis`
+- [x] 3.1 Capture analysis. **Commit:** `feat(tooling): add playtest capture analysis`
   - **Files:**
     - `scripts/playtest/analysis-core.mjs` and `analyse.mjs` (D4, D6 input rules);
     - `package.json` (`playtest:analyse`).

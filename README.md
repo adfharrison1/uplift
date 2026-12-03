@@ -122,6 +122,14 @@ Do not link into a folder the harness already reads through another path; Cursor
 
 **Platform notes.** The target MacBook Pro has an integrated and a discrete GPU. macOS chooses between them, so record which GPU served a timing. Run timed and visual sessions headed, in a visible window, because headless browsers may fall back to a software renderer.
 
+**Capture analysis.** `npm run playtest:analyse` measures one image and writes a descriptive JSON report to .playtest/analysis, named after the image and the first eight hex digits of its SHA-256. An explicit report path must be a .json file under .playtest and may not replace the image or the input file. The tool reads the image once, hashes those bytes and feeds the same bytes to ffprobe and ffmpeg on stdin, so a file name never reaches either tool. Colour profiles and orientation metadata are not applied, alpha is dropped (the report notes both), and HDR or wide-gamut sources are refused. An optional JSON input names a palette, figure rectangles, ignored regions such as letterbox bars, value bands, tier rectangles and reserved hues; the input file's schema is in scripts/playtest/analysis-core.mjs. All lightness is perceptual Oklab L. The report gives a lightness histogram and spread, value-band occupancy, figure-to-ground contrast, dominant colours with their nearest palette role and distance, and blank, flat and uniform flags calibrated on the shipped rooms. Readings describe a frame; they never judge it.
+
+```bash
+npm run playtest:analyse -- .playtest/captures/yard.png --input .playtest/round/input.json
+```
+
+It refuses a missing, linked or oversized file, a flag-like or URL input, an undecodable image, an image over 16 megapixels, a rectangle outside the frame and ignored regions covering the whole frame with exit 2, naming the input, and a missing FFmpeg or ffprobe with exit 3; neither writes a report. Capture the canvas without the development HUD, which is drawn over it.
+
 **Output.** Captures, sheets and probe output go to the .playtest folder at the repository root, which Git ignores. Only owner picks are committed, to a design look library that is planned and not yet present.
 
 ---

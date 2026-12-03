@@ -245,3 +245,57 @@ Two independent task reviewers on `sonnet` (Claude list step 1, no fallback): R1
 
   That run predates the review fixes (no `drawnSeconds`). A second run on the final code, shortly after load, reported generation 1 drawing at `simulationSeconds` 1.52 with `drawnSeconds` 1.52 on the operative and a barrel part; the operative's height range was 0.67 to 1.84 m. Frame timing was 79 samples, median 16.8 ms and p95 33.1 ms, early in the window. A rebuilt production bundle again contained neither string (`grep` exit 1). The session was closed and port 5173 checked free.
 - **Full gate:** `npm run verify` passes all four checks, and `defects reconcile --check` is ok.
+
+## Task 3.1 implementation findings
+
+The calibration walk was the first time an agent played the build through the contract. Every movement used held keys, as a player would: one Playwright `run-code` call per hold presses the key, waits on a contract condition every animation frame, and releases it. This follows the owner's instruction of 3 Dec 2026: "no taps, key holds only unless the task specifically calls for small adjustments". It surfaced the following.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T31-P-01 | minor | The `doors` query reports a door's blueprint target even when the resident room is that target. From the chambers, `prop_chambers_door` named the chambers. | open defect | `RDAP-DOOR-TARGET-01` in the ledger, owned by this change. Task 3.1 is at its file cap, so the fix is unplanned work for the owner to schedule: a small follow-up commit or the closing task 7.1. |
+| T31-P-02 | major (process) | `playwright cli screenshot canvas` includes the development HUD drawn over the canvas (waypoint buttons, readout text), which would distort every reading. The design calls for canvas-only captures. | accepted | The calibration captures hid `[data-shell-layer="dev-hud"]`, waited two frames, captured the canvas and restored the layer. The README now warns about the HUD. Owners: task 4.2 (smoke capture), task 3.3 (sheet captures) and task 5.2 (`play.md` capture procedure) must use the same hide-capture-restore step. |
+| T31-P-03 | minor (process) | Polling the contract through separate CLI calls (about a second each) overshot targets while a key was held, and the operative ended pinned in a corner. Taps would fix the overshoot but do not play like a player. | accepted | Holds are released from inside the page with `page.waitForFunction(..., { polling: 'raf' })`, so a release lands within a frame. Task 5.2's `play.md` documents this hold pattern, and task 4.3's probe uses it. |
+| T31-P-04 | minor (content observation) | The record hall doorway's jambs stand at z = -2.6 inside the chambers, whose floor runs to z = -5.28. The operative could walk around the doorway and end up behind the ajar leaf, still in the chambers. | recorded | Content geometry for the collision probe (task 4.3) and the pilot room probe (task 6.5) to report. Not changed here. |
+| T31-P-05 | info | Captures through Playwright are at the browser's device scale (2400×1978 for a 1200×989 canvas), so a capture exceeds 4 megapixels and dominant colours use a stride. | recorded | The summary's canvas sizes let tools convert. Task 3.3 fixes capture scale for judge sheets. |
+
+**Task 3.1 evidence (3 Dec 2026).**
+
+- **Tool:** FFmpeg and ffprobe 9.1 (Homebrew), completing the task 1.1 install record.
+- **Route:** the headed `uplift-cal` session at http://127.0.0.1:5173 walked from the chambers to the yard, back to the chambers, then to the record hall. It used held keys only: A until x ≤ 6.05, S until the yard, W until the chambers, D until x ≥ 6.95, W until the hall.
+- **Captures:** each room was captured with the HUD hidden. The files stay under `.playtest/calibration/` (ignored).
+
+| Room | SHA-256 (first 12) | p99 L | L std | median L | bands over 2 % (of 5) |
+| --- | --- | --- | --- | --- | --- |
+| chambers | a9808b632277 | 0.2921 | 0.0217 | 0.284 | 1 |
+| yard | 65badc6d981f | 0.2921 | 0.0326 | 0.284 | 1 |
+| record hall | 3b04626451d2 | 0.2921 | 0.0212 | 0.284 | 1 |
+
+- **Thresholds:** half the lowest room value gives blank 0.146 (from p99 L 0.2921) and flat 0.0106 (from L std 0.0212). With these thresholds `npm run playtest:analyse` flags none of the three captures.
+- **Value observation:** every room puts its pixels in a single one of five lightness bands around L 0.28. This is a descriptive reading for the owner's base-look round (task 6.1), not a verdict.
+
+## Task 3.1 review
+
+Two independent task reviewers ran on `sonnet` (Claude list step 1, no fallback): R1 covered correctness, numerics, trust boundary and cost; R2 covered architecture, spec adherence, coverage and docs. Both verified the Oklab constants and the Machado 2009 matrices against their sources. R2 also reproduced the calibration readings and hashes.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T31-R1-01 | major | `out === absolute` was a string comparison, so a case-folded `--out` on APFS replaced the source image. `--out` could also overwrite the input JSON or any other file. | fixed | A report must be a `.json` file under `<cwd>/.playtest/`. This is checked lexically before any directory is created, then by real path to catch links. An existing target is compared with the image and the input by device and inode. Tests cover output outside `.playtest`, a non-JSON output, and a case-folded output onto the input JSON. |
+| T31-R1-02 | major | ffmpeg's image2 demuxer expanded `%d` in a `file:` name, so it decoded a different file from the one hashed. | fixed | The image is read once and hashed, then the same bytes go to ffprobe and ffmpeg on stdin (`-f image2pipe`, `-protocol_whitelist pipe`, `pipe:0`). A test checks that no file name reaches a tool argument and that stdin carries the hashed bytes. A real-FFmpeg check analysed a black `a%d.png` next to a white `a1.png` and read black. |
+| T31-R1-03 | major | Autorotation reflowed EXIF-rotated pixels into the probed geometry with exit 0. | fixed | `-noautorotate`, so the pixels are read as stored, and the report notes that orientation is ignored. A test asserts the flag. A real rotated-JPEG check was not run, because no EXIF writer is installed (limit recorded). |
+| T31-R1-04 | major | Dominant-colour sampling above 4 MP aliased against even row widths. | fixed | The sampling grid's column offset steps with each row. A 64×64 alternating-column test with a 2,048-pixel full-scan option (an even stride of 2, as above 4 MP) reads a 50/50 split, and a scratch mutation back to linear stepping failed it before being restored. A first 2048×2048 version timed out under parallel verify, so the full-scan limit became an analysis option. |
+| T31-R1-05 | minor | Per-pixel `ignore.some`, `signals.some` and a quadratic ring check, with unbounded arrays. | fixed | Ignore, signal and rectangle coverage are rasterised once. Every input array is capped at 64 entries, and a schema test covers the cap. |
+| T31-R1-06 | minor | The whole file was read before any size cap, and the JSON input had no cap. | fixed | `lstat` size caps apply before reading: 256 MiB for images, 1 MiB for input JSON. |
+| T31-R1-07 | minor | HDR and wide gamut were not refused (D13), and alpha was silently dropped. | fixed | ffprobe reports transfer, primaries and pixel format. PQ, HLG and BT.2020 sources are refused with exit 2. Alpha and palette formats are noted in the report. Tests cover both. |
+| T31-R1-08 | minor | A fully ignored frame passed with null readings. | fixed | Exit 2, "ignore regions cover the whole frame", with a test. |
+| T31-R1-09 / R2-01 | major / minor | The real runner was untested: missing-tool mapping, overflow, stdin, timeout. There was no stderr in messages and no timeout. | fixed | `runTool` gained a 60 s kill and is tested with Node child processes for ENOENT (with the setup pointer), overflow, stdin echo and a timeout. Refusal messages carry a short stderr tail. Exit 3 is tested for both ffprobe and ffmpeg. |
+| T31-R1-10 | nit | LUT and allocation costs, the lower-middle median convention, achromatic reserved hues, stale tmp files, `--` prefix, `a:b.png` false positive, format sniffing. | partly fixed | The median convention is now documented in the core. Image-only demuxing (`image2pipe`) closes the format-sniffing point. Cost stays acceptable: the reviewer measured 14 s and 1.46 GB at 16 MP. The other points are accepted as safe or negligible. |
+| T31-R1-11 | minor | Test gaps: the blank boundary, deutan, the tiers sum, hue wrap, stride, output cases, `%d` names, a short frame. | fixed | Tests were added for the 98.5 % and 99 % blank boundary, exact deutan red, exact greyscale red, exact tier bands, a negative-angle hue match, stride, the output cases and the stdin-only arguments. |
+| T31-R2-02 | minor | `--out` was unconfined and undocumented. | fixed | As T31-R1-01, and documented in the README. |
+| T31-R2-03 | minor | Undecodable and over-cap messages did not name the input. | fixed | Every refusal names the input, and the tests assert the name for each case. |
+| T31-R2-04 | minor | Weak assertions: deutan, greyscale, ignore not checked for every reading, tiers, over-cap decode, untested D6 paths. | fixed | Ignore is now tested against figure-to-ground, tiers and reserved hues. Over-cap is tested to never call ffmpeg. There are new tests for symlinks, directories, non-JSON input and the schema limits. |
+| T31-R2-05 | minor | The stride is applied only to dominant colours. That was undocumented. | fixed | Documented in the core. Every other reading uses every counted pixel, which is the more accurate reading of D4. |
+| T31-R2-06 | nit | README `--out` wording, the test guides' claim about injected fs, and the wording on room values. | fixed | README, tests README and AGENTS reworded. Calibrated thresholds are named as the one exception. |
+| T31-R2-07 | nit | Whole-file read, `%` names. | fixed | As T31-R1-02 and R1-06. |
+| T31-R2-08 | info | `RDAP-DOOR-TARGET-01` is well formed, but not yet a task. | open | The owner was asked whether to schedule it as recorded task 2.4 or under the closing task 7.1. |
+
+**Supplementary evidence (3 Dec 2026, after the fixes).** The rewritten wrapper reproduced the three calibration readings exactly (identical hashes, p99, standard deviation, no flags; pixel format rgb24). The suite has 19 tests.
