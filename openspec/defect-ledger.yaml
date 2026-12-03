@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 281
+revision: 282
 legacy_archives:
   - 2026-10-29-01-clean-scaffold-and-verify
   - 2026-11-05-01a-eslint-prettier-and-hooks
@@ -270,13 +270,13 @@ entries:
           chambers; read from the chambers on 3 Dec 2026 the contract reported
           targetSpaceId space_player_chambers.
     severity: minor
-    status: open
+    status: in_progress
     fixing_change: 05d-reference-driven-agent-playtesting
     evidence: null
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 1
+    revision: 2
     history:
       - identity:
           id: RDAP-DOOR-TARGET-01
@@ -301,6 +301,55 @@ entries:
                 reported targetSpaceId space_player_chambers.
           severity: minor
           status: open
+          fixing_change: 05d-reference-driven-agent-playtesting
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: RDAP-DOOR-TARGET-01
+        sequence: 2
+        operation: transition
+        reason: Fix underway as task 2.4
+        before:
+          summary: The agent playtest contract reports a door's blueprint target even when
+            the resident room is that target, so a door read from its far side
+            names the room the reader is standing in
+          source:
+            - path: src/interfaces/composition/agentPlaytestContract.ts
+              anchor: "targetSpaceId: blueprint?.portalTargetSpaceId ?? null,"
+              description: The doors query copies portalTargetSpaceId and
+                portalTargetWaypointId from the prop blueprint without checking
+                which side of the portal the resident stage is on.
+            - path: src/content/worlds/starterHoldPack.ts
+              anchor: "portalTargetSpaceId: 'space_player_chambers',"
+              description: prop_chambers_door is authored in space_glass_yard targeting the
+                chambers; read from the chambers on 3 Dec 2026 the contract
+                reported targetSpaceId space_player_chambers.
+          severity: minor
+          status: open
+          fixing_change: 05d-reference-driven-agent-playtesting
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: The agent playtest contract reports a door's blueprint target even when
+            the resident room is that target, so a door read from its far side
+            names the room the reader is standing in
+          source:
+            - path: src/interfaces/composition/agentPlaytestContract.ts
+              anchor: "targetSpaceId: blueprint?.portalTargetSpaceId ?? null,"
+              description: The doors query copies portalTargetSpaceId and
+                portalTargetWaypointId from the prop blueprint without checking
+                which side of the portal the resident stage is on.
+            - path: src/content/worlds/starterHoldPack.ts
+              anchor: "portalTargetSpaceId: 'space_player_chambers',"
+              description: prop_chambers_door is authored in space_glass_yard targeting the
+                chambers; read from the chambers on 3 Dec 2026 the contract
+                reported targetSpaceId space_player_chambers.
+          severity: minor
+          status: in_progress
           fixing_change: 05d-reference-driven-agent-playtesting
           evidence: null
           blocker: null

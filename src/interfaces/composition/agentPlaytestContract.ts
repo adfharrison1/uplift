@@ -868,12 +868,29 @@ export function createAgentPlaytestPorts(handles: AgentPlaytestHandles): AgentPl
         .filter((prop) => prop.isPortal)
         .map((prop) => {
           const blueprint = blueprints.get(prop.propId);
+          // A portal blueprint is authored on one side; its target is the far side only when
+          // the resident room is the authored side. Read from the far side, the target is the
+          // authored room. Like the coordinator's portal edges, a blueprint without both
+          // target ids links nothing, so it reports no target.
+          const linked =
+            blueprint?.portalTargetSpaceId !== undefined &&
+            blueprint.portalTargetWaypointId !== undefined;
+          const fromAuthoredSide = linked && blueprint.spaceId === stage.spaceId;
+          const fromTargetSide = linked && blueprint.portalTargetSpaceId === stage.spaceId;
           return {
             semanticId: prop.semanticId,
             propId: prop.propId,
             portalState: props[prop.propId]?.portalState ?? null,
-            targetSpaceId: blueprint?.portalTargetSpaceId ?? null,
-            targetWaypointId: blueprint?.portalTargetWaypointId ?? null,
+            targetSpaceId: fromAuthoredSide
+              ? (blueprint?.portalTargetSpaceId ?? null)
+              : fromTargetSide
+                ? (blueprint?.spaceId ?? null)
+                : null,
+            targetWaypointId: fromAuthoredSide
+              ? (blueprint?.portalTargetWaypointId ?? null)
+              : fromTargetSide
+                ? (blueprint?.waypointId ?? null)
+                : null,
           };
         });
     },

@@ -91,12 +91,17 @@ Entity, prop, light, footprint and door queries SHALL cover only the resident st
 
 ### Requirement: The contract reports collision geometry and door states
 
-The contract SHALL report, for the resident space, every collision footprint part the movement step uses (door leaves at their current hinge state), the walkable floor already inset by the body radius, and each door's portal state and target space. Footprint extents SHALL include the movement slop. Records SHALL join prop records by placement id and part index.
+The contract SHALL report, for the resident space, every collision footprint part the movement step uses (door leaves at their current hinge state), the walkable floor already inset by the body radius, and each door's portal state and the space on its far side from the resident space. Footprint extents SHALL include the movement slop. Records SHALL join prop records by placement id and part index.
 
 #### Scenario: Footprints match the movement geometry
 
 - **WHEN** an agent pages through the footprints of the resident space
 - **THEN** each record SHALL equal the placed shape the movement step uses for that prop part: kind, centre, extents including slop, yaw and hinge rotation
+
+#### Scenario: A door read from either side
+
+- **WHEN** an agent reads the door query in the room where the door's blueprint is authored, and again in its target room
+- **THEN** the first read SHALL name the blueprint's target space and waypoint, and the second SHALL name the authored space and waypoint
 
 #### Scenario: A door changes state
 

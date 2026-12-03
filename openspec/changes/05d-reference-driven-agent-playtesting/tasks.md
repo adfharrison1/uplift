@@ -12,7 +12,7 @@ Use the default checkout. Each task is one green Conventional Commit. It touches
 
 Skill markdown, guides, `roadmap.yaml` text and design documents count as documentation.
 
-**Size.** This change has twenty tasks (nineteen implementation tasks plus closing) across three runtime layers: `domain` and `application` (one read helper each, task 2.1) and `interfaces`. The owner approved seventeen. The other three come from the owner's later requests (O-06, O-07): 2.1, the probe script 4.3, and splitting the pilot evidence into 6.4 and 6.5. Justification:
+**Size.** This change has twenty-one tasks (twenty implementation tasks plus closing) across three runtime layers: `domain` and `application` (one read helper each, task 2.1) and `interfaces`. The owner approved seventeen. Three come from the owner's later requests (O-06, O-07): 2.1, the probe script 4.3, and splitting the pilot evidence into 6.4 and 6.5. Task 2.4 is an unplanned fix the owner scheduled on 3 Dec 2026 for defect `RDAP-DOOR-TARGET-01`, found during task 3.1's calibration walk. Justification:
 
 - Each tooling script needs its own checkpoint under the three-file cap: analysis, media, sheet, doctor with smoke, and governance.
 - The root AGENTS trim must precede, and stay separate from, the skill that needs its link (document integrity).
@@ -132,6 +132,12 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
     - `npx vitest run tests/unit/interfaces/AgentPlaytestContract.test.ts tests/architecture/playtest_boundary.test.ts`;
     - `npm run build`, then confirm that a search of `dist/` for `__UPLIFT_AGENT_PLAYTEST__` and `agentPlaytestContract` finds nothing;
     - in `npm run dev`, read `summary()` with `playwright cli eval` and record it.
+
+- [x] 2.4 Door targets from the resident side (unplanned fix for `RDAP-DOOR-TARGET-01`). **Commit:** `fix(interfaces): report door targets from the resident side`
+  - **Files:** `agentPlaytestContract.ts` (the `doors` adapter).
+  - **Tests (`AgentPlaytestContract`):** doors read from the chambers and from the yard name the far side and its arrival waypoint; every chambers door has a non-null target that is not the chambers.
+  - **Docs:** interfaces README; design D2 note; the play-shell door requirement and a scenario for either side.
+  - **Verify:** `npx vitest run tests/unit/interfaces/AgentPlaytestContract.test.ts`; `npm run verify`; `npm run defects -- reconcile --check`.
 
 ## 3. Instruments
 
@@ -359,7 +365,7 @@ Each round has three outcomes, each with a fixed commit shape:
 
 - [ ] 7.1 Closing evidence and delivery readiness. **Commit:** `chore(playtest): close reference-driven agent playtesting evidence`
   - **Records:**
-    - unplanned fixes from the reviews;
+    - unplanned fixes from the reviews, including task 2.4 (`RDAP-DOOR-TARGET-01`);
     - the scenario matrix: every spec scenario mapped to a named test, manual evidence, or not applicable with a reason, and its actual result (G6). The conditional scenarios (blank withheld, decline) get synthetic tests from 3.3 as well as any live evidence;
     - G1–G5 records with honest gaps.
   - **Roadmap:** add a note to the dependent readability row that the tier and reserved-hue readings are available.

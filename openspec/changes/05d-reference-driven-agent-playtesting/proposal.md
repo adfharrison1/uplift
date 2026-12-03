@@ -118,7 +118,7 @@ modified: this change creates the agent playtest workflow, its contract, matrix,
   - **domain:** one exported footprint-placement helper, with no behaviour change;
   - **application:** two `PlaySession` read accessors;
   - **interfaces:** the contract and readout.
-- **Size:** twenty tasks. The owner approved seventeen. Tasks 2.1, 4.3 and 6.5 come from the owner's collision-probe and reference requests.
+- **Size:** twenty-one tasks. The owner approved seventeen. Tasks 2.1, 4.3 and 6.5 come from the owner's collision-probe and reference requests, and task 2.4 is an unplanned defect fix the owner scheduled during implementation.
 - **Code:**
   - **Domain:** `src/domain/simulation/DirectLocomotion.ts`, `src/domain/index.ts`.
   - **Application:** `src/application/shell/PlaySession.ts`.

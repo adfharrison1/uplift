@@ -129,6 +129,8 @@ The extents come straight from the stored blocker. That blocker already includes
 
 - **`footprints`:** pages records ordered by `(propId, partIndex)`, with the cursor `{stageId, generation, propId, partIndex}`. `propId` equals a prop record's placement id.
 - **`doors`:** pages by `propId`. Each record carries the portal state from world state, and the target space and waypoint from the registered prop blueprint (`portalTargetSpaceId`, `portalTargetWaypointId`, through `coordinator.getRegistry()`).
+
+  Implementation note (task 2.4): a portal blueprint is authored on one side, so the record names the far side from the resident room, which is where crossing lands. That is the blueprint target when the resident room is the authored space, otherwise the blueprint's own space and waypoint. A blueprint missing either target id links nothing in movement and reports no target; a blueprint matching neither side reports none.
 - **Summary:** adds the inset floor and the body radius.
 
 **Drawn extents.** Each prop record carries `parts[]`, joined to footprints by `partIndex`. The renderer builds one mesh per shape part in order, and a contract test checks that mapping. Each part has:

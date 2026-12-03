@@ -253,6 +253,7 @@ The calibration walk was the first time an agent played the build through the co
 | ID | Sev | Claim | Disposition | Fix reference / rationale |
 | --- | --- | --- | --- | --- |
 | T31-P-01 | minor | The `doors` query reports a door's blueprint target even when the resident room is that target. From the chambers, `prop_chambers_door` named the chambers. | open defect | `RDAP-DOOR-TARGET-01` in the ledger, owned by this change. Task 3.1 is at its file cap, so the fix is unplanned work for the owner to schedule: a small follow-up commit or the closing task 7.1. |
+| T31-P-01 (update) | minor | As above. | fixed | The owner scheduled it as task 2.4 on 3 Dec 2026 ("do 2"). The doors adapter now names the far side, and the defect is in progress, then verified with the task 2.4 evidence. The earlier row is kept unchanged.
 | T31-P-02 | major (process) | `playwright cli screenshot canvas` includes the development HUD drawn over the canvas (waypoint buttons, readout text), which would distort every reading. The design calls for canvas-only captures. | accepted | The calibration captures hid `[data-shell-layer="dev-hud"]`, waited two frames, captured the canvas and restored the layer. The README now warns about the HUD. Owners: task 4.2 (smoke capture), task 3.3 (sheet captures) and task 5.2 (`play.md` capture procedure) must use the same hide-capture-restore step. |
 | T31-P-03 | minor (process) | Polling the contract through separate CLI calls (about a second each) overshot targets while a key was held, and the operative ended pinned in a corner. Taps would fix the overshoot but do not play like a player. | accepted | Holds are released from inside the page with `page.waitForFunction(..., { polling: 'raf' })`, so a release lands within a frame. Task 5.2's `play.md` documents this hold pattern, and task 4.3's probe uses it. |
 | T31-P-04 | minor (content observation) | The record hall doorway's jambs stand at z = -2.6 inside the chambers, whose floor runs to z = -5.28. The operative could walk around the doorway and end up behind the ajar leaf, still in the chambers. | recorded | Content geometry for the collision probe (task 4.3) and the pilot room probe (task 6.5) to report. Not changed here. |
@@ -297,5 +298,26 @@ Two independent task reviewers ran on `sonnet` (Claude list step 1, no fallback)
 | T31-R2-06 | nit | README `--out` wording, the test guides' claim about injected fs, and the wording on room values. | fixed | README, tests README and AGENTS reworded. Calibrated thresholds are named as the one exception. |
 | T31-R2-07 | nit | Whole-file read, `%` names. | fixed | As T31-R1-02 and R1-06. |
 | T31-R2-08 | info | `RDAP-DOOR-TARGET-01` is well formed, but not yet a task. | open | The owner was asked whether to schedule it as recorded task 2.4 or under the closing task 7.1. |
+| T31-R2-08 (update) | info | As above. | closed | Recorded as task 2.4, which `tasks.md` lists, with the task count raised to twenty-one.
 
 **Supplementary evidence (3 Dec 2026, after the fixes).** The rewritten wrapper reproduced the three calibration readings exactly (identical hashes, p99, standard deviation, no flags; pixel format rgb24). The suite has 19 tests.
+
+## Task 2.4 review
+
+Two independent task reviewers ran on `sonnet` (Claude list step 1, no fallback): R1 covered correctness and consistency with movement; R2 covered architecture, spec, coverage, docs and process. R1 traced the coordinator's portal edges and `tryPortalCrossing`. From the authored room, crossing lands on the blueprint target. From the target room, it lands on the blueprint's own space and waypoint. That is what the fix reports.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T24-R1-01 / R2-01 | minor | Design D2, the play-shell door requirement and task 2.3 wording still said "blueprint targets". | fixed | D2 has a task 2.4 implementation note. The requirement now says "the space on its far side from the resident space", and a new scenario, "A door read from either side", was added. Task 2.3's bullet stays as committed history; task 2.4 records the change. |
+| T24-R1-02 | minor | A blueprint with only one target id was reported as linked, though movement creates no edge for it. | fixed | A blueprint missing either target id reports no target, matching `portalEdgesFromRegistry`. Documented in the README and D2. |
+| T24-R1-03 | nit | `blueprint.spaceId` and `waypointId` may differ from the registry's waypoint-to-space lookup that movement uses. | accepted | They coincide for every starter prop. A mismatched blueprint is a content error for registration validation, not the contract. |
+| T24-R1-04 | nit | The changed door assertion (`not.toBe(CHAMBERS)`) would pass on null. | fixed | It also asserts that both target fields are non-null. |
+| T24-R2-02 | nit | The neither-side null branch is untested. | accepted | It cannot occur for a resident stage in the starter pack. It is documented as defensive in D2. |
+| T24-R2-03 | minor | Task 2.4 was not in `tasks.md`, and the counts were stale. | fixed | Task 2.4 is added after 2.3. The task count reads twenty-one in `tasks.md` and `proposal.md`, and task 7.1 names the fix. |
+| T24-R2-04 | minor | Ledger sequence: open, then in progress, then verified with evidence; resolved only at archive. | accepted | `RDAP-DOOR-TARGET-01` moves to `in_progress` with this commit, and to `verified` in a follow-up commit citing the fix commit and this evidence. |
+
+**Task 2.4 evidence (3 Dec 2026).**
+
+- **Contract suite:** 31 tests pass. The new test reads the chambers and the yard: `prop_chambers_door` gives the yard and `wp_glass_yard_threshold` from the chambers, and the chambers and `wp_player_chambers_threshold` from the yard. `prop_record_hall_door` gives `space_record_hall` and `wp_record_hall_entry` from the chambers. `prop_record_hall_postern` gives `space_record_hall` and `wp_record_hall_postern` from the yard.
+- **Old code:** on the old code, `prop_chambers_door` read from the chambers named `space_player_chambers`, which is the defect as observed live in task 3.1.
+- **Full gate:** `npm run verify` passes all four checks. `npx tsc --noEmit` and eslint are clean.

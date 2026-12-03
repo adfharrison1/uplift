@@ -624,10 +624,9 @@ describe('agent playtest contract over the starter hold', () => {
     }
   });
 
-  it('reports doors with world state and blueprint targets, and follows a state change', async () => {
+  it('reports doors with world state and far-side targets, and follows a state change', async () => {
     const page = starterPage();
     await page.settle();
-    const blueprints = new Map(STARTER_HOLD_PACK.props?.map((prop) => [prop.id, prop]) ?? []);
     const doors = ok(page.contract.doors()).records;
     expect(doors.map((door) => door.propId)).toEqual([
       'prop_chambers_door',
@@ -637,8 +636,9 @@ describe('agent playtest contract over the starter hold', () => {
       expect(door.portalState).toBe(
         page.coordinator.getWorldState().props[door.propId]?.portalState,
       );
-      expect(door.targetSpaceId).toBe(blueprints.get(door.propId)?.portalTargetSpaceId);
-      expect(door.targetWaypointId).toBe(blueprints.get(door.propId)?.portalTargetWaypointId);
+      expect(door.targetSpaceId).not.toBeNull();
+      expect(door.targetWaypointId).not.toBeNull();
+      expect(door.targetSpaceId).not.toBe(CHAMBERS);
     }
     const doorId = 'prop_chambers_door';
     const next = doors[0]?.portalState === 'closed' ? 'open' : 'closed';
@@ -660,6 +660,32 @@ describe('agent playtest contract over the starter hold', () => {
     const redrawn = ok(page.contract.props()).records.find((prop) => prop.propId === doorId);
     expect(redrawn?.parts[0]?.drawnExtent).not.toBeNull();
     expect(redrawn?.parts[0]?.drawnExtent).not.toEqual(drawnBefore?.parts[0]?.drawnExtent);
+  });
+
+  it('names the far side of a door from either room', async () => {
+    const page = starterPage();
+    await page.settle();
+    const targets = (
+      records: ReadonlyArray<{
+        propId: string;
+        targetSpaceId: string | null;
+        targetWaypointId: string | null;
+      }>,
+    ) =>
+      Object.fromEntries(
+        records.map((door) => [door.propId, [door.targetSpaceId, door.targetWaypointId]]),
+      );
+    // prop_chambers_door is authored in the yard; prop_record_hall_door in the chambers.
+    expect(targets(ok(page.contract.doors()).records)).toEqual({
+      prop_chambers_door: ['space_glass_yard', 'wp_glass_yard_threshold'],
+      prop_record_hall_door: ['space_record_hall', 'wp_record_hall_entry'],
+    });
+    moveFocusTo(page, YARD_WALKER);
+    await page.settle();
+    expect(targets(ok(page.contract.doors()).records)).toEqual({
+      prop_chambers_door: ['space_player_chambers', 'wp_player_chambers_threshold'],
+      prop_record_hall_postern: ['space_record_hall', 'wp_record_hall_postern'],
+    });
   });
 
   it('takes a 30 degree yawed box extent from its transformed vertices', async () => {
