@@ -28,7 +28,66 @@ export const MAX_INPUT_JSON_BYTES = 1024 * 1024;
 export const TOOL_TIMEOUT_MS = 60_000;
 const STDERR_CAP_BYTES = 64 * 1024;
 const PROBE_CAP_BYTES = 256 * 1024;
-const REFUSED_TRANSFERS = new Set(['smpte2084', 'arib-std-b67']);
+// Tags the tools can read as sRGB without a gamut or transfer conversion. Anything else (HDR
+// transfers, BT.2020, Display P3 and other wide gamuts) is refused rather than mislabelled.
+const SRGB_COMPATIBLE_PRIMARIES = new Set(['bt709', 'smpte170m', 'bt470bg', 'bt470m', 'unknown']);
+const SRGB_COMPATIBLE_TRANSFERS = new Set([
+  'bt709',
+  'iec61966-2-1',
+  'smpte170m',
+  'bt470bg',
+  'bt470m',
+  'gamma22',
+  'gamma28',
+  'unknown',
+]);
+
+/** Why a stream cannot be read as sRGB, or `null` when its colour tags allow it. */
+export function colourRefusal(stream) {
+  const transfer = stream?.color_transfer;
+  const primaries = stream?.color_primaries;
+  if (typeof transfer === 'string' && !SRGB_COMPATIBLE_TRANSFERS.has(transfer)) {
+    return `transfer ${transfer} (HDR or non-sRGB)`;
+  }
+  if (typeof primaries === 'string' && !SRGB_COMPATIBLE_PRIMARIES.has(primaries)) {
+    return `primaries ${primaries} (wide gamut)`;
+  }
+  return null;
+}
+
+const outside = (from, to) => {
+  const path = relative(from, to);
+  return path.startsWith('..') || isAbsolute(path);
+};
+
+/**
+ * Creates `directory` (recursively) only after proving it stays inside `<cwd>/.playtest`: the
+ * root may not be a symbolic link, and the deepest existing ancestor must resolve inside the
+ * root, so a link inside `.playtest` can never make this create anything outside it.
+ */
+export async function makeDirectoryInside(fs, cwd, directory, message) {
+  const root = join(cwd, '.playtest');
+  if (outside(root, directory)) throw new UsageError(message);
+  try {
+    if ((await fs.lstat(root)).isSymbolicLink())
+      throw new UsageError(`.playtest is a symbolic link`);
+  } catch (error) {
+    if (error instanceof UsageError) throw error;
+    await fs.mkdir(root, { recursive: false });
+  }
+  const realRoot = await fs.realpath(root);
+  let ancestor = directory;
+  for (;;) {
+    try {
+      await fs.lstat(ancestor);
+      break;
+    } catch {
+      ancestor = dirname(ancestor);
+    }
+  }
+  if (outside(realRoot, await fs.realpath(ancestor))) throw new UsageError(message);
+  await fs.mkdir(directory, { recursive: true });
+}
 const ALPHA_FORMATS = /^(rgba|bgra|argb|abgr|ya|yuva|gbrap|pal8)/;
 
 export class UsageError extends Error {}
@@ -119,18 +178,12 @@ export async function checkInputPath(path, cwd, fs, maxBytes) {
 async function checkOutputPath(out, cwd, fs, protectedFiles) {
   if (extname(out).toLowerCase() !== '.json')
     throw new UsageError(`a report must be a .json file: ${out}`);
-  const root = join(cwd, '.playtest');
-  const escapes = (from, to) => {
-    const path = relative(from, to);
-    return path.startsWith('..') || isAbsolute(path);
-  };
-  // Lexically first, so a refused path creates nothing; then by real path, for links.
-  if (escapes(root, dirname(out)))
-    throw new UsageError(`a report must be written under .playtest/: ${out}`);
-  await fs.mkdir(dirname(out), { recursive: true });
-  if (escapes(await fs.realpath(root), await fs.realpath(dirname(out)))) {
-    throw new UsageError(`a report must be written under .playtest/: ${out}`);
-  }
+  await makeDirectoryInside(
+    fs,
+    cwd,
+    dirname(out),
+    `a report must be written under .playtest/: ${out}`,
+  );
   let existing;
   try {
     existing = await fs.lstat(out);
@@ -229,15 +282,9 @@ async function probe(deps, name, bytes) {
   if (width * height > MAX_FRAME_PIXELS) {
     throw new UsageError(`${name} is ${width}x${height}, over the ${MAX_FRAME_PIXELS} pixel cap`);
   }
-  const transfer = stream.color_transfer;
-  const primaries = stream.color_primaries;
-  if (
-    REFUSED_TRANSFERS.has(transfer) ||
-    (typeof primaries === 'string' && primaries.startsWith('bt2020'))
-  ) {
-    throw new UsageError(
-      `${name} is HDR or wide gamut (${transfer ?? primaries}); export an sRGB frame`,
-    );
+  const refusal = colourRefusal(stream);
+  if (refusal !== null) {
+    throw new UsageError(`${name} cannot be read as sRGB: ${refusal}; export an sRGB frame`);
   }
   const pixelFormat = typeof stream.pix_fmt === 'string' ? stream.pix_fmt : null;
   return { width, height, pixelFormat };

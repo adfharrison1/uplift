@@ -321,3 +321,53 @@ Two independent task reviewers ran on `sonnet` (Claude list step 1, no fallback)
 - **Contract suite:** 31 tests pass. The new test reads the chambers and the yard: `prop_chambers_door` gives the yard and `wp_glass_yard_threshold` from the chambers, and the chambers and `wp_player_chambers_threshold` from the yard. `prop_record_hall_door` gives `space_record_hall` and `wp_record_hall_entry` from the chambers. `prop_record_hall_postern` gives `space_record_hall` and `wp_record_hall_postern` from the yard.
 - **Old code:** on the old code, `prop_chambers_door` read from the chambers named `space_player_chambers`, which is the defect as observed live in task 3.1.
 - **Full gate:** `npm run verify` passes all four checks. `npx tsc --noEmit` and eslint are clean.
+
+## Task 3.2 implementation findings
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T32-P-01 | minor | The Homebrew `ffmpeg` 9.1 formula has no `drawtext` filter (no FreeType), so timestamp overlays (D6) cannot be burnt in on this machine. | accepted | `--stamp` checks `ffmpeg -filters` first and exits 3 with the README pointer, and the README says why. The judge sheet (task 3.3) shows timestamps and letters in the page, not in the pixels. The doctor (task 4.2) should report drawtext as a capability, not a requirement. |
+| T32-P-02 | minor | Reading untagged video as BT.709 shifted a small BT.601-encoded red test clip to `#ff1700`. | fixed | Untagged sources follow the usual convention: BT.709 from 720 lines up, BT.601 below. The test clip then read `#fd0000` and `#0000fe`, and a test pins the filter for both heights. |
+| T32-P-03 | minor | The image2 demuxer expands `%d` in `file:` names (task 3.1 finding T31-R1-02). A video helper cannot use stdin, because seeking needs the file. | accepted | Media source names containing `%` are refused before any spawn, with a rename hint. A test covers it. |
+| T32-P-04 | info | Media output directories must be fresh, so `-n` and a fresh directory together make overwriting impossible. | recorded | The output check runs before any spawn, so a source-equal or outside output never starts a tool. |
+
+**Task 3.2 evidence (3 Dec 2026).**
+
+- **Test clips:** two generated clips, kept only under `.playtest/references/`.
+  - A 160×90, 4 s clip with a red-to-blue cut at 2.0 s and no audio. Its name has spaces, `$(x)` and quotes.
+  - A 1280×720, 3 s `testsrc2` clip with a 440 Hz tone.
+- **Probe:** it reported the first clip silent with `soundAssessed: false`, and the second clip with one audio stream, also with `soundAssessed: false`.
+- **Frames:** `--count 4` gave frames at 00:00:00.500, 00:00:01.500, 00:00:02.500 and 00:00:03.500. A cut at 2.0 s (score 0.4) was flagged before the third frame. `playtest:analyse` read the first and last frames as `#fd0000` and `#0000fe`.
+- **Excerpt:** `--start 2.5 --duration 500` was capped at 120 s and reported an actual start of 2.0 s (the keyframe) and a duration of 2 s. The 720p clip gave 3 frames and a 1 s excerpt.
+- **Refusals:** `--stamp` exited 3 (no drawtext), and `--out` equal to the source exited 2 before any tool ran. The source SHA-256 was unchanged after every operation.
+- **Not assessed:** sound content, which is never assessed; real owner references, none supplied yet; HDR sources, refused by probe tags and tested only through the injected runner; stamped output, blocked by the missing drawtext filter.
+- **Tests:** `PlaytestMedia.test.ts` passes 7 tests.
+
+## Task 3.2 review
+
+Two independent task reviewers on `sonnet` (Claude list step 1, no fallback): R1 correctness, trust boundary, edges and cost, ran the real ffmpeg 9.1 against generated files. R2 covered architecture, spec, coverage and docs.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T32-R1-F1 | major | Frames past the end of the video were listed in the manifest with exit 0 (ffmpeg writes nothing and exits 0), because sampling used the container duration. | fixed | Sampling uses the shorter of the video stream and container durations. Every frame file must exist, or the run exits 2 and removes its folder. A real 4 s video with 10 s of audio gave 4 frames on disk. Tests cover a missing frame and a long container. |
+| T32-R1-F2 | major | A text source sniffed as HLS or ffconcat read other local files through the `file` protocol. | fixed | Every source read carries `-format_whitelist` (video containers only), and the probed format must be in the list. Live, `.m3u8` and `.ffconcat` sources were refused with "Format not on whitelist". A test covers both formats. |
+| T32-R1-F3 | major | `mkdir` ran before the real-path escape check, so a link inside `.playtest` created folders outside. | fixed | The new shared `makeDirectoryInside` in `analyse.mjs` refuses a linked `.playtest` and resolves the deepest existing ancestor before any `mkdir`. Both tools use it. Live, `--out .playtest/lnk/escaped` exited 2 and the outside folder stayed empty, and a test checks this. |
+| T32-R1-F4 / R2-2 | major | Display P3 and other non-709 gamuts passed, the conversion handles only matrix and range, and the PNG tags were no-ops. | fixed | The shared `colourRefusal` allows only sRGB-compatible primaries and transfers. The ineffective PNG tags were dropped, and the README and manifest state what is converted. Tests cover PQ, HLG, BT.2020 and P3. |
+| T32-R1-F5 | minor | The probe and ffmpeg could pick different video streams, for example cover art. | fixed | The probe skips attached pictures, and every ffmpeg call maps that stream index. A test checks `-map 0:1` when cover art comes first. |
+| T32-R1-F6 / R2-9 | minor | Full-resolution scene detection could time out and fail the whole run, with an unclear cause. | fixed | Detection runs at 320 pixels wide. A timeout or overflow records the reason and nulls `sceneCutBefore` without failing. Messages carry the stderr tail or the cause. A test covers a timeout. |
+| T32-R1-F7 / R2-7 / R2-8 | minor | Failed runs left folders, and `%` in `--out` was accepted. | fixed | A folder is removed on failure, and `--out` containing `%`, existing, outside `.playtest` or equal to the source is refused before any spawn (tests). |
+| T32-R1-F8 | minor | The excerpt container came from the source extension, and nothing capped its size. | fixed | The extension maps from the probed format (falling back to `.mkv`), with `-fs 2 GiB`. Tests assert `.mp4` and `-fs`. |
+| T32-R1-F9 | minor | The actual start ignored the container `start_time`, and an empty keyframe list read as 0. | fixed | Times are relative to `start_time`, and an unknown start is null with a note. Tests cover an offset clip and an empty keyframe list. |
+| T32-R1-F10 / R2-3 | minor / major | The pixel cap applied to probe and excerpt and was untested. | fixed | It now applies only to `frames`, and probe reports `overPixelCap`. A test covers 8000×4000. |
+| T32-R1-F11 | nit | No font check for drawtext, generic messages, a name race, `--count 0`. | fixed / accepted | Messages carry the stderr tail. Default names use a non-recursive `mkdir` loop on EEXIST. `--count` must be a whole number of at least 1 (test). Drawtext font resolution is unverifiable here (no drawtext), and stays in the evidence limits. |
+| T32-R2-1 | major | The missing-tool pointer was tautological, because the fake supplied the message. | fixed | The test routes the missing tool to the real `runTool` with a nonexistent executable and asserts `SETUP_POINTER` from production. |
+| T32-R2-4 | major | The manifest, file names, flags and CLI shape were undocumented for task 5.2. | fixed | The README documents the subcommands, defaults, file names, manifest fields and `sceneCutBefore` semantics, and design D6 has an implementation note. |
+| T32-R2-5 / R2-6 | minor | Source protection and safe arguments were checked only for `frames`. | fixed | One test runs all three operations, asserts that `-y` is absent, that `-n` is on every writer, that every output is inside the fresh folder, and that the source bytes and mtime are unchanged. |
+| T32-R2-10 | minor | The stamp path is unverified on a real ffmpeg. | accepted | Recorded as an evidence limit. It is carried to tasks 3.3 and 4.2 (T32-P-01). |
+| T32-R2-11 | minor | Colour constants were duplicated across the tools. | fixed | `colourRefusal` and `makeDirectoryInside` are exported from `analyse.mjs` and used by both tools. This makes `analyse.mjs` the third tooling file in this task. |
+| T32-R2-12 / 13 / 14 | nit | `--count` edge cases, `%` in `--out`, evidence gaps. | fixed | As above, and the gaps are listed in the evidence. |
+
+**Supplementary evidence after the fixes (3 Dec 2026).**
+
+- **Real-tool rerun:** `frames` on the red-to-blue clip again flagged the cut before the third frame, and the excerpt again reported a start of 2.0 s with the duration capped at 120 s. `frames` on a 4 s video with 10 s of audio wrote all four frames inside 4 s. The `.m3u8` and `.ffconcat` sources were refused, and the link escape was refused with nothing created outside.
+- **Suites:** the media suite has 13 tests and the analysis suite still passes 19.

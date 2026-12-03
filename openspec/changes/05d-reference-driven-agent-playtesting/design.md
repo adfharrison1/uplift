@@ -278,6 +278,13 @@ Owner-named options go on a further sheet. The incumbent endorsement question is
 
 *Alternative:* decoding in the browser was rejected, because it couples analysis to a live page and cannot handle clip frames.
 
+Implementation note (tasks 3.1 and 3.2):
+- **Commands:** `playtest:media` has three subcommands: `probe`, `frames` (`--count`, default 12 and at most 48; `--stamp`, `--letter`; `--out`) and `excerpt` (`--start`, `--duration`; `--out`). Each writes `manifest.json` into a fresh folder under `.playtest/`, and removes that folder on failure.
+- **Reading:** sources are confined to the checked file by `-protocol_whitelist file` plus a container `-format_whitelist`, which blocks HLS and concat lists. Names containing `%` are refused. `playtest:analyse` instead feeds the hashed image bytes on stdin (`image2pipe`).
+- **Colour:** both tools refuse tags that are not sRGB-compatible (HDR transfers, BT.2020, Display P3 and others), because they convert only the YUV matrix and range. Untagged video is read as BT.709 from 720 lines up and BT.601 below.
+- **Overlays:** the Homebrew `ffmpeg` has no `drawtext`, so stamping fails closed with exit 3. Timestamps also appear in each manifest.
+- **Sampling:** it uses the video stream's duration, maps the picture stream (never cover art), checks that every frame file exists, and runs scene detection on a 320-pixel-wide copy. A timeout leaves the cuts unknown rather than failing the run.
+
 ### D7. Doctor and smoke
 
 **`doctor.mjs`.** Injected `run` and `exists`. It runs after every artifact it checks exists (task 4.2).

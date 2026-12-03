@@ -27,7 +27,8 @@
     "defects": "node scripts/project-status.mjs defects",
     "change:archive": "node scripts/archive-change.mjs",
     "apply:checkpoint": "node scripts/openspec-apply-checkpoint.mjs",
-    "playtest:analyse": "node scripts/playtest/analyse.mjs"
+    "playtest:analyse": "node scripts/playtest/analyse.mjs",
+    "playtest:media": "node scripts/playtest/media.mjs"
   },
   "lint-staged": {
     "*.{ts,mjs}": [

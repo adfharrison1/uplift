@@ -161,7 +161,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
   - **Docs:** the root README tools section; the tests README and AGENTS.
   - **Verify:** `npx vitest run tests/unit/tooling/PlaytestAnalysis.test.ts`; `npm run playtest:analyse` on each calibration capture is not flagged.
 
-- [ ] 3.2 Media helper. **Commit:** `feat(tooling): add the playtest media helper`
+- [x] 3.2 Media helper. **Commit:** `feat(tooling): add the playtest media helper`
   - **Files:** `scripts/playtest/media.mjs` (D6) and `package.json` (`playtest:media`).
   - **Tests (`PlaytestMedia`, injected spawn and fs):**
     - **Safe arguments:** a path with spaces, quotes and `$()` passes as one argument with no shell.

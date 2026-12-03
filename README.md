@@ -130,6 +130,18 @@ npm run playtest:analyse -- .playtest/captures/yard.png --input .playtest/round/
 
 It refuses a missing, linked or oversized file, a flag-like or URL input, an undecodable image, an image over 16 megapixels, a rectangle outside the frame and ignored regions covering the whole frame with exit 2, naming the input, and a missing FFmpeg or ffprobe with exit 3; neither writes a report. Capture the canvas without the development HUD, which is drawn over it.
 
+**Reference media.** `npm run playtest:media` prepares owner-supplied clips for study. Put references in .playtest/references; they are never committed.
+
+```bash
+npm run playtest:media -- probe .playtest/references/clip.mp4
+npm run playtest:media -- frames .playtest/references/clip.mp4 --count 12
+npm run playtest:media -- excerpt .playtest/references/clip.mp4 --start 30 --duration 20
+```
+
+Probe prints the picture stream (never attached cover art), duration, colour tags, whether the clip is over the frame pixel cap and whether it has audio; a clip without audio is reported silent, and sound is never assessed. Frames samples evenly spaced frames (12 by default, at most 48, set with the count option) within the video stream's own duration as full-range RGB PNG files named frame-01.png onwards. It converts the source's YUV matrix and range; untagged video is read as BT.709 from 720 lines up and BT.601 below. Primaries and transfer are not converted, so sources tagged HDR, BT.2020, Display P3 or any other non-sRGB gamut are refused. Scene detection runs on a downscaled copy; a cut (scene score above 0.3) falling after the previous sample and up to a frame marks that frame. If detection times out, the frames are still written and the cut fields are null. Excerpt makes a keyframe stream copy of at most 120 seconds in a container matching the source and reports where it actually starts, relative to the clip's start.
+
+Each run writes a manifest.json into a fresh folder under .playtest/media, or a new folder named with the out option under .playtest. A frames manifest lists the source path, SHA-256, format and colour tags, the audio report, the requested and sampled counts, the scene cuts and, per frame, its file, seconds, timestamp (HH:MM:SS.mmm) and whether a scene cut precedes it. An excerpt manifest gives the requested start and duration, the capped duration and the actual start and duration. A failed run removes its folder. Sources must be a local regular file in a video container (MP4 or MOV, Matroska or WebM, AVI, MPEG-TS, FLV or GIF); playlists and concat lists, which would read other files, are refused, as are names containing a percent sign, which FFmpeg may treat as a frame pattern. The source is never written. The stamp option, with an optional letter, burns a timestamp and a variant letter into extra viewing copies and needs an FFmpeg build with the drawtext filter, which the default Homebrew formula lacks; without it the command exits 3. The media helper shares its input rules and process runner with the analysis tool.
+
 **Output.** Captures, sheets and probe output go to the .playtest folder at the repository root, which Git ignores. Only owner picks are committed, to a design look library that is planned and not yet present.
 
 ---
