@@ -63,3 +63,7 @@ Archive-wrapper tests use real temporary files with a trusted CLI adapter for co
 Inject the trusted proof-builder boundary in unit fixtures so verification needs no global CLI. Exercise missing/partial/rolled-back sync outputs through shared repair/list/reconcile, including finalized receipts with a live journal. Keep installed-CLI evidence for exact CRLF, nested, retirement, zero-operation and skip results and unsupported-version refusal. Verify post-move recovery needs no CLI and completed receipts allow later spec edits.
 
 The parallel-start fixture includes delayed worker readiness and waits for every worker to rendezvous. Its parent watchdog cancels the runner for cleanup; individual children do not impose a startup-speed deadline.
+
+## Owner look library checks
+
+Keep the library validator and its isolated fixture regressions in `architecture/playtest_tooling.test.ts`. Exercise real YAML/file readback, entry-naming errors, missing captures/patches/crops, invalid owner fields and shuffle mappings, capture and total-tree budgets, and confined paths. Fixtures are synthetic and temporary. These checks establish structural validity, not owner authorization, exact conversation provenance, picture decoding or patch applicability; retain those manual limits in round evidence.

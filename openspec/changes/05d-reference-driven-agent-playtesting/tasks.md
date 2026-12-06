@@ -194,7 +194,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
 
 ## 4. Library, doctor, smoke and governance
 
-- [ ] 4.1 Look library home and checks. **Commit:** `feat(design): add the owner look library and its checks`
+- [x] 4.1 Look library home and checks. **Commit:** `feat(design): add the owner look library and its checks`
   - **Files:**
     - `design/look/entries.yaml` (`entries: []`, D8);
     - new `tests/architecture/playtest_tooling.test.ts` (library schema);

@@ -155,7 +155,7 @@ npm run playtest:judge -- reveal .playtest/rounds/example none --words-file .pla
 
 Reveal copies valid UTF-8 owner words byte-for-byte into the JSON string, including whitespace and line endings. A letter also writes `entry-draft.json` with retained lettered captures and patches; it never edits the library. Set dry_run: true to suppress the draft even for a letter. Saved round records are capped at 16 MiB, separately from the 1 MiB input-file cap. Existing rounds and conflicting second picks are refused. Repeating the same pick and words recovers an interrupted reveal. Exit codes match analysis: 0 success, 2 refused input, 3 missing tool, 1 other failure. Building uses FFmpeg/ffprobe; revealing needs neither. Keep the private `round.json` away from the owner until they pick: blindness applies to the sheet, not to someone browsing its working files.
 
-**Output.** Captures, sheets and probe output go to the .playtest folder at the repository root, which Git ignores. Only owner picks are committed, to a design look library that is planned and not yet present.
+**Output.** Captures, sheets and probe output go to the .playtest folder at the repository root, which Git ignores. Only owner picks are committed to the [owner look library](design/look-library.md); its home and checks are present, with no entries yet.
 
 ---
 

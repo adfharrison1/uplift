@@ -972,6 +972,7 @@ describe('live documentation truth', () => {
       ...inventory.src,
       ...inventory.tests,
       ...inventory.scripts,
+      ...inventory.design,
       '.husky/pre-commit',
       '.vscode/settings.json',
       'src/content',

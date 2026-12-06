@@ -1240,3 +1240,12 @@ entries:
     specs_modified: []
     status: parked
     revisit_when: after the vertical slice
+  - id: art-surface-bake-pipeline
+    title: Art surface authoring and bake pipeline
+    milestone: null
+    depends_on: []
+    specs_modified: []
+    status: parked
+    revisit_when: the owner's base-look pick favours textured or baked surfaces
+    scope: Texture authoring and surface baking for later presentation work;
+      no texture pipeline or rendering change is delivered by the look library.
