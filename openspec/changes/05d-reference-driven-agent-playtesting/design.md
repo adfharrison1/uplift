@@ -287,7 +287,7 @@ Implementation note (tasks 3.1 and 3.2):
 
 ### D7. Doctor and smoke
 
-**`doctor.mjs`.** Injected `run` and `exists`. It runs after every artifact it checks exists (task 4.2).
+**`doctor.mjs`.** Injected `run` and `exists`. Task 4.2 follows the skill prerequisites 5.1–5.3: 5.2 supplies the repository skill/link and initial matrix configuration. Missing core artifacts still report `incompatible`; ordering does not weaken readiness checks. Full matrix reference validation follows the tools in 4.4.
 
 | Component | Kind | Check |
 | --- | --- | --- |
@@ -305,14 +305,14 @@ Overall result: core failure gives `incompatible` (exit `1`), capability failure
 **`smoke.mjs`.**
 1. Probe `127.0.0.1:5173` and refuse if it is occupied. Vite's `strictPort` covers the remaining race, and that failure path is tested.
 2. Spawn `vite` `detached: true`, with a `30` s readiness timeout, a `120` s total timeout and `1 MiB` output caps.
-3. Open a session with `playwright cli -s=uplift-smoke open --headed`. Add a `route` that fails every request outside `127.0.0.1:5173`.
+3. Open an isolated run-owned session with `playwright cli -s=uplift-smoke open --headed`. Establish and retain ownership of its browser process tree at launch for fallback cleanup; do not reuse an existing session. Add a `route` that fails every request outside `127.0.0.1:5173`, then navigate to the local page only after that block is installed.
 4. Poll for the contract for up to `10` s, then read `summary()`.
 5. Hold the movement key named in the matrix `controls` surface for `1000` ms with `keydown`/`keyup`.
 6. Read the summary again and `screenshot canvas`.
 7. Run `analyse` with the contract palette.
 8. Page entities with limit `2`, and read `console error`.
 9. Assert that focus moved (with no distance asserted), that the frame is not blank, that the pages are consistent, and that there are no console or blocked-request errors.
-10. Clean up in `finally` and on signals: `-s=uplift-smoke close`, falling back to `kill-all` scoped by session, then `terminateProcessTree` imported from `scripts/verify.mjs`, then `list` to confirm the session is gone.
+10. Clean up in `finally` and on signals: request `-s=uplift-smoke close` with a timeout, falling back only to the browser process tree whose ownership this run established at launch. Terminate the run-owned Vite process group with `terminateProcessTree` imported from `scripts/verify.mjs`, then use `list` to confirm the owned session is gone. Preserve unrelated sessions and processes on every path, including failed close and `SIGINT`; escalate owned-process teardown after `500` ms. Never issue global `kill-all`, even with a session flag: installed CLI help describes that command as killing all browser sessions.
 
 **Canary.** The proving pack is both the stable canary and the shipped launch until a second pack or fixture selection exists. Task 6.4 runs smoke once and records the coincidence, rather than running a duplicate. The matrix `canary` field names this smoke run and the routing cases. When `fixtureSelection` ships, the canary becomes a pinned fixture.
 
@@ -356,13 +356,15 @@ Placement is `design/`, which holds planned and owner-directed design. `design/R
 
 ### D9. Maintenance matrix and governance
 
-`maintenance-matrix.yaml` holds:
+`maintenance-matrix.yaml` is delivered as initial shared configuration with the skill in 5.2, before doctor/smoke use it. Its lightweight data schema is checked there; complete file, command, test and glob resolution remains in 4.4 after 5.3, 4.2 and 4.3 supply their referenced artifacts. Early skill guides explicitly mark unavailable workflows/tools as planned, then their owning tasks update availability.
+
+The matrix holds:
 
 - `contract_version`;
 - `external_skills`, each with name, source URL, pinned commit (the Three.js skills at `0e181866f095b5f06d005133876e926515390d95`), harness locations and `required`/`optional`. Harness locations list the shared folder `~/.agents/skills` first, then each linked harness folder (D10);
-- `surfaces[]`, each with `id`, `description`, `paths` (globs), `triggers`, `skill_files`, `checks` (npm commands or test files) and `canary`.
+- `surfaces[]`, each with `id`, `description`, `paths` (globs), `triggers`, `skill_files`, `checks` (npm commands or test files) and `canary`. The `controls` surface also supplies `movement_key`, a real held movement key supported by the shipped browser input; smoke reads this data rather than hard-coding a key.
 
-`playtest_tooling.test.ts` enforces six rules:
+In task 4.4, `playtest_tooling.test.ts` adds full reference resolution and governance to enforce six rules:
 
 - every file, command and test target resolves;
 - every glob matches at least one file;
@@ -373,7 +375,7 @@ Placement is `design/`, which holds planned and owner-directed design. `design/R
 
 This change classifies itself `modified`. The rule also goes into the uplift-review-gates delivery reference (proposal section) and one `openspec/config.yaml` proposal rule.
 
-The config context's "links all ten workflows" becomes "links every project workflow", and the context budget is re-measured. Task 4.4 does this with the document-integrity procedure.
+Task 5.1 changes the config context's "links all ten workflows" to "links every project workflow" and re-measures the context budget before the new skill lands. Task 5.2 points the root README to the matrix for the canonical pin. Task 4.4 adds the proposal rule and delivery-review guidance after all workflow references can resolve. These documentation edits use the document-integrity procedure.
 
 ### D10. External specialist skills
 

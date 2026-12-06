@@ -22,9 +22,14 @@ Splitting the pilot (group 6) into its own roadmap row is a valid alternative fo
 
 **Order.**
 
-1. Observation and instruments (groups 2–3), so the skill documents commands that exist.
-2. Library, doctor, smoke and governance (group 4), before the skill (group 5), which references all of them.
-3. The pilot (group 6) last.
+Completed tasks keep their ids, subjects and original text; their references to the original delivery order are historical. Remaining tasks are listed below in execution order, with ids retained for continuity:
+
+1. Library home (4.1, complete), then root-guide/config wording (5.1), skill core with shared matrix configuration (5.2), and remaining workflow guides (5.3).
+2. Doctor and smoke (4.2) consume the existing skill, link and matrix; collision probe (4.3) follows.
+3. Full matrix reference validation and review governance (4.4) run after all commands, guides and probe files exist. Initial matrix/schema delivery belongs to 5.2, not this later validation checkpoint.
+4. The pilot (group 6), then closing (7.1).
+
+Early skill guides explicitly distinguish shipped workflows/tools from unavailable planned ones. This staged documentation is not a waiver of 4.2 readiness or final matrix resolution. The task count remains twenty-one.
 
 At every checkpoint:
 
@@ -192,7 +197,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
   - **Docs:** the root README tools section; the tests README.
   - **Verify:** `npx vitest run tests/unit/tooling/PlaytestJudgeSheet.test.ts`; the owner's dry-run feedback is recorded.
 
-## 4. Library, doctor, smoke and governance
+## 4. Library
 
 - [x] 4.1 Look library home and checks. **Commit:** `feat(design): add the owner look library and its checks`
   - **Files:**
@@ -214,6 +219,48 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
     - a valid entry, which passes.
   - **Verify:** `npx vitest run tests/architecture/`; `npm run roadmap:next -- --json` validates.
 
+## 5. Playtest skill prerequisites
+
+- [x] 5.1 Root AGENTS trim. **Commit:** `docs: condense the root agent guide`
+  - **Docs:** trim root `AGENTS.md` by at least 25 words with no loss of meaning, leaving room for one skill link line.
+  - **Evidence:** a paragraph-level no-loss map in the task evidence. The two reviewers carry the fidelity and coherence lenses.
+  - **Files:** `openspec/config.yaml`: replace context wording "links all ten workflows" with "links every project workflow" before a new skill makes the fixed count stale; keep context below 1500 words. This does not add the later proposal rule.
+  - **Verify:** `npx vitest run tests/architecture/docs_truth.test.ts`; `wc -w AGENTS.md` is at most `1025`; re-measure the config context budget.
+
+- [ ] 5.2 Skill core, shared configuration, routing, study and play. **Commit:** `docs(skills): add the uplift playtest skill`
+  - **Files:**
+    - `.agents/skills/uplift-playtest/references/routing-cases.yaml`;
+    - `.agents/skills/uplift-playtest/references/maintenance-matrix.yaml` (D9 initial data: surfaces/globs, pinned external skills with the shared folder first in harness locations, the Three.js pin `0e181866f095b5f06d005133876e926515390d95`, `contract_version`, canary and controls `movement_key`);
+    - the `.claude/skills/uplift-playtest` symlink;
+    - `tests/architecture/playtest_tooling.test.ts` (routing-case and initial matrix data schemas, including controls `movement_key`, shared-folder locations and pins, plus a link check for every project skill; full file/command/glob resolution remains in 4.4).
+  - **Docs:**
+    - **`SKILL.md`:** the routing table and selection statement (D1), with staged availability: prototype/judge workflow files arrive in 5.3, doctor/smoke in 4.2 and the probe in 4.3. Unavailable workflows/tools are named as planned and are not invoked.
+    - **`references/study.md`:** full frame first, observed versus inferred, source, commit, author and per-file licence, hardware caveats, references measured as numeric targets (D13), and the stop rule.
+    - **`references/play.md`:**
+      - contract-only page calls, with no stage-lab saves;
+      - the headed timing protocol (D3);
+      - canvas captures with sidecars (D5);
+      - opened captures and a separate diagnostic pass;
+      - when to run `playtest:probe` and how to read its table (D12);
+      - the input-burst loop credited to Trail of Bits.
+    - **Root AGENTS:** one link line, ending at no more than `1050` words.
+    - **Root `README.md` tools section:** name the playtest skill as the workflow that uses these tools; point to the existing matrix for the canonical pin, replacing interim "change evidence" wording. Distinguish the available initial configuration from the full reference checks that arrive in 4.4.
+  - **Verify:** `npx vitest run tests/architecture/`; `wc -w AGENTS.md` is at most `1050`.
+
+- [ ] 5.3 Prototype, judge and the diagnostic guides. **Commit:** `docs(skills): add playtest prototype, judging and guides`
+  - **Docs:**
+    - **`references/prototype.md`:** prediction and competing diagnosis, the smallest reversible variable, a patch saved before revert, matched comparison, a challenge under another condition, and the apply handoff.
+    - **`references/judge.md`:**
+      - the round procedure: D5 steps, the tuning pass, the endorsement and visual-condition questions, the byte copy of the owner's words, and decline handling;
+      - the follow-up round list;
+      - the shader-skills patterns credited.
+    - **`references/guides/`:** four guides, each with a question, two mechanisms, a distinguishing observation, a cheap experiment and a falsifiable example. The environment-and-props guide frames footprint against drawn-bounds mismatches, including the known overhead-part gap.
+  - **Files:** none.
+  - **Availability:** enable prototype/judge workflows now that their files exist; doctor/smoke and probe commands remain explicitly planned until 4.2 and 4.3. Full matrix resolution still waits for 4.4.
+  - **Verify:** `npx vitest run tests/architecture/`; a reviewer walks one routing case through each workflow file.
+
+## 4 continued. Doctor, smoke, probe and governance
+
 - [ ] 4.2 Doctor and smoke. **Commit:** `feat(tooling): add the playtest doctor and browser smoke`
   - **Files:** `scripts/playtest/doctor.mjs` and `smoke.mjs` (D7); `package.json` (`playtest:doctor`, `playtest:smoke`).
   - **Tests:**
@@ -230,13 +277,16 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
     - **`PlaytestSmoke`:**
       - an occupied port is refused without killing;
       - a `strictPort` startup failure is reported;
-      - the command sequence is in order, with `--headed` and the route block;
+      - the command sequence is in order, with `--headed` and the route block installed before navigation;
       - contract polling times out;
       - an assertion failure still closes and stops Vite;
       - `SIGINT` mid-run tears down with escalation after `500` ms;
-      - the `kill-all` fallback;
+      - failure of session `close` falls back only to the run-owned browser process tree established at launch;
+      - an unrelated browser session survives success, failure and `SIGINT`, including the close-failure fallback;
+      - no global `kill-all` command is issued, even with a session flag;
       - console errors and blocked requests fail the run.
-  - **Docs:** the root README tools section (name `playtest:doctor` and `playtest:smoke`); the tests README.
+  - **Prerequisites:** 5.1–5.3 are committed; the repository skill/link and initial matrix already exist. The controls surface supplies `movement_key`. Missing core artifacts remain `incompatible`; do not substitute a permissive fallback to make verification pass.
+  - **Docs:** the root README tools section (name `playtest:doctor` and `playtest:smoke`); the tests README; update early workflow availability notes now that doctor/smoke exist.
   - **Verify:**
     - `npx vitest run tests/unit/tooling/PlaytestDoctor.test.ts tests/unit/tooling/PlaytestSmoke.test.ts`;
     - `npm run playtest:doctor` is `compatible` or a justified `degraded`;
@@ -264,17 +314,18 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
       - the page is reloaded at the end;
       - the continuation cursor is printed when the cap is hit;
       - teardown on failure.
+  - **Availability:** update early workflow notes now that the probe exists.
   - **Docs:** the root README tools section; the tests README.
   - **Verify:** `npx vitest run tests/unit/tooling/PlaytestProbeCore.test.ts tests/unit/tooling/PlaytestProbe.test.ts`; one `npm run playtest:probe` run in the yard, with its table opened and inspected.
 
 - [ ] 4.4 Maintenance matrix and review governance. **Commit:** `feat(review): classify agent playtest impact in proposals`
   - **Files:**
-    - `.agents/skills/uplift-playtest/references/maintenance-matrix.yaml` (D9: surfaces with globs, pinned external skills with the shared folder first in their harness locations and the Three.js pin `0e181866f095b5f06d005133876e926515390d95`, `contract_version`, canary);
+    - `.agents/skills/uplift-playtest/references/maintenance-matrix.yaml` (D9: final audit and any needed reference updates to the configuration already delivered in 5.2);
     - `tests/architecture/playtest_tooling.test.ts` (matrix resolution, globs, the proposal section on active changes, the `unverified` block);
     - `openspec/config.yaml`:
-      - one proposal rule;
-      - context wording changed from "links all ten workflows" to "links every project workflow", with the budget re-measured.
-  - **Docs:** the uplift-review-gates `references/delivery.md` proposal section; the tests AGENTS; the root README tools section points to the matrix for the pin, replacing the interim "change evidence" wording.
+      - one proposal rule; the workflow-count context wording is already updated by 5.1.
+  - **Prerequisites:** 5.1–5.3, 4.2 and 4.3 are committed, so all final matrix references can resolve.
+  - **Docs:** the uplift-review-gates `references/delivery.md` proposal section; the tests AGENTS. The root README already points to the matrix pin from 5.2; keep that pointer current.
   - **Tests:**
     - a stale skill path, command, test target and empty glob each fail;
     - an external skill without the shared folder location fails;
@@ -283,44 +334,6 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
     - a fixture `unverified` change with a checked task fails;
     - this change and the shipped matrix pass.
   - **Verify:** `npx vitest run tests/architecture/`; `npx openspec validate 05d-reference-driven-agent-playtesting --strict`.
-
-## 5. Playtest skill
-
-- [ ] 5.1 Root AGENTS trim. **Commit:** `docs: condense the root agent guide`
-  - **Docs:** trim root `AGENTS.md` by at least 25 words with no loss of meaning, leaving room for one skill link line.
-  - **Evidence:** a paragraph-level no-loss map in the task evidence. The two reviewers carry the fidelity and coherence lenses.
-  - **Files:** none.
-  - **Verify:** `npx vitest run tests/architecture/docs_truth.test.ts`; `wc -w AGENTS.md` is at most `1025`.
-
-- [ ] 5.2 Skill core, routing, study and play. **Commit:** `docs(skills): add the uplift playtest skill`
-  - **Files:**
-    - `.agents/skills/uplift-playtest/references/routing-cases.yaml`;
-    - the `.claude/skills/uplift-playtest` symlink;
-    - `tests/architecture/playtest_tooling.test.ts` (routing-case schema, plus a link check for every project skill).
-  - **Docs:**
-    - **`SKILL.md`:** the routing table and selection statement (D1).
-    - **`references/study.md`:** full frame first, observed versus inferred, source, commit, author and per-file licence, hardware caveats, references measured as numeric targets (D13), and the stop rule.
-    - **`references/play.md`:**
-      - contract-only page calls, with no stage-lab saves;
-      - the headed timing protocol (D3);
-      - canvas captures with sidecars (D5);
-      - opened captures and a separate diagnostic pass;
-      - when to run `playtest:probe` and how to read its table (D12);
-      - the input-burst loop credited to Trail of Bits.
-    - **Root AGENTS:** one link line, ending at no more than `1050` words.
-    - **Root `README.md` tools section:** name the playtest skill as the workflow that uses these tools.
-  - **Verify:** `npx vitest run tests/architecture/`; `wc -w AGENTS.md` is at most `1050`.
-
-- [ ] 5.3 Prototype, judge and the diagnostic guides. **Commit:** `docs(skills): add playtest prototype, judging and guides`
-  - **Docs:**
-    - **`references/prototype.md`:** prediction and competing diagnosis, the smallest reversible variable, a patch saved before revert, matched comparison, a challenge under another condition, and the apply handoff.
-    - **`references/judge.md`:**
-      - the round procedure: D5 steps, the tuning pass, the endorsement and visual-condition questions, the byte copy of the owner's words, and decline handling;
-      - the follow-up round list;
-      - the shader-skills patterns credited.
-    - **`references/guides/`:** four guides, each with a question, two mechanisms, a distinguishing observation, a cheap experiment and a falsifiable example. The environment-and-props guide frames footprint against drawn-bounds mismatches, including the known overhead-part gap.
-  - **Files:** none.
-  - **Verify:** `npx vitest run tests/architecture/`; a reviewer walks one routing case through each workflow file.
 
 ## 6. Pilot
 

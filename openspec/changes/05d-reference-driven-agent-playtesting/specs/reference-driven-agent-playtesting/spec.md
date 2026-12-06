@@ -315,6 +315,15 @@ The smoke runner SHALL start the local page and drive a headed browser with real
 - **WHEN** the page port is already in use
 - **THEN** the smoke runner SHALL exit nonzero without stopping the existing process
 
+### Requirement: Smoke cleanup preserves unrelated work
+
+The smoke runner SHALL establish ownership of its isolated browser session and process tree at launch, restrict teardown to its own session and processes, and preserve unrelated work. It SHALL NOT issue global browser-session cleanup.
+
+#### Scenario: An unrelated browser session survives cleanup
+
+- **WHEN** another browser session exists and the smoke runner fails, is interrupted, or cannot close its own session normally
+- **THEN** it SHALL stop only its own session, browser process tree and page server, SHALL leave the unrelated session running, and SHALL NOT issue `kill-all`, including with a session flag
+
 ### Requirement: Prototypes stay reproducible without entering source history
 
 Prototype source edits made for a round SHALL be reverted once the round ends, unless the owner asks for them to be delivered through an OpenSpec change. Before the revert, each variant's edit SHALL be saved as a patch. Reference images, frames and crops, and external code SHALL NOT be committed: only their numbers, hashes and provenance. Game captures outside the library SHALL stay in ignored scratch space.

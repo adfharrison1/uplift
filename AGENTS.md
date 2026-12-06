@@ -1,18 +1,18 @@
 # Agent Guide — Uplift
 
-Uplift is a local, offline-capable covert civilization simulation inspired by Banks and Saberhagen. The hardware target is a 2019 Intel Core i7 MacBook Pro with 16 GB RAM and 60 FPS presentation. Runtime and tests require no cloud inference or external API keys. Design intent and future systems live in [DESIGN_NOTES.md](DESIGN_NOTES.md); these guides describe shipped code.
+Uplift is a local, offline-capable covert civilization simulation inspired by Banks and Saberhagen, targeting 60 FPS on a 2019 Intel Core i7 MacBook Pro with 16 GB RAM. Runtime and tests require no cloud inference or external API keys. [DESIGN_NOTES.md](DESIGN_NOTES.md) holds design intent and future systems; these guides cover shipped code.
 
 ## Worktree and documentation policy
 
-Use the default checkout for OpenSpec apply. Do not create or switch worktrees unless the owner requests it. Inspect the working tree before editing and preserve unrelated changes.
+Use the default checkout for OpenSpec apply; create or switch worktrees only at the owner’s request. Inspect the working tree before edits; preserve unrelated changes.
 
 New live OpenSpec change citations belong only in openspec/, DESIGN_NOTES.md and design/. Elsewhere describe capabilities, not change IDs or numbered changes. Workflow commands such as `/opsx-propose` are permitted. Tracked historical review reports remain immutable evidence under reviews/; do not rewrite them to satisfy live-guidance checks.
 
-Read the target section's AGENTS before editing. Update both its README and AGENTS when capabilities change. Keep shipped guidance, planned design, ordered work and review dispositions in their canonical homes. Read the design notes and inbox before proposing work. Preserve owner wording and unresolved inbox entries; use the review-gates document-integrity procedure for moves and cuts.
+Read the target section’s AGENTS before editing; update its README and AGENTS when capabilities change. Keep shipped guidance, planned design, ordered work and review dispositions in canonical homes. Read design notes and inbox before proposals. Preserve owner wording and unresolved inbox entries; use the review-gates document-integrity procedure for moves and cuts.
 
 ## Quick Verify
 
-Run `npm run verify` after every task. It runs format checking, lint, typechecking and one architecture/unit Vitest process concurrently, prints four PASS/FAIL summaries and waits for every check. Failure diagnostics stay grouped. The runner caps captured output at 1 MiB per check and terminates each process tree on overflow or interruption, with forced escalation after 500 ms. Record measurements instead of asserting wall-clock timing in tests. HTTP tests need loopback socket access.
+Run `npm run verify` after every task: concurrent format checking, lint, typechecking and one architecture/unit Vitest process. It prints four PASS/FAIL summaries, waits for every check and groups failure diagnostics. Captured output cap: 1 MiB per check; overflow or interruption terminates each process tree, with forced escalation after 500 ms. Record measurements instead of asserting wall-clock timing in tests. HTTP tests need loopback socket access.
 
 Architecture checks validate documentation references, budgets, roadmap and defect reconciliation against their canonical sources. Pending moved archives require retained main-spec outcome proof before repair; completed receipts permit later spec edits. The read-only builder's compatibility pin lives in `scripts/archive-spec-proof.mjs`.
 
@@ -60,7 +60,7 @@ The NDJSON logger, rolling compactor and file save repository exist. The browser
 
 ## Project skills
 
-Project skills live in .agents/skills/, never .cursor/skills/. Read the relevant skill before its workflow. Delivery gates retain three proposal, two task and six delivery reviewers; before any review subagent launch, read [subagent-reviewer-models.md](.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md) (canonical harness policy via [uplift-review-gates](.agents/skills/uplift-review-gates/SKILL.md)).
+Project skills live in .agents/skills/, never .cursor/skills/. Read relevant skills before use. Keep three proposal, two task and six delivery reviewers; before launching reviewers, read [subagent-reviewer-models.md](.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md) (canonical harness policy via [uplift-review-gates](.agents/skills/uplift-review-gates/SKILL.md)).
 
 - [uplift-review-gates](.agents/skills/uplift-review-gates/SKILL.md): delivery reviews, G1–G6, task sizing and document integrity.
 - [root-and-branch-review](.agents/skills/root-and-branch-review/SKILL.md): periodic whole-project review.

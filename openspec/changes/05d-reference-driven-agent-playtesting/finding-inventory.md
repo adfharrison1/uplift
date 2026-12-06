@@ -371,3 +371,34 @@ Two independent task reviewers on `sonnet` (Claude list step 1, no fallback): R1
 
 - **Real-tool rerun:** `frames` on the red-to-blue clip again flagged the cut before the third frame, and the excerpt again reported a start of 2.0 s with the duration capped at 120 s. `frames` on a 4 s video with 10 s of audio wrote all four frames inside 4 s. The `.m3u8` and `.ffconcat` sources were refused, and the link escape was refused with nothing created outside.
 - **Suites:** the media suite has 13 tests and the analysis suite still passes 19.
+
+## Sequence revision approved 6 Dec 2026
+
+The owner approved revising the sequence after task 4.2 exposed missing prerequisites. This is a planning-only supplement; completed-task evidence above remains unchanged. No new task is added and no checkbox is changed.
+
+| ID | Kind / gate | Finding | Disposition and retained outcome |
+| --- | --- | --- | --- |
+| SEQ-01 | process/document; G1/G6 | Doctor/smoke need the matrix from 4.4 and repository skill/link from 5.2, but the old order put 4.2 first. A missing core skill must be incompatible, so its required real readiness check could not pass. | Fixed in the approved plan: pending order is 5.1 → 5.2 → 5.3 → 4.2 → 4.3 → 4.4 → pilot/closing. Initial matrix data/schema move to 5.2; full reference resolution and governance remain in 4.4. Actual implementation and doctor verification remain unrun future tasks, not claimed delivered here. |
+| SEQ-02 | process/document; G2/G4 | D7 called for `kill-all` scoped by session, but installed `playwright cli kill-all --help` describes forcefully killing all browser sessions. | Replaced that assumption in D7, proposal, smoke spec and task 4.2 tests: establish ownership at launch, session-close with a timeout, fallback only to the owned browser process tree, terminate only owned Vite, verify own session is gone and preserve unrelated sessions. Global cleanup is forbidden even with a session flag. A new spec scenario names unrelated-session survival; the existing 500 ms escalation remains. |
+| SEQ-03 | process/document; integrity | Moving skill delivery earlier would leave the config's fixed ten-workflow count and README's missing-matrix wording stale. | Move the generic workflow-count wording/budget measurement to 5.1 and the canonical matrix-pin pointer to 5.2. The proposal rule and review guidance stay in 4.4. No root guide/config implementation changes are made by this planning revision. |
+
+### Fidelity / no-loss map
+
+- Completed task blocks 1.1 through 4.1: byte-for-byte retained, with all nine checkbox states and commit subjects unchanged. Original references to old delivery tasks inside completed evidence are historical, not rewritten.
+- Pending task ids, checkbox states and commit subjects: unchanged for all twelve pending tasks. The existing 5.1–5.3 block moves intact in purpose before 4.2, with the prerequisite configuration and wording work explicitly reassigned above. Total remains 21 tasks, 9 complete.
+- Matrix contract version, source/commit pins, exact Three.js commit, shared-folder-first harness locations, all surfaces/globs, skill/check/canary fields: retained in 5.2/D9. A concrete `movement_key` on the controls surface supplies the input already required by D7. Full stale-file/command/test/glob rejection scenarios stay in 4.4.
+- Skill routing, study/play/prototype/judge content, diagnostic guides, attribution, references, owner questions, follow-up rounds and no-loss/budget requirements: retained. Early guides explicitly mark future workflow files/commands unavailable, and owning tasks update availability; they do not invoke missing tools. Full routing coverage is available after 5.3, before 4.2.
+- D7's readiness semantics, headed/real-input checks, occupied-port refusal, strictPort, 30 s startup / 120 s total / 10 s contract timeouts, 1 MiB output cap, 1000 ms movement and 500 ms teardown escalation: retained. Route setup explicitly precedes navigation. The obsolete global-cleanup instruction is superseded by the owner's approved cleanup correction; its containment goal is preserved and made testable.
+- Proposal intent/non-goals, the other spec deltas, pilot tasks, archived evidence and source/tests: unchanged. The cleanup isolation requirement is separated from the original smoke requirement so strict validation remains warning-free.
+- DESIGN_NOTES status/fact-home/dispositions, design navigation, roadmap ordering and notes/inbox.md: checked unchanged because this only repairs execution order within one active change. Root AGENTS and config context are unchanged, so their existing budgets are unaffected.
+
+### Review attempts and primary adjudication
+
+Both lenses were dispatched before restructuring with high reasoning to the canonical Codex model `GPT-5.6-Sol`. Both launches returned `Unknown model GPT-5.6-Sol` without starting an agent; no Codex fallback exists. The canonical exhausted-chain exception permits primary adjudication; neither is claimed as an independent pass.
+
+- **Fidelity/no-loss brief:** compare original task/design/proposal/spec wording with the proposed move; preserve every task id/state/subject, completed block, numeric limit, pin, skill scope and pilot condition. **Primary result:** the comparison above and automated task-map/completed-block assertions pass; all original required work is retained, reassigned or explicitly superseded by approved cleanup isolation.
+- **Coherence brief:** verify prerequisite order, intermediate green commits, source/tooling caps, authoritative homes, CLI first-pending selection and safe owned-process teardown. **Primary result:** 5.1 handles the one config wording edit; 5.2 has two parsed YAML files plus the skill/link/docs/tests; 4.2 keeps its three-tooling-file cap; 4.4 resolves all final references only after they exist. The checkpoint selects 5.1. Runtime isolation and readiness scenarios remain implementation evidence to obtain in 4.2, not producer-only proof from this document.
+
+Strict OpenSpec validation passed with no warnings. Full verification and checked defect reconciliation are recorded after completion of this planning checkpoint. The owner requested a sequence revision; this supplement authorizes no implementation, task completion, commit or archive.
+
+**Planning checkpoint result:** strict OpenSpec validation passed without warnings; `npm run verify` passed format (3,043 ms), lint (20,356 ms), typecheck (4,802 ms) and tests (55,771 ms). These are observations, not timing assertions. Checked defect reconciliation is ok (25 active / 59 resolved), and `git diff --check` is clean. OpenSpec reports 9/21 complete and selects 5.1, `docs: condense the root agent guide`, as the next task. Automated comparison confirms all 9 completed task blocks and all 21 id/state/subject bindings are unchanged; the pre-existing finding inventory is retained verbatim before this append-only supplement. Nothing is staged or committed.

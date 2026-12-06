@@ -72,7 +72,7 @@ The roadmap orders this change after direct locomotion, which is archived, so th
   - `playtest:media`: file-protocol only, with no shell and bounded output;
   - `playtest:judge`: the sheet, shuffle and byte-exact reveal;
   - `playtest:doctor`: reports `compatible`, `degraded` or `incompatible`, from a core/capability roll-up;
-  - `playtest:smoke`: headed, real input, blocks external requests, cleans up on interruption.
+  - `playtest:smoke`: headed, real input, blocks external requests, cleans up its own isolated session and processes on interruption, preserving unrelated browser sessions.
 
   The root README documents setup. `npm run verify` uses fakes only.
 - **Maintenance governance (modified review process).**
