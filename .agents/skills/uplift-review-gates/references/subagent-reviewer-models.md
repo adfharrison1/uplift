@@ -4,7 +4,7 @@
 
 ## Briefs
 
-Use a **high reasoning, medium-to-high model** brief: owned scope, evidence paths, and a distinct lens. Independent reviewers must not see each other's conclusions before submitting.
+Use a **high reasoning, medium-to-high model** brief: owned scope, evidence paths, and a distinct lens. The Codex parent-session fallback below inherits the parent's model and reasoning setting instead; keep the same scope, evidence and lens. Independent reviewers must not see each other's conclusions before submitting.
 
 ## Fallback order (per lens slot)
 
@@ -27,22 +27,23 @@ There is no fallback step for Claude.
 ### For Codex framework and agents
 
 1. `GPT-5.6-Sol`
+2. **Whichever model the parent session is using**, with the parent's reasoning setting.
 
-There is no fallback step for Codex.
+The parent session is the final Codex fallback, not a pinned model name. In Codex `spawn_agent`, omit both `model` and `reasoning_effort` to inherit them, and set `fork_turns: "none"` to isolate the review context. Supply a self-contained brief and evidence paths without other reviewers' conclusions. Do not substitute a guessed slug or pin the parent's current model in this file. This launches a separate reviewer; it does not authorize the parent to replace an independent review.
 
 ### Per-slot dispatch
 
 For one lens (one brief):
 
-1. Launch one **new** subagent with `model` set to the slug for the slot’s current step (start at step 1).
-2. On success, record that slug and stop the chain for that slot.
-3. On failure—quota or usage limit (e.g. harness “Other Models usage limit”), unavailable model, launch error, empty output, or failed run—launch a **new** subagent with the **same** brief and the **next** slug. **Do not** launch the same slug again for that slot.
+1. Launch one **new** subagent using the slot's current step (start at step 1): set `model` to its listed slug, or inherit the parent for the final Codex fallback as described above.
+2. On success, record the model choice and reasoning setting (including inheritance when used) and stop the chain for that slot.
+3. On failure—quota or usage limit (e.g. harness “Other Models usage limit”), unavailable model, launch error, empty output, or failed run—launch a **new** subagent with the **same** brief and the **next fallback step**. **Do not** retry the same step for that slot.
 4. **Do not** use `resume` (or any follow-up on the failed subagent id) to change models.
-5. After every slug in the framework's list fails for that slot, the primary agent records the failure chain; it may adjudicate without a subagent for that slot.
+5. Only after **every fallback step**, including Codex's parent-session fallback, fails for that slot, the primary agent records the full failure chain; it may then adjudicate without a subagent for that slot.
 
 Within one slot, fallback is **sequential** (one model at a time). **Parallelism is across slots**, not across fallback steps.
 
-**Task checkpoint:** two lenses → two slots → at most **two** subagents in flight (not four, not two passes on the same lens). If both slots fail at step 1, each slot independently launches step 2 (e.g. two new `composer-2.5-fast` agents in Cursor—not another step-1 wave, not `resume`). In Claude and Codex, a step-1 failure ends that slot's chain.
+**Task checkpoint:** two lenses → two slots → at most **two** subagents in flight (not four, not two passes on the same lens). If both slots fail at step 1, each slot independently launches step 2 (e.g. two new `composer-2.5-fast` agents in Cursor, or two new parent-inheriting agents in Codex—not another step-1 wave, not `resume`). In Claude, a step-1 failure ends that slot's chain; in Codex, the chain ends only after the parent-session fallback also fails.
 
 ## Required counts and concurrency
 
@@ -57,11 +58,11 @@ Within one slot, fallback is **sequential** (one model at a time). **Parallelism
 
 Rules:
 
-- **One slot = one lens = one brief.** Do not launch a second subagent for the same lens until that lens’s fallback chain finishes (success or every slug in the framework's list exhausted).
+- **One slot = one lens = one brief.** Do not launch a second subagent for the same lens until that lens’s fallback chain finishes (success or every fallback step exhausted).
 - **In-flight cap = required count for that wave** (e.g. task checkpoint: **two** reviewers, not four).
 - **Waves:** when parallelism is limited, start the next wave only after the prior wave’s slots complete. Waves reduce concurrency; they do not reduce the total review count.
 
-Record which model slug completed each review in task or delivery evidence.
+Record which model slug and reasoning setting completed each review in task or delivery evidence. For inherited Codex reviewers, record that inheritance was used and the parent model/reasoning when known; do not invent a model identity the harness has not exposed.
 
 ## Anti-patterns
 
