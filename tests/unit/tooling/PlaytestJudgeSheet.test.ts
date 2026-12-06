@@ -1,0 +1,362 @@
+import { createHash } from 'node:crypto';
+import {
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+  existsSync,
+  rmSync,
+  readdirSync,
+  symlinkSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+
+interface Frame {
+  width: number;
+  height: number;
+  data: Uint8Array;
+}
+interface Deps {
+  cwd: string;
+  pid: number;
+  seed: () => number;
+  loadFrame: (bytes: Buffer, name: string) => Promise<Frame>;
+  out: (text: string) => void;
+  err: (text: string) => void;
+  fs: {
+    writeFile: (path: string, data: string | Buffer, options?: { flag: string }) => Promise<void>;
+  };
+}
+interface JudgeModule {
+  defaultDeps: () => Deps;
+  runJudge: (args: string[], deps: Deps) => Promise<number>;
+  shuffled: (ids: string[], seed: number) => string[];
+}
+async function load(): Promise<JudgeModule> {
+  return (await import(
+    pathToFileURL(resolve('scripts/playtest/judge-sheet.mjs')).href
+  )) as JudgeModule;
+}
+const roots: string[] = [];
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+const captureParams = {
+  viewport: { width: 4, height: 4 },
+  device_scale_factor: 1,
+  renderer_pixel_ratio: 1,
+  antialias: false,
+};
+const pose = {
+  position: [1, 0, 2],
+  yawRadians: 0,
+  cameraPosition: [1, 6, 9],
+  cameraTarget: [1, 0, 2],
+  fovDegrees: 42,
+};
+const sidecar = () => ({
+  yawRadians: 0,
+  capture_params: captureParams,
+  summary: {
+    state: 'drawing',
+    paused: true,
+    labMode: false,
+    packId: 'pack',
+    stageId: 'stage',
+    spaceId: 'space',
+    focusEntityId: 'focus',
+    focusPosition: [1, 0, 2],
+    camera: { position: [1, 6, 9], target: [1, 0, 2], fovDegrees: 42 },
+    canvas: { cssWidth: 4, cssHeight: 4, pixelRatio: 1 },
+  },
+});
+async function fixture() {
+  const module = await load();
+  const cwd = mkdtempSync(join(tmpdir(), 'uplift-judge-'));
+  roots.push(cwd);
+  const errors: string[] = [],
+    writes: string[] = [];
+  const deps = module.defaultDeps();
+  const originalWrite = deps.fs.writeFile.bind(deps.fs);
+  deps.cwd = cwd;
+  deps.out = () => undefined;
+  deps.err = (text) => errors.push(text);
+  deps.seed = () => 123;
+  deps.fs = {
+    ...deps.fs,
+    writeFile: async (path, data, options) => {
+      writes.push(path);
+      await originalWrite(path, data, options);
+    },
+  };
+  deps.loadFrame = async () => ({
+    width: 4,
+    height: 4,
+    data: Uint8Array.from({ length: 48 }, (_, i) => i * 5),
+  });
+  const json = (path: string, data: unknown) =>
+    writeFileSync(join(cwd, path), JSON.stringify(data));
+  const variants = ['incumbent', 'challenger'].map((id) => {
+    const capture = `${id}.png`,
+      bytes = Buffer.from(id);
+    writeFileSync(join(cwd, capture), bytes);
+    writeFileSync(join(cwd, `${id}.patch`), 'diff --git a/file b/file\n');
+    json(`${id}-sidecar.json`, sidecar());
+    json(`${id}-readings.json`, {
+      source: { sha256: createHash('sha256').update(bytes).digest('hex') },
+      analysis: {
+        lightness: { median: 0.5, p10: 0.2, p90: 0.8 },
+        flags: { blank: false, flat: false, uniform: false },
+      },
+    });
+    return {
+      id,
+      description: `secret-${id}`,
+      variables: ['encoding'],
+      params: { quality: 90 },
+      capture,
+      sidecar: `${id}-sidecar.json`,
+      readings: `${id}-readings.json`,
+      patch: `${id}.patch`,
+      tuning_pass: 'measured',
+    };
+  });
+  const round = {
+    id: 'test',
+    scenario: 'room',
+    scope: 'encoding',
+    build_commit: 'a'.repeat(40),
+    round_kind: 'single_variable',
+    screen: { width: 1792, height: 1120 },
+    capture_params: captureParams,
+    pose,
+    variants,
+  };
+  json('input.json', round);
+  const run = () => module.runJudge(['input.json'], deps);
+  const directory = join(cwd, '.playtest/rounds/test');
+  return { cwd, deps, module, round, json, run, directory, errors, writes };
+}
+
+describe('PlaytestJudgeSheet', () => {
+  it.each([
+    'warming',
+    'lab',
+    'unpaused',
+    'position',
+    'yaw',
+    'camera',
+    'target',
+    'fov',
+    'identity',
+    'scale',
+  ])('refuses %s sidecars before publishing a sheet', async (axis) => {
+    const f = await fixture(),
+      s = sidecar();
+    if (axis === 'warming') s.summary.state = 'warming';
+    if (axis === 'lab') s.summary.labMode = true;
+    if (axis === 'unpaused') s.summary.paused = false;
+    if (axis === 'position') s.summary.focusPosition = [2, 0, 2];
+    if (axis === 'yaw') s.yawRadians = 0.1;
+    if (axis === 'camera') s.summary.camera.position = [2, 6, 9];
+    if (axis === 'target') s.summary.camera.target = [2, 0, 2];
+    if (axis === 'fov') s.summary.camera.fovDegrees = 60;
+    if (axis === 'identity') s.summary.stageId = 'different';
+    if (axis === 'scale') s.summary.canvas.pixelRatio = 2;
+    f.json('challenger-sidecar.json', s);
+    expect(await f.run()).toBe(2);
+    expect(existsSync(join(f.directory, 'sheet.html'))).toBe(false);
+  });
+  it('lists unfair or untuned challengers for retuning, and refuses unexplained bad frames', async () => {
+    const f = await fixture();
+    const report = {
+      source: { sha256: createHash('sha256').update('challenger').digest('hex') },
+      analysis: {
+        lightness: { median: 0.7, p10: 0.2, p90: 0.8 },
+        flags: { blank: false, flat: false, uniform: false },
+      },
+    };
+    f.json('challenger-readings.json', report);
+    expect(await f.run()).toBe(2);
+    expect(f.errors.join()).toContain('retune challengers before showing: challenger');
+    report.analysis.lightness.median = 0.5;
+    report.analysis.flags.uniform = true;
+    f.json('challenger-readings.json', report);
+    expect(await f.run()).toBe(2);
+    expect(f.errors.join()).toContain('recapture or explanation');
+  });
+  it('writes reproducible shuffle before assets/sheet and exposes only neutral images and controls', async () => {
+    const f = await fixture();
+    expect(await f.run()).toBe(0);
+    const record = JSON.parse(readFileSync(join(f.directory, 'round.json'), 'utf8')) as {
+      shuffle: { seed: number; order: string[] };
+    };
+    expect(record.shuffle).toEqual({
+      seed: 123,
+      order: f.module.shuffled(['incumbent', 'challenger'], 123),
+    });
+    expect(f.writes[0]).toContain('round.json.tmp-');
+    const html = readFileSync(join(f.directory, 'sheet.html'), 'utf8');
+    for (const secret of [
+      'secret-incumbent',
+      'secret-challenger',
+      'median',
+      'shuffle',
+      'incumbent',
+      '<details>',
+      'http://',
+      'https://',
+    ])
+      expect(html).not.toContain(secret);
+    for (const view of ['colour', 'greyscale', 'deutan', 'protan'])
+      expect(existsSync(join(f.directory, `A-${view}.png`))).toBe(true);
+    expect(html).toContain('A-colour-crop-view.html');
+    expect(html).toContain('Back to full pictures');
+    for (const view of ['A-colour-view.html', 'A-colour-crop-view.html']) {
+      const viewer = readFileSync(join(f.directory, view), 'utf8');
+      expect(viewer).toContain('href="sheet.html"');
+      expect(viewer).toContain('Back to comparison');
+      expect(viewer).toContain('Larger');
+      expect(viewer).toContain('Fit window');
+      expect(viewer).not.toContain('secret-incumbent');
+    }
+    expect(readFileSync(join(f.directory, 'A-colour.png')).subarray(0, 8)).toEqual(
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    );
+    expect(await f.run()).toBe(1); // Never overwrite a published round.
+  });
+  it('reveals descriptions and byte-exact UTF-8 owner words with a rebuildable entry draft', async () => {
+    const f = await fixture();
+    await f.run();
+    const words = Buffer.from('  Café — A\r\nsecond line\n');
+    writeFileSync(join(f.cwd, 'words'), words);
+    expect(
+      await f.module.runJudge(['reveal', f.directory, 'A', '--words-file', 'words'], f.deps),
+    ).toBe(0);
+    const draft = JSON.parse(readFileSync(join(f.directory, 'entry-draft.json'), 'utf8')) as {
+      owner_words: string;
+      variants: { letter: string; capture: string; patch: string }[];
+    };
+    expect(Buffer.from(draft.owner_words)).toEqual(words);
+    expect(
+      draft.variants.every(
+        (v) => existsSync(v.capture) && existsSync(v.patch) && /^[AB]$/.test(v.letter),
+      ),
+    ).toBe(true);
+    const html = readFileSync(join(f.directory, 'sheet.html'), 'utf8');
+    expect(html).toContain('<details>');
+    expect(html).toContain('secret-incumbent');
+    expect(html).toContain('Brightness (0–1)');
+    expect(html).toContain('<details><summary>Technical details');
+    expect(html).not.toContain('<details open');
+    expect(
+      await f.module.runJudge(['reveal', f.directory, 'B', '--words-file', 'words'], f.deps),
+    ).toBe(2);
+  });
+  it.each([true, false])(
+    'records none or a dry-run pick without a library draft (dry=%s)',
+    async (dry) => {
+      const f = await fixture();
+      f.json('input.json', { ...f.round, dry_run: dry });
+      await f.run();
+      writeFileSync(join(f.cwd, 'words'), 'feedback');
+      expect(
+        await f.module.runJudge(
+          ['reveal', f.directory, dry ? 'A' : 'none', '--words-file', 'words'],
+          f.deps,
+        ),
+      ).toBe(0);
+      expect(existsSync(join(f.directory, 'entry-draft.json'))).toBe(false);
+      expect(readFileSync(join(f.directory, 'round.json'), 'utf8')).toContain('feedback');
+    },
+  );
+  it('withholds reference differences until reveal and tunes against reference targets', async () => {
+    const f = await fixture();
+    f.json('input.json', {
+      ...f.round,
+      tuning_target: 'reference',
+      targets: { reference: 'owner-ref', lightness: { median: 0.8, p10: 0.2, p90: 0.8 } },
+    });
+    expect(await f.run()).toBe(2);
+    const report = {
+      source: { sha256: createHash('sha256').update('challenger').digest('hex') },
+      analysis: {
+        lightness: { median: 0.8, p10: 0.2, p90: 0.8 },
+        flags: { blank: false, flat: false, uniform: false },
+      },
+    };
+    f.json('challenger-readings.json', report);
+    expect(await f.run()).toBe(0);
+    expect(readFileSync(join(f.directory, 'sheet.html'), 'utf8')).not.toContain('owner-ref');
+    writeFileSync(join(f.cwd, 'words'), 'none');
+    await f.module.runJudge(['reveal', f.directory, 'none', '--words-file', 'words'], f.deps);
+    expect(readFileSync(join(f.directory, 'sheet.html'), 'utf8')).toContain('differences');
+    expect(readFileSync(join(f.directory, 'sheet.html'), 'utf8')).toContain('-0.3');
+  });
+  it('refuses a fifth variant and a mismatched report', async () => {
+    const f = await fixture();
+    f.json('input.json', {
+      ...f.round,
+      variants: Array.from({ length: 5 }, (_, i) => ({ ...f.round.variants[0], id: `v${i}` })),
+    });
+    expect(await f.run()).toBe(2);
+    expect(existsSync(f.directory)).toBe(false);
+    f.json('input.json', {
+      ...f.round,
+      variants: f.round.variants.map((v) => ({ ...v, variables: [''] })),
+    });
+    expect(await f.run()).toBe(2);
+    f.json('input.json', f.round);
+    writeFileSync(join(f.cwd, 'challenger.png'), 'changed');
+    expect(await f.run()).toBe(2);
+  });
+  it('contains output paths and removes a failed build, permitting retry', async () => {
+    const f = await fixture();
+    f.deps.loadFrame = async () => {
+      throw new Error('decode failure');
+    };
+    expect(await f.run()).toBe(1);
+    expect(existsSync(f.directory)).toBe(false);
+    expect(readdirSync(join(f.cwd, '.playtest/rounds'))).toEqual([]);
+    const outside = mkdtempSync(join(tmpdir(), 'uplift-judge-out-'));
+    roots.push(outside);
+    symlinkSync(outside, join(f.cwd, '.playtest/rounds/test'));
+    expect(
+      await f.module.runJudge(['reveal', f.directory, 'none', '--words-file', 'words'], f.deps),
+    ).toBe(2);
+    expect(readdirSync(outside)).toEqual([]);
+  });
+  it('can read and retry a saved round after accepting a words file at the input cap', async () => {
+    const f = await fixture();
+    await f.run();
+    const words = 'x'.repeat(1024 * 1024);
+    writeFileSync(join(f.cwd, 'words'), words);
+    const args = ['reveal', f.directory, 'A', '--words-file', 'words'];
+    expect(await f.module.runJudge(args, f.deps)).toBe(0);
+    expect(await f.module.runJudge(args, f.deps)).toBe(0);
+    const draft = JSON.parse(readFileSync(join(f.directory, 'entry-draft.json'), 'utf8')) as {
+      owner_words: string;
+    };
+    expect(draft.owner_words).toBe(words);
+  });
+  it('retains the owner pick after a publication failure and permits the same reveal to recover', async () => {
+    const f = await fixture();
+    await f.run();
+    writeFileSync(join(f.cwd, 'words'), 'verbatim');
+    const write = f.deps.fs.writeFile.bind(f.deps.fs);
+    f.deps.fs.writeFile = async (path, data, options) => {
+      if (path.includes('sheet.html.tmp')) throw new Error('disk failure');
+      await write(path, data, options);
+    };
+    expect(
+      await f.module.runJudge(['reveal', f.directory, 'A', '--words-file', 'words'], f.deps),
+    ).toBe(1);
+    f.deps.fs.writeFile = write;
+    expect(
+      await f.module.runJudge(['reveal', f.directory, 'A', '--words-file', 'words'], f.deps),
+    ).toBe(0);
+    expect(existsSync(join(f.directory, 'entry-draft.json'))).toBe(true);
+  });
+});

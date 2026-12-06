@@ -247,7 +247,7 @@ function stderrTail(result) {
   return tail.length === 0 ? '' : ` (${tail})`;
 }
 
-async function probe(deps, name, bytes) {
+export async function probe(deps, name, bytes) {
   const result = await deps.run(
     'ffprobe',
     [
@@ -290,7 +290,7 @@ async function probe(deps, name, bytes) {
   return { width, height, pixelFormat };
 }
 
-async function decode(deps, name, bytes, width, height) {
+export async function decode(deps, name, bytes, width, height) {
   const expected = width * height * 3;
   const result = await deps.run(
     'ffmpeg',

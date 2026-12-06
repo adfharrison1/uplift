@@ -28,7 +28,8 @@
     "change:archive": "node scripts/archive-change.mjs",
     "apply:checkpoint": "node scripts/openspec-apply-checkpoint.mjs",
     "playtest:analyse": "node scripts/playtest/analyse.mjs",
-    "playtest:media": "node scripts/playtest/media.mjs"
+    "playtest:media": "node scripts/playtest/media.mjs",
+    "playtest:judge": "node scripts/playtest/judge-sheet.mjs"
   },
   "lint-staged": {
     "*.{ts,mjs}": [

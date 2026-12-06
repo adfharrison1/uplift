@@ -175,7 +175,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
   - **Docs:** the root README tools section; the tests README.
   - **Verify:** `npx vitest run tests/unit/tooling/PlaytestMedia.test.ts`; run each operation once on a local clip and record what was and was not assessed.
 
-- [ ] 3.3 Judge sheet and shuffle, with an owner dry run. **Commit:** `feat(tooling): add the playtest judge sheet`
+- [x] 3.3 Judge sheet and shuffle, with an owner dry run. **Commit:** `feat(tooling): add the playtest judge sheet`
   - **Files:** `scripts/playtest/judge-sheet.mjs` (D5) and `package.json` (`playtest:judge`).
   - **Tests (`PlaytestJudgeSheet`):**
     - **Sidecar rejections:** warming, lab mode and pose drift.
