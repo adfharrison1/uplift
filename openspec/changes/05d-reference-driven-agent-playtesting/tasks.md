@@ -12,7 +12,7 @@ Use the default checkout. Each task is one green Conventional Commit. It touches
 
 Skill markdown, guides, `roadmap.yaml` text and design documents count as documentation.
 
-**Size.** This change has twenty-one tasks (twenty implementation tasks plus closing) across three runtime layers: `domain` and `application` (one read helper each, task 2.1) and `interfaces`. The owner approved seventeen. Three come from the owner's later requests (O-06, O-07): 2.1, the probe script 4.3, and splitting the pilot evidence into 6.4 and 6.5. Task 2.4 is an unplanned fix the owner scheduled on 3 Dec 2026 for defect `RDAP-DOOR-TARGET-01`, found during task 3.1's calibration walk. Justification:
+**Size.** This change has twenty-two tasks (twenty-one implementation tasks plus closing) across three runtime layers: `domain` and `application` (one read helper each, task 2.1) and `interfaces`. The owner approved seventeen. Three come from the owner's later requests (O-06, O-07): 2.1, the probe script 4.3, and splitting the pilot evidence into 6.4 and 6.5. Task 2.4 is an unplanned fix the owner scheduled on 3 Dec 2026 for defect `RDAP-DOOR-TARGET-01`, found during task 3.1's calibration walk. The owner approved task 2.5 on 7 Dec 2026 after T43-P-01/P-02 exposed observation gaps; it precedes the probe without changing existing task IDs. Justification:
 
 - Each tooling script needs its own checkpoint under the three-file cap: analysis, media, sheet, doctor with smoke, and governance.
 - The root AGENTS trim must precede, and stay separate from, the skill that needs its link (document integrity).
@@ -25,11 +25,11 @@ Splitting the pilot (group 6) into its own roadmap row is a valid alternative fo
 Completed tasks keep their ids, subjects and original text; their references to the original delivery order are historical. Remaining tasks are listed below in execution order, with ids retained for continuity:
 
 1. Library home (4.1, complete), then root-guide/config wording (5.1), skill core with shared matrix configuration (5.2), and remaining workflow guides (5.3).
-2. Doctor and smoke (4.2) consume the existing skill, link and matrix; collision probe (4.3) follows.
+2. Doctor and smoke (4.2) consume the existing skill, link and matrix; the exact-comparison/input-observation prerequisite (2.5) follows, then collision probe (4.3).
 3. Full matrix reference validation and review governance (4.4) run after all commands, guides and probe files exist. Initial matrix/schema delivery belongs to 5.2, not this later validation checkpoint.
 4. The pilot (group 6), then closing (7.1).
 
-Early skill guides explicitly distinguish shipped workflows/tools from unavailable planned ones. This staged documentation is not a waiver of 4.2 readiness or final matrix resolution. The task count remains twenty-one.
+Early skill guides explicitly distinguish shipped workflows/tools from unavailable planned ones. This staged documentation is not a waiver of 4.2 readiness or final matrix resolution. The revised task count is twenty-two; all thirteen completed task blocks remain unchanged.
 
 At every checkpoint:
 
@@ -293,21 +293,34 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
     - `npm run playtest:doctor` is `compatible` or a justified `degraded`;
     - `npm run playtest:smoke` passes, its capture is opened and inspected, and `lsof -i :5173` is empty afterwards.
 
+- [ ] 2.5 Exact probe observations (unplanned prerequisite for `T43-P-01` and `T43-P-02`). **Commit:** `feat(interfaces): expose exact probe geometry and control yaw`
+  - **Files (two source/tooling files):** `src/interfaces/composition/agentPlaytestContract.ts`; `.agents/skills/uplift-playtest/references/maintenance-matrix.yaml` (directional control data). Preserve the existing major version and all current fields/capability keys.
+  - **Contract (D2):** add nullable `PropPartRecord.drawnFootprintBounds` with the placed footprint's world XZ centre/effective yaw, actual transformed vertices' signed local X/Z extrema and maximum XZ vertex radius. Accumulate directly during the existing query scan; preserve current world `drawnExtent` and height readings. No reconstructed meshes, AABB-corner substitution, live references, setters, matrix mutation or new per-frame work. Missing footprint/drawing or stale state yields null; existing tick/seconds/generation/door/view freshness still governs.
+  - **Input evidence:** add nullable summary `controlYawDegrees` from the valid recorded render frame used by subsequent input, distinct from smoothed view yaw. Document unavailable/null behavior and release/repress between corrections. Add `controls.movement_keys` for forward/back/left/right, validated against `DEFAULT_ACTION_TABLE`; retain the smoke `movement_key` and require agreement with forward.
+  - **Tests:**
+    - `AgentPlaytestContract`: real transformed box vertices at `45°` with true local half-extents `1`/`0.5`, radial vertices with cardinal extrema and true max radius `1`, stage-origin/offset/current hinge basis, missing-footprint and freshness nulls, finite/frozen/structured-cloneable output and unchanged world/render/matrices. Retain existing world-AABB and production-exclusion regressions.
+    - A blending-camera fixture proves observed control yaw equals the actual input basis while smoothed view yaw differs; unavailable draw yields null.
+    - `playtest_tooling.test.ts`: directional map agrees with real input actions and smoke forward key; reject missing, duplicate, wrong-action and disagreeing mappings. No full-reference-governance claim before 4.4.
+    - Record query cost on a bounded actual fixture; do not assert wall-clock timings. Exact contract-read output is this task's consumer; probe verdict and live walking proof remain in 4.3.
+  - **Docs:** update interfaces and tests README/AGENTS together, plus play and environment/props guidance when these fields ship. Do not claim the probe itself available yet.
+  - **Verify:** `npx vitest run tests/unit/interfaces/AgentPlaytestContract.test.ts tests/architecture/playtest_tooling.test.ts tests/architecture/playtest_boundary.test.ts`; `npm run build` and confirm the production bundle still omits the contract; `npm run verify`; `npm run defects -- reconcile --check`.
+
 - [ ] 4.3 Collision and bounds probe. **Commit:** `feat(tooling): add the playtest collision probe`
+  - **Prerequisites:** 2.5 committed. Read exact `drawnFootprintBounds` and `controlYawDegrees` through the contract and the source-validated `controls.movement_keys`; do not use AABB corners or smoothed camera yaw as substitutes.
   - **Files:** `scripts/playtest/probe-core.mjs` and `probe.mjs` (D12); `package.json` (`playtest:probe`).
   - **Tests:**
     - **`PlaytestProbeCore`, fixtures:**
       - a rectangle under-size by `0.04` m is a finding naming the side;
       - an exact rectangle (extent plus slop) is clean;
-      - a yawed rectangle is compared in its local frame;
+      - a yawed rectangle uses actual-vertex local readings; the `45°` half-extents `1`/`0.5` clean case stays clean, without inverse-AABB inflation;
       - an icosahedron circle with spare radius is descriptive only;
-      - a circle that fails containment is a finding;
+      - a unit-radius radial fixture stays clean despite AABB corner radius `sqrt(2)`; genuine actual-radius containment failure is a finding;
       - an overhead part is classified as known overhead blocking;
-      - a part with null drawn fields, or whose `drawnTick` and `drawnSeconds` differ from the summary read in the same pass, is retried, not compared.
+      - a part with null comparison readings, a different footprint basis, or whose `drawnTick` and `drawnSeconds` differ from the summary read in the same pass, is retried, not compared.
     - **Walk-pass functions:**
       - a clearance of `0.22` m plus half a sub-step is clean, and `0.30` m is flagged;
       - the nearest limit is another body, giving obstructed;
-      - camera-relative key choice at four camera yaws;
+      - camera-relative key choice at four observed control yaws using validated matrix directions; unavailable control yaw retries and each correction releases latched keys;
       - approach planning stays within `0.1` m laterally.
     - **`PlaytestProbe`, injected CLI:**
       - door clicks use the screen rectangle;
@@ -383,7 +396,7 @@ Each round has three outcomes, each with a fixed commit shape:
 
 - [ ] 7.1 Closing evidence and delivery readiness. **Commit:** `chore(playtest): close reference-driven agent playtesting evidence`
   - **Records:**
-    - unplanned fixes from the reviews, including task 2.4 (`RDAP-DOOR-TARGET-01`);
+    - unplanned fixes from the reviews, including task 2.4 (`RDAP-DOOR-TARGET-01`) and prerequisite 2.5 (`T43-P-01`/`T43-P-02`);
     - the scenario matrix: every spec scenario mapped to a named test, manual evidence, or not applicable with a reason, and its actual result (G6). The conditional scenarios (blank withheld, decline) get synthetic tests from 3.3 as well as any live evidence;
     - G1–G5 records with honest gaps.
     - A discoverability audit: each new tracked guide/snapshot has a canonical home and parent navigation link; no tracked file depends on `.playtest/` existing; local-only media remains ignored; reference metadata has no `source` or `license` properties.

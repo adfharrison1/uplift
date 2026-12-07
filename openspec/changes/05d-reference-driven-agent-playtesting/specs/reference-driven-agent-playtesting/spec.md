@@ -98,17 +98,32 @@ The play workflow SHALL drive the one shipped page through real keyboard and mou
 
 ### Requirement: Collision and bounds probes compare blocking with drawing
 
-The probe SHALL compare each resident prop part's footprint with its drawn extent. It SHALL walk the operative at each part with real input and measure clearance at first contact. It SHALL cross each door in every state the door control reaches. It SHALL reload the page afterwards. Findings SHALL be filed through the defect ledger.
+The probe SHALL compare each resident prop part's footprint with same-state actual-vertex measurements. It SHALL walk the operative at each part with real input and measure clearance at first contact. It SHALL cross each door in every state the door control reaches and reload the page afterwards. Findings SHALL be filed through the defect ledger.
 
 #### Scenario: A footprint smaller than its mesh
 
-- **WHEN** a part's drawn extent, plus the movement slop, reaches more than `0.01` m beyond its footprint on any side
+- **WHEN** a part's actual-vertex measurement, plus the movement slop, reaches more than `0.01` m beyond its footprint on any side
 - **THEN** the probe SHALL report the prop, the part, the side and the excess as a finding
 
 #### Scenario: A conservative circle
 
-- **WHEN** a circle footprint contains its part's drawn extent with room to spare
+- **WHEN** a circle footprint contains its part's actual maximum XZ vertex distance plus movement slop with room to spare
 - **THEN** the probe SHALL report the spare clearance as a descriptive reading, not as a finding
+
+#### Scenario: A rotated or round part fits correctly
+
+- **WHEN** a `45°` box with true half-extents `1` m and `0.5` m, or a unit-radius radial mesh, fits its footprint including `0.03` m movement slop
+- **THEN** the numeric pass SHALL use signed local extrema for rectangles and maximum XZ vertex distance for circles, reporting clean/descriptive clearance without substituting empty world-AABB corners
+
+#### Scenario: Comparison measurements cannot be matched
+
+- **WHEN** `drawnFootprintBounds` is unavailable or its basis, drawn tick or simulation time does not match the footprint and summary read in the pass
+- **THEN** the probe SHALL retry rather than compare stale or mismatched geometry
+
+#### Scenario: Direction selection during a camera transition
+
+- **WHEN** the probe chooses a real movement key during a camera transition
+- **THEN** it SHALL use observed `controlYawDegrees` and source-validated matrix directional bindings, release keys between feedback corrections, and retry when control yaw is unavailable rather than using smoothed view yaw
 
 #### Scenario: A part that blocks above head height
 

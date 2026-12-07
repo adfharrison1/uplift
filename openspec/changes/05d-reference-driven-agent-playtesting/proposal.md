@@ -52,13 +52,14 @@ The roadmap orders this change after direct locomotion, which is archived, so th
   - a summary of the player's current view;
   - frame timing;
   - paginated, code-unit-ordered entity, prop and light queries with screen rectangles;
-  - per-part drawn extents and height ranges from the drawn meshes;
+  - per-part world drawn extents and height ranges, plus actual-vertex footprint-frame extrema and maximum XZ radius for exact comparison;
+  - the input control yaw, separate from the smoothed view yaw;
   - every collision footprint the movement step uses, door leaves included, with the walkable floor;
   - door states.
 
   It is loaded through a development-only dynamic import, checked by architecture tests, and absent from production builds. Unshipped capabilities report unavailable. The stage inspector mirror is unchanged.
 - **Collision and bounds probe (new, owner request, `playtest:probe`).** A tested script, run on request and in the pilot, checks that what blocks matches what is drawn:
-  - **Parts:** each prop part's footprint against its drawn extent from transformed vertices, at the same tick. Under-size is a finding, and spare clearance of the deliberately conservative circles is a reading.
+  - **Parts:** each prop part's footprint against actual-vertex measurements in that footprint's frame, at matching tick and simulation time. World AABB corners are not mesh points. Under-size is a finding, and spare clearance of the deliberately conservative circles is a reading.
   - **Walking:** the operative walks at each part with real, camera-relative input, and the clearance at first contact is measured. Contact with another body or the floor edge counts as obstructed, not as a mismatch.
   - **Doors:** clicked through their states in the player view and walked through.
 
@@ -105,7 +106,7 @@ The roadmap orders this change after direct locomotion, which is archived, so th
 
 ### Modified Capabilities
 
-- `play-shell`: development builds expose the read-only agent playtest contract, including collision footprints, door states and per-part drawn extents; the frame readout reports distribution, cost and hardware representativeness.
+- `play-shell`: development builds expose the read-only agent playtest contract, including collision footprints, door states and per-part world extents and exact comparison readings, plus input control yaw; the frame readout reports distribution, cost and hardware representativeness.
 - `review-process`: proposals classify agent-workflow impact, an unverified impact blocks task completion, and look work cites owner picks or plans a round.
 - `clean-architecture-and-quality-gate`: architecture checks keep the contract out of production paths and validate the matrix, library, skill links and routing cases; ordinary verification needs no global tools.
 
@@ -119,7 +120,7 @@ modified: this change creates the agent playtest workflow, its contract, matrix,
   - **domain:** one exported footprint-placement helper, with no behaviour change;
   - **application:** two `PlaySession` read accessors;
   - **interfaces:** the contract and readout.
-- **Size:** twenty-one tasks. The owner approved seventeen. Tasks 2.1, 4.3 and 6.5 come from the owner's collision-probe and reference requests, and task 2.4 is an unplanned defect fix the owner scheduled during implementation.
+- **Size:** twenty-two tasks. The owner approved seventeen. Tasks 2.1, 4.3 and 6.5 come from the owner's collision-probe and reference requests, and task 2.4 is an unplanned defect fix the owner scheduled during implementation. The owner approved prerequisite task 2.5 after the probe investigation demonstrated the observation gaps in T43-P-01/P-02; it runs after 4.2 and before 4.3, preserving all existing task IDs.
 - **Code:**
   - **Domain:** `src/domain/simulation/DirectLocomotion.ts`, `src/domain/index.ts`.
   - **Application:** `src/application/shell/PlaySession.ts`.

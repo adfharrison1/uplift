@@ -154,6 +154,24 @@ Implementation note (task 2.3 review): further deviations from this section, rec
 - **Frame timing:** a hidden GPU string (extension missing) is also flagged `unrepresentative`.
 - **Screen rectangles:** null when the geometry crosses the camera plane.
 
+**Probe prerequisite (task 2.5; planned).** The world `drawnExtent` above remains a useful AABB, but its empty corners are not actual mesh vertices. Add `drawnFootprintBounds` to each part as a constant-sized reading:
+
+```ts
+drawnFootprintBounds: {
+  center: readonly [number, number]; // world XZ placed footprint centre
+  yawRadians: number;              // the placed footprint's effective yaw
+  minX: number; maxX: number;      // signed actual-vertex coordinates in that frame
+  minZ: number; maxZ: number;
+  maxRadius: number;               // maximum actual XZ vertex distance from centre
+} | null;
+```
+
+Accumulate these values directly in the existing transformed-vertex query scan, including stage origin in world coordinates. Do not inverse-transform world AABB corners, reconstruct an authored mesh or return renderer objects. The basis must match the placed footprint joined by prop id and part index, including a door's current hinge state. Missing corresponding footprint or missing/stale drawing yields null for this new field; do not fabricate a zero-size bound. Preserve existing AABB/height readings and all current tick, simulation-time, generation, door and view freshness gates. Results remain finite, fresh frozen copies; measurements add constant output size and O(vertices) query work, with no new per-frame work. The probe, not the contract, adds the drawing slop and decides containment.
+
+Add nullable `controlYawDegrees` to the summary. It comes from the valid recorded drawn render frame's `camera.controlYawDegrees`, which browserMain retains for the next input frame, rather than the spring-smoothed camera position/target. Withhold it when there is no current matching drawn frame. It is unavailable evidence, not an assumed zero heading. Release movement keys between feedback corrections so the input can latch a changed yaw. This is an additive contract extension: preserve current fields, capability keys and major version, with regression coverage for existing clients.
+
+Task 2.5 adds `movement_keys: { forward, back, left, right }` to the matrix controls surface. Values are CLI key names validated against the real `DEFAULT_ACTION_TABLE` bindings; retain `movement_key` for smoke and require it to equal `movement_keys.forward`. Initial schema/source validation must reject missing, duplicate, wrong-action or smoke-disagreeing mappings. Full matrix reference governance remains in 4.4. These additions are planned until task 2.5 ships; no current guide should claim them available from this planning edit.
+
 **Projection.** `project()` returns null unless `residency.canDraw()` is true and the drawn graph is current. It uses the drawn camera's existing `matrixWorldInverse` and `projectionMatrix`, and the objects' existing `matrixWorld` with geometry bounds that are already computed. It never calls `updateMatrixWorld`, `Box3.setFromObject` or `computeBoundingBox`. A part without precomputed bounds falls back to its world position as a point rectangle.
 
 Rectangles are canvas CSS pixels. The summary's renderer pixel ratio and drawing-buffer size let `analyse` convert them exactly.
@@ -362,7 +380,7 @@ The matrix holds:
 
 - `contract_version`;
 - `external_skills`, each with name, source URL, pinned commit (the Three.js skills at `0e181866f095b5f06d005133876e926515390d95`), harness locations and `required`/`optional`. Harness locations list the shared folder `~/.agents/skills` first, then each linked harness folder (D10);
-- `surfaces[]`, each with `id`, `description`, `paths` (globs), `triggers`, `skill_files`, `checks` (npm commands or test files) and `canary`. The `controls` surface also supplies `movement_key`, a real held movement key supported by the shipped browser input; smoke reads this data rather than hard-coding a key.
+- `surfaces[]`, each with `id`, `description`, `paths` (globs), `triggers`, `skill_files`, `checks` (npm commands or test files) and `canary`. The `controls` surface also supplies `movement_key`, a real held movement key supported by the shipped browser input; smoke reads this data rather than hard-coding a key. Task 2.5 adds the source-validated four-direction `movement_keys` mapping described in D2 for the probe, while retaining this smoke key.
 
 In task 4.4, `playtest_tooling.test.ts` adds full reference resolution and governance to enforce six rules:
 
@@ -400,13 +418,15 @@ The probe is a script, so it is repeatable. It has two files:
 `references/play.md` explains when to run it and how to read its table. The environment-and-props guide frames mismatches.
 
 1. **Numeric pass** (`compareFootprintToMesh`), per part:
-   - **Rectangle:** transform the drawn extent's corner set into the footprint's local frame (centre and yaw). Compare each local half-extent, plus slop, with the footprint's. Under-size beyond `0.01` m is a finding. Over-size is reported as spare clearance.
-   - **Circle:** the footprint is conservative by design. Containment means the part's farthest drawn XZ point from the centre, plus slop, is within the radius plus `0.01` m. A failure is a finding. The spare radius is reported descriptively. An icosahedron's spare radius is expected, and is not a finding.
+   - **Rectangle:** read `drawnFootprintBounds` computed from actual transformed vertices in the footprint's local frame. Check its centre/yaw against the corresponding placed footprint; compare each signed side extremum, plus slop, with the footprint's half-extents. Never transform world-AABB corners as if they were mesh points. Under-size beyond `0.01` m is a finding. Over-size is reported as spare clearance.
+   - **Circle:** the footprint is conservative by design. Containment means the actual-vertex `drawnFootprintBounds.maxRadius`, plus slop, is within the footprint radius plus `0.01` m. World-AABB corner radius is not a substitute. A failure is a finding. The spare radius is reported descriptively. An icosahedron's spare radius is expected, and is not a finding.
    - **Height:** a blocking part whose `heightRange.min` is above the operative's drawn height is put in the known overhead-blocking category. The roadmap records this as over-blocking, not as a missing footprint.
-   - **Timing:** comparison happens only when the part's drawn fields are non-null (the contract withholds them whenever the drawing lags the simulation, door state, residency or view) and its `drawnTick` and `drawnSeconds` equal the summary's `tick` and `simulationSeconds` read in the same pass. Otherwise the driver waits a frame and retries, up to `10` times. Tick equality alone is not enough: bodies move and doors change without a tick.
+   - **Timing:** comparison happens only when the part's `drawnFootprintBounds` and other required drawn fields are non-null (the contract withholds them whenever the drawing lags the simulation, door state, residency or view) and its `drawnTick` and `drawnSeconds` equal the summary's `tick` and `simulationSeconds` read in the same pass. Otherwise the driver waits a frame and retries, up to `10` times. Tick equality alone is not enough: bodies move and doors change without a tick.
+
+The prerequisite is task 2.5. Clean regression cases include a `45°` rectangle with true half-extents `1` and `0.5` m and a unit-radius radial mesh with cardinal extrema. Their actual-vertex readings must fit footprints with `0.03` m slop; fictitious AABB corners would produce false findings. Use exported source constants for footprint slop and maximum movement substep with source-binding checks, summary body radius, and measured unobstructed displacement/simulation-time for walk speed; do not invent these values from screenshots.
 
 2. **Walk pass** (`planApproach`, `contactClearance` and `nearestLimit`), per rectangle face along the part's local axes, or per four world directions for a circle:
-   - **Start:** plan a start point `0.8` m out along the face normal, through the face centre within `0.1` m laterally. Reach it by a feedback loop: hold the camera-relative key nearest to the needed heading (the keys come from the summary camera yaw and the matrix `controls` surface), then re-read the position.
+   - **Start:** plan a start point `0.8` m out along the face normal, through the face centre within `0.1` m laterally. Reach it by a feedback loop: hold the camera-relative key nearest to the needed heading (use summary `controlYawDegrees` and the matrix `controls.movement_keys`, not smoothed camera position/target; release keys between corrections, and wait/retry when control yaw is unavailable), then re-read the position.
    - **Approach:** turn to face the part, then hold the approach key. Sample the position every frame.
    - **First contact:** the first sample where approach speed falls below `0.1` of the walk speed. Release there.
    - **Measurement:** compute the signed clearance to the footprint with the same formula as `rectangleSignedDistance` (or the distance minus the radius for a circle). The expected value is `0.22` m plus `[0, one sub-step]`. Clipping is exact, so the band is the sub-step, not jitter.

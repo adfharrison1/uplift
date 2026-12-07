@@ -39,6 +39,7 @@ The summary SHALL report the resident view: identity and stage state, camera, pa
   - the pack id, the focus entity id, the resident stage and space ids, and the resident generation;
   - the warming or drawing state;
   - the camera mode, position, target and field of view, and the zoom-out flag;
+  - nullable `controlYawDegrees` from the current drawn render frame consumed by the next input frame, separate from smoothed view yaw;
   - the paused and lab-mode states, the discrete world tick and the elapsed simulation time;
   - each position's coordinate frame;
   - the canvas CSS size, the renderer pixel ratio and the drawing-buffer size;
@@ -126,6 +127,41 @@ Each prop part record SHALL carry its drawn ground extent and height range, take
 
 - **WHEN** a box part is drawn with a yaw of `30°`
 - **THEN** its drawn extent SHALL come from its transformed vertices, not from a transformed bounding box
+
+### Requirement: The contract reports exact drawn measurements for footprint comparison
+
+Each prop part SHALL retain its world drawn extent and add nullable `drawnFootprintBounds`: the placed footprint's world XZ centre/effective yaw, signed local X/Z extrema of actual transformed mesh vertices, and maximum XZ vertex distance from that centre. Readings SHALL use actual vertices, not world-AABB corners, with constant-sized output computed on query rather than per frame.
+
+#### Scenario: A rotated rectangle preserves exact local bounds
+
+- **WHEN** a box with local half-extents `1` m and `0.5` m is drawn at `45°` around its footprint centre
+- **THEN** its footprint-relative X/Z extrema SHALL remain `[-1, 1]` and `[-0.5, 0.5]`, rather than the larger bounds obtained by inverse-transforming world-AABB corners
+
+#### Scenario: A radial mesh reports actual radius
+
+- **WHEN** a unit-radius radial mesh has cardinal XZ extrema
+- **THEN** its maximum XZ vertex distance SHALL be `1` m rather than the world-AABB corner distance of `sqrt(2)` m
+
+#### Scenario: Comparison readings are unavailable
+
+- **WHEN** a part has no corresponding footprint, or any required drawn-state freshness condition fails
+- **THEN** its `drawnFootprintBounds` SHALL be null and SHALL NOT contain invented zero-size readings
+
+#### Scenario: Fresh and read-only comparison data
+
+- **WHEN** exact comparison readings are queried
+- **THEN** they SHALL be finite, copied/frozen plain data and SHALL preserve all existing drawn tick, simulation-time, residency, door and view freshness gates
+- **AND** reading them SHALL NOT mutate simulation, mesh matrices or geometry
+
+### Requirement: The summary reports the input control yaw
+
+The summary SHALL report nullable `controlYawDegrees` from the valid recorded drawn render frame used by subsequent input. It SHALL NOT infer that value from smoothed view placement. When no current matching drawn frame is available, it SHALL report null rather than an assumed zero.
+
+#### Scenario: Control yaw differs from the rendered camera yaw
+
+- **WHEN** the camera blends between volume yaws while input uses the active volume's unsmoothed control yaw
+- **THEN** summary `controlYawDegrees` SHALL report the valid drawn frame's actual control yaw used for subsequent input, not a yaw inferred from smoothed camera placement
+- **AND** it SHALL be null when no current matching drawn frame is available
 
 ### Requirement: Frame timing reports distribution, cost and hardware
 
