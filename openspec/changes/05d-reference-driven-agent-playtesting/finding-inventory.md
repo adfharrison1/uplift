@@ -436,3 +436,20 @@ The three-layer/over-eight-task justification remains: one bounded interface cor
 - **Shared minor finding `T43-PLAN-01`: fixed.** Both reviewers identified a missing closing backtick after `planApproach` in the revised D12 walk-pass sentence. Primary restored it and checked the scoped diff. No substantive findings remain, and no review result is substituted by primary self-review.
 
 **Planning checkpoint:** `openspec validate 05d-reference-driven-agent-playtesting --strict` passed without warnings after long requirement paragraphs were split into focused scenarios without losing behavior. `npm run verify` passed format (2,722 ms), lint (4,046 ms), typecheck (3,315 ms) and tests (50,896 ms); these are observations, not assertions. Defect reconciliation passed, 25 active / 59 resolved. `git diff --check` is clean. Automated comparison confirmed 21 existing task bindings and 13 completed blocks unchanged. `apply:checkpoint` selects 2.5 with subject `feat(interfaces): expose exact probe geometry and control yaw`. No checkbox was completed, no code changed and nothing was staged or committed. Next action is the ordinary apply cycle for 2.5, then 4.3 after its approved commit.
+
+## Task 2.5 — exact probe observations (7 Dec 2026)
+
+T43-P-01 and T43-P-02 are **fixed in task 2.5**: the contract exposes actual-vertex footprint-frame readings and the input control yaw, and the matrix binds the four movement keys. Their probe-side verification remains in 4.3. Evidence: [task-2.5-evidence.md](task-2.5-evidence.md).
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T25-R1-01 | minor | The circle check in `expectExactFootprintBounds` had only an upper bound, so a shrunk or zero radius would pass. | fixed | Added a lower bound of `0.9 × (radius − slop)`. |
+| T25-R1-02 | nit | All-coincident vertices give a non-null zero-size reading, so "never zero-size" over-claims. | fixed | Doc comment now says null rather than an invented zero-size reading. |
+| T25-R1-03 | nit | NaN vertices would give NaN fields. | accepted | Same as existing `ground()`; the core's `assertFinite` turns a non-finite result into `port_failed`. |
+| T25-R1-04 | nit | The live `ps` assertion depends on host output. | accepted | Intended: it exercises the user's locale; no flake observed. |
+| T25-R2-01 | minor | The task block named two source/tooling files and did not record the owner's smoke fix. | fixed | Owner-addition line in task 2.5. |
+| T25-R2-02 | minor | Query cost was not yet recorded. | fixed | Recorded in task-2.5-evidence.md. |
+| T25-R2-03 | nit | New private `VertexBounds` fields sat before the public bounds. | fixed | Moved after the existing private field. |
+| T25-R2-04 | nit | `props()` builds a footprint map per call. | accepted | O(blockers), query only, same as `footprints()`. |
+| T25-R2-05 | nit | Design sentence replaced. | accepted | The implementation note supersedes the planning-only sentence; no owner wording lost. |
+| T25-R2-06 | nit | D9 bullet mentions both keys. | accepted | Consistent with the shipped matrix. |

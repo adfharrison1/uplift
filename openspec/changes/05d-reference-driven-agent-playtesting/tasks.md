@@ -293,7 +293,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
     - `npm run playtest:doctor` is `compatible` or a justified `degraded`;
     - `npm run playtest:smoke` passes, its capture is opened and inspected, and `lsof -i :5173` is empty afterwards.
 
-- [ ] 2.5 Exact probe observations (unplanned prerequisite for `T43-P-01` and `T43-P-02`). **Commit:** `feat(interfaces): expose exact probe geometry and control yaw`
+- [x] 2.5 Exact probe observations (unplanned prerequisite for `T43-P-01` and `T43-P-02`). **Commit:** `feat(interfaces): expose exact probe geometry and control yaw`
   - **Files (two source/tooling files):** `src/interfaces/composition/agentPlaytestContract.ts`; `.agents/skills/uplift-playtest/references/maintenance-matrix.yaml` (directional control data). Preserve the existing major version and all current fields/capability keys.
   - **Contract (D2):** add nullable `PropPartRecord.drawnFootprintBounds` with the placed footprint's world XZ centre/effective yaw, actual transformed vertices' signed local X/Z extrema and maximum XZ vertex radius. Accumulate directly during the existing query scan; preserve current world `drawnExtent` and height readings. No reconstructed meshes, AABB-corner substitution, live references, setters, matrix mutation or new per-frame work. Missing footprint/drawing or stale state yields null; existing tick/seconds/generation/door/view freshness still governs.
   - **Input evidence:** add nullable summary `controlYawDegrees` from the valid recorded render frame used by subsequent input, distinct from smoothed view yaw. Document unavailable/null behavior and release/repress between corrections. Add `controls.movement_keys` for forward/back/left/right, validated against `DEFAULT_ACTION_TABLE`; retain the smoke `movement_key` and require agreement with forward.
@@ -304,6 +304,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
     - Record query cost on a bounded actual fixture; do not assert wall-clock timings. Exact contract-read output is this task's consumer; probe verdict and live walking proof remain in 4.3.
   - **Docs:** update interfaces and tests README/AGENTS together, plus play and environment/props guidance when these fields ship. Do not claim the probe itself available yet.
   - **Verify:** `npx vitest run tests/unit/interfaces/AgentPlaytestContract.test.ts tests/architecture/playtest_tooling.test.ts tests/architecture/playtest_boundary.test.ts`; `npm run build` and confirm the production bundle still omits the contract; `npm run verify`; `npm run defects -- reconcile --check`.
+  - **Owner addition (7 Dec 2026):** the owner asked during this task to fix the smoke script's locale-dependent `ps` start-time parsing, which failed the native SIGINT smoke test at clean HEAD on an en_GB machine. `scripts/playtest/smoke.mjs` is the task's third source/tooling file, within the cap.
 
 - [ ] 4.3 Collision and bounds probe. **Commit:** `feat(tooling): add the playtest collision probe`
   - **Prerequisites:** 2.5 committed. Read exact `drawnFootprintBounds` and `controlYawDegrees` through the contract and the source-validated `controls.movement_keys`; do not use AABB corners or smoothed camera yaw as substitutes.

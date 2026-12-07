@@ -493,6 +493,8 @@ const localReference = text.refine(
     !path.split('/').includes('..'),
   'expected a repository-relative reference',
 );
+const cliKey = z.string().regex(/^[a-z]$/);
+const movementActions = ['forward', 'back', 'left', 'right'] as const;
 const matrixSchema = z
   .object({
     schema_version: z.literal(1),
@@ -521,9 +523,10 @@ const matrixSchema = z
             skill_files: z.array(localReference).min(1),
             checks: z.array(text).min(1),
             canary: text,
-            movement_key: z
-              .string()
-              .regex(/^[a-z]$/)
+            movement_key: cliKey.optional(),
+            movement_keys: z
+              .object({ forward: cliKey, back: cliKey, left: cliKey, right: cliKey })
+              .strict()
               .optional(),
           })
           .strict(),
@@ -571,12 +574,23 @@ function matrixIssues(
     if (new Set(skill.harness_locations).size !== skill.harness_locations.length)
       issues.push(`${skill.name}: duplicate harness location`);
   }
-  const key = data.surfaces.find((row) => row.id === 'controls')?.movement_key;
-  if (
-    key === undefined ||
-    !['forward', 'back', 'left', 'right'].includes(actionTable[`Key${key.toUpperCase()}`] ?? '')
-  )
+  const controls = data.surfaces.find((row) => row.id === 'controls');
+  const actionOf = (key: string): string | undefined => actionTable[`Key${key.toUpperCase()}`];
+  const key = controls?.movement_key;
+  if (key === undefined || !movementActions.some((action) => action === actionOf(key)))
     issues.push('controls movement_key must map to real movement');
+  const keys = controls?.movement_keys;
+  if (keys === undefined) {
+    issues.push('controls movement_keys must map every direction');
+  } else {
+    for (const action of movementActions)
+      if (actionOf(keys[action]) !== action)
+        issues.push(`controls movement_keys.${action} must press ${action}`);
+    if (new Set(Object.values(keys)).size !== movementActions.length)
+      issues.push('controls movement_keys must not repeat a key');
+    if (key !== undefined && key !== keys.forward)
+      issues.push('controls movement_key must equal movement_keys.forward');
+  }
   return issues;
 }
 
@@ -662,6 +676,43 @@ describe('initial playtest workflow configuration', () => {
     expect(
       matrixIssues({ ...data, contract_version: version + 1 }, version, DEFAULT_ACTION_TABLE),
     ).toContain('contract_version does not match observation contract');
+  });
+  it('binds the four movement directions to the real input actions and the smoke key', () => {
+    const data = matrix();
+    const controls = data.surfaces.find((row) => row.id === 'controls');
+    const keys = controls?.movement_keys;
+    if (keys === undefined) throw new Error('expected movement_keys');
+    for (const action of movementActions)
+      expect(DEFAULT_ACTION_TABLE[`Key${keys[action].toUpperCase()}`]).toBe(action);
+    expect(controls?.movement_key).toBe(keys.forward);
+    const withKeys = (change: Record<string, unknown>) => ({
+      ...data,
+      surfaces: data.surfaces.map((row) => (row.id === 'controls' ? { ...row, ...change } : row)),
+    });
+    const issues = (change: Record<string, unknown>) =>
+      matrixIssues(withKeys(change), version, DEFAULT_ACTION_TABLE);
+    expect(issues({ movement_keys: undefined })).toContain(
+      'controls movement_keys must map every direction',
+    );
+    expect(issues({ movement_keys: { forward: 'w', back: 's', left: 'a' } }).join()).toContain(
+      'right',
+    );
+    expect(issues({ movement_keys: { ...keys, left: 'd', right: 'd' } })).toEqual(
+      expect.arrayContaining([
+        'controls movement_keys.left must press left',
+        'controls movement_keys must not repeat a key',
+      ]),
+    );
+    expect(issues({ movement_keys: { ...keys, left: 'd', right: 'a' } })).toEqual([
+      'controls movement_keys.left must press left',
+      'controls movement_keys.right must press right',
+    ]);
+    expect(issues({ movement_keys: { ...keys, back: 'p' } })).toContain(
+      'controls movement_keys.back must press back',
+    );
+    expect(issues({ movement_key: 's' })).toEqual([
+      'controls movement_key must equal movement_keys.forward',
+    ]);
   });
   it('rejects absolute, protocol and escaping references without resolving prospective files', () => {
     const data = matrix();

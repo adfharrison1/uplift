@@ -71,6 +71,24 @@ export interface GroundExtent {
   readonly maxZ: number;
 }
 
+/**
+ * Actual drawn vertices measured in a placed footprint's ground frame: local +X is world
+ * `(cos yaw, -sin yaw)` on XZ, as in the movement geometry. Descriptive only; the reader adds
+ * any drawing slop and decides containment.
+ */
+export interface DrawnFootprintBounds {
+  /** The placed footprint's world XZ centre. */
+  readonly center: readonly [number, number];
+  /** The placed footprint's effective yaw, including a door's current hinge rotation. */
+  readonly yawRadians: number;
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+  /** The largest XZ distance of an actual vertex from `center`. */
+  readonly maxRadius: number;
+}
+
 export interface HeightRange {
   readonly min: number;
   readonly max: number;
@@ -95,6 +113,11 @@ export interface AgentPlaytestSummary extends ResidencyFacts {
     readonly target: Vec3;
     readonly fovDegrees: number;
   } | null;
+  /**
+   * The drawn frame's unsmoothed control yaw, which the page passes to the next input frame;
+   * it differs from the smoothed view yaw while the camera blends. `null` with `camera`.
+   */
+  readonly controlYawDegrees: number | null;
   readonly zoomedOut: boolean;
   readonly paused: boolean;
   readonly labMode: boolean;
@@ -140,6 +163,8 @@ export interface EntityRecord {
 export interface PropPartRecord {
   readonly partIndex: number;
   readonly drawnExtent: GroundExtent | null;
+  /** `null` without a matching placed footprint or a current drawing. */
+  readonly drawnFootprintBounds: DrawnFootprintBounds | null;
   readonly heightRange: HeightRange | null;
   readonly drawnTick: number | null;
   /** Simulation time of the drawn frame; with `drawnTick` it identifies the drawn state. */
@@ -529,6 +554,13 @@ function themePalette(theme: EpochVisualTheme): Record<string, string> {
   return palette;
 }
 
+/** A placed footprint's ground frame, and the stage origin that turns drawn points into world. */
+export interface FootprintFrame {
+  readonly center: readonly [number, number];
+  readonly yawRadians: number;
+  readonly origin: Vec3;
+}
+
 /** World-space vertex bounds of every mesh under `root`, from existing `matrixWorld`s only. */
 export class VertexBounds {
   private readonly scratch = new THREE.Vector3();
@@ -545,12 +577,23 @@ export class VertexBounds {
   public screenMaxY = -Infinity;
   /** A vertex at or behind the camera plane; the projected rectangle would be wrong. */
   private crossesCamera = false;
+  private readonly cosYaw: number;
+  private readonly sinYaw: number;
+  private localMinX = Infinity;
+  private localMaxX = -Infinity;
+  private localMinZ = Infinity;
+  private localMaxZ = -Infinity;
+  private maxRadius = 0;
 
   public constructor(
     private readonly viewProjection: THREE.Matrix4 | null,
     private readonly cssWidth: number,
     private readonly cssHeight: number,
-  ) {}
+    private readonly footprint: FootprintFrame | null = null,
+  ) {
+    this.cosYaw = footprint === null ? 1 : Math.cos(footprint.yawRadians);
+    this.sinYaw = footprint === null ? 0 : Math.sin(footprint.yawRadians);
+  }
 
   public addMesh(mesh: THREE.Mesh): void {
     const position = mesh.geometry.getAttribute('position');
@@ -579,6 +622,7 @@ export class VertexBounds {
     this.maxY = Math.max(this.maxY, point.y);
     this.minZ = Math.min(this.minZ, point.z);
     this.maxZ = Math.max(this.maxZ, point.z);
+    if (this.footprint !== null) this.addFootprintPoint(point, this.footprint);
     if (this.viewProjection === null) return;
     this.clip.set(point.x, point.y, point.z, 1).applyMatrix4(this.viewProjection);
     if (this.clip.w <= CLIP_W_EPSILON) {
@@ -591,6 +635,33 @@ export class VertexBounds {
     this.screenMaxX = Math.max(this.screenMaxX, x);
     this.screenMinY = Math.min(this.screenMinY, y);
     this.screenMaxY = Math.max(this.screenMaxY, y);
+  }
+
+  /** The point in the footprint's local ground frame, as the movement geometry measures it. */
+  private addFootprintPoint(point: THREE.Vector3, frame: FootprintFrame): void {
+    const dx = point.x + frame.origin[0] - frame.center[0];
+    const dz = point.z + frame.origin[2] - frame.center[1];
+    const localX = this.cosYaw * dx - this.sinYaw * dz;
+    const localZ = this.sinYaw * dx + this.cosYaw * dz;
+    this.localMinX = Math.min(this.localMinX, localX);
+    this.localMaxX = Math.max(this.localMaxX, localX);
+    this.localMinZ = Math.min(this.localMinZ, localZ);
+    this.localMaxZ = Math.max(this.localMaxZ, localZ);
+    this.maxRadius = Math.max(this.maxRadius, Math.hypot(dx, dz));
+  }
+
+  /** `null` without a footprint frame or any drawn point, rather than an invented zero-size reading. */
+  public footprintBounds(): DrawnFootprintBounds | null {
+    if (this.footprint === null || this.localMinX > this.localMaxX) return null;
+    return {
+      center: [this.footprint.center[0], this.footprint.center[1]],
+      yawRadians: this.footprint.yawRadians,
+      minX: this.localMinX,
+      maxX: this.localMaxX,
+      minZ: this.localMinZ,
+      maxZ: this.localMaxZ,
+      maxRadius: this.maxRadius,
+    };
   }
 
   public ground(origin: Vec3): GroundExtent | null {
@@ -717,6 +788,8 @@ export function createAgentPlaytestPorts(handles: AgentPlaytestHandles): AgentPl
                 target: addOrigin(camera.lookAt, origin),
                 fovDegrees: camera.fovDegrees,
               },
+        controlYawDegrees:
+          camera === undefined || origin === null ? null : camera.controlYawDegrees,
         zoomedOut: session.isZoomedOut(),
         paused: world.paused,
         labMode: session.getLabMode(),
@@ -781,6 +854,12 @@ export function createAgentPlaytestPorts(handles: AgentPlaytestHandles): AgentPl
       const currentDrawn = currentDraw();
       const origin = originOf(stage.spaceId);
       const worldProps = coordinator.getWorldState().props;
+      // Placed from the current world props; a portal part is drawn only at the same state.
+      const footprints = new Map(
+        (currentDrawn === null ? [] : session.getPlacedCollisionFootprints(stage.spaceId)).map(
+          (footprint) => [`${footprint.propId}\u0000${String(footprint.partIndex)}`, footprint],
+        ),
+      );
       return stage.props.map((prop) => {
         // A door change dispatches without a tick, so compare the drawn portal state as well.
         const drawnPose = currentDrawn?.frame.renderFrame.propPoses.find(
@@ -802,17 +881,27 @@ export function createAgentPlaytestPorts(handles: AgentPlaytestHandles): AgentPl
             return {
               partIndex,
               drawnExtent: null,
+              drawnFootprintBounds: null,
               heightRange: null,
               drawnTick: null,
               drawnSeconds: null,
             };
           }
-          const bounds = new VertexBounds(null, 0, 0);
+          const footprint = footprints.get(`${prop.propId}\u0000${String(partIndex)}`);
+          const bounds = new VertexBounds(
+            null,
+            0,
+            0,
+            footprint === undefined
+              ? null
+              : { center: footprint.center, yawRadians: footprint.yawRadians, origin },
+          );
           bounds.addMesh(mesh);
           whole.addMesh(mesh);
           return {
             partIndex,
             drawnExtent: bounds.ground(origin),
+            drawnFootprintBounds: bounds.footprintBounds(),
             heightRange: bounds.height(origin),
             drawnTick: draw.frame.renderFrame.worldTick,
             drawnSeconds: draw.frame.renderFrame.elapsedSimulationSeconds,

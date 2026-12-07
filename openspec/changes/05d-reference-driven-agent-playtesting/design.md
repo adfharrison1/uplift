@@ -154,7 +154,7 @@ Implementation note (task 2.3 review): further deviations from this section, rec
 - **Frame timing:** a hidden GPU string (extension missing) is also flagged `unrepresentative`.
 - **Screen rectangles:** null when the geometry crosses the camera plane.
 
-**Probe prerequisite (task 2.5; planned).** The world `drawnExtent` above remains a useful AABB, but its empty corners are not actual mesh vertices. Add `drawnFootprintBounds` to each part as a constant-sized reading:
+**Probe prerequisite (task 2.5).** The world `drawnExtent` above remains a useful AABB, but its empty corners are not actual mesh vertices. Add `drawnFootprintBounds` to each part as a constant-sized reading:
 
 ```ts
 drawnFootprintBounds: {
@@ -170,7 +170,7 @@ Accumulate these values directly in the existing transformed-vertex query scan, 
 
 Add nullable `controlYawDegrees` to the summary. It comes from the valid recorded drawn render frame's `camera.controlYawDegrees`, which browserMain retains for the next input frame, rather than the spring-smoothed camera position/target. Withhold it when there is no current matching drawn frame. It is unavailable evidence, not an assumed zero heading. Release movement keys between feedback corrections so the input can latch a changed yaw. This is an additive contract extension: preserve current fields, capability keys and major version, with regression coverage for existing clients.
 
-Task 2.5 adds `movement_keys: { forward, back, left, right }` to the matrix controls surface. Values are CLI key names validated against the real `DEFAULT_ACTION_TABLE` bindings; retain `movement_key` for smoke and require it to equal `movement_keys.forward`. Initial schema/source validation must reject missing, duplicate, wrong-action or smoke-disagreeing mappings. Full matrix reference governance remains in 4.4. These additions are planned until task 2.5 ships; no current guide should claim them available from this planning edit.
+Task 2.5 adds `movement_keys: { forward, back, left, right }` to the matrix controls surface. Values are CLI key names validated against the real `DEFAULT_ACTION_TABLE` bindings; retain `movement_key` for smoke and require it to equal `movement_keys.forward`. Initial schema/source validation must reject missing, duplicate, wrong-action or smoke-disagreeing mappings. Full matrix reference governance remains in 4.4. Implementation note (task 2.5): shipped as described. `VertexBounds` takes an optional footprint frame (centre, yaw, stage origin) and accumulates the local extrema and radius in its existing per-point scan; `props()` looks footprints up by prop id and part index only while a current draw exists. `controlYawDegrees` is null exactly when `camera` is null. The probe itself remains task 4.3.
 
 **Projection.** `project()` returns null unless `residency.canDraw()` is true and the drawn graph is current. It uses the drawn camera's existing `matrixWorldInverse` and `projectionMatrix`, and the objects' existing `matrixWorld` with geometry bounds that are already computed. It never calls `updateMatrixWorld`, `Box3.setFromObject` or `computeBoundingBox`. A part without precomputed bounds falls back to its world position as a point rectangle.
 

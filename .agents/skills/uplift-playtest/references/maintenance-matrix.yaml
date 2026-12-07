@@ -79,6 +79,7 @@
         'checks': ['npm run playtest:smoke'],
         'canary': 'npm run playtest:smoke',
         'movement_key': 'w',
+        'movement_keys': { 'forward': 'w', 'back': 's', 'left': 'a', 'right': 'd' },
       },
       {
         'id': 'camera',

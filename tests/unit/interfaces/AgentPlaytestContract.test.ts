@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  FOOTPRINT_SLOP_METERS,
   PlaySession,
   RenderFrameBuilder,
   resolvePropShape,
@@ -63,6 +64,8 @@ const CSS_HEIGHT = 720;
 const CHAMBERS = 'space_player_chambers';
 const YARD_WALKER = 'char_yard_walker';
 const OPERATIVE = 'char_player_operative';
+const YARD = 'space_glass_yard';
+const STACK = 'prop_chambers_stack';
 
 function createClock(): TelemetryClock {
   let elapsed = 0;
@@ -226,6 +229,52 @@ function starterPage(options: PageOptions = {}) {
     settle,
     finishWarmUps,
   };
+}
+
+/**
+ * Every drawn part's footprint-frame reading matches its placed footprint: the same centre and
+ * yaw, a box's actual extents exactly the footprint less its slop, and a radial part inside it.
+ */
+function expectExactFootprintBounds(page: ReturnType<typeof starterPage>, spaceId: string): number {
+  const footprints = page.session.getPlacedCollisionFootprints(spaceId);
+  let compared = 0;
+  for (const prop of ok(page.contract.props()).records) {
+    for (const part of prop.parts) {
+      const footprint = footprints.find(
+        (candidate) => candidate.propId === prop.propId && candidate.partIndex === part.partIndex,
+      );
+      const bounds = part.drawnFootprintBounds;
+      if (footprint === undefined || bounds === null) throw new Error(`no reading ${prop.propId}`);
+      expect(bounds.center).toEqual(footprint.center);
+      expect(bounds.yawRadians).toBe(footprint.yawRadians);
+      if (footprint.kind === 'rectangle') {
+        const [halfX, halfZ] = footprint.halfExtents;
+        expect(bounds.minX).toBeCloseTo(-(halfX - FOOTPRINT_SLOP_METERS), 5);
+        expect(bounds.maxX).toBeCloseTo(halfX - FOOTPRINT_SLOP_METERS, 5);
+        expect(bounds.minZ).toBeCloseTo(-(halfZ - FOOTPRINT_SLOP_METERS), 5);
+        expect(bounds.maxZ).toBeCloseTo(halfZ - FOOTPRINT_SLOP_METERS, 5);
+      } else {
+        expect(bounds.maxRadius).toBeLessThanOrEqual(
+          footprint.radius - FOOTPRINT_SLOP_METERS + 1e-5,
+        );
+        expect(bounds.maxRadius).toBeGreaterThan(0.9 * (footprint.radius - FOOTPRINT_SLOP_METERS));
+      }
+      compared += 1;
+    }
+  }
+  return compared;
+}
+
+/** The smoothed view yaw the drawn camera shows, recovered from its position and target. */
+function viewYawDegrees(camera: {
+  readonly position: readonly [number, number, number];
+  readonly target: readonly [number, number, number];
+}): number {
+  return (
+    (Math.atan2(camera.position[0] - camera.target[0], camera.position[2] - camera.target[2]) *
+      180) /
+    Math.PI
+  );
 }
 
 /** A focus change to another room, then a frame so residency swaps. */
@@ -733,6 +782,145 @@ describe('agent playtest contract over the starter hold', () => {
     });
   });
 
+  it('reads every drawn part in its placed footprint frame, with the stage origin and offsets', async () => {
+    const yaw = Math.PI / 4;
+    const page = starterPage({
+      stageOverrides: {
+        [CHAMBERS]: (stage) =>
+          StageSceneBlueprintSchema.parse({
+            ...stage,
+            props: stage.props.map((prop) =>
+              prop.propId === STACK ? { ...prop, yawRadians: yaw } : prop,
+            ),
+          }),
+      },
+    });
+    await page.settle();
+    expect(expectExactFootprintBounds(page, CHAMBERS)).toBeGreaterThan(0);
+    // The yawed stack's parts sit off the pivot, so each footprint centre is its rotated offset.
+    const stack = ok(page.contract.props()).records.find((prop) => prop.propId === STACK);
+    const centres = stack?.parts.map((part) => part.drawnFootprintBounds?.center) ?? [];
+    expect(centres).toHaveLength(2);
+    expect(centres[0]).not.toEqual(centres[1]);
+    expect(stack?.parts.every((part) => part.drawnFootprintBounds?.yawRadians === yaw)).toBe(true);
+    moveFocusTo(page, YARD_WALKER);
+    await page.settle();
+    expect(page.session.getSpaceOriginFor(YARD)).not.toEqual([0, 0, 0]);
+    expect(expectExactFootprintBounds(page, YARD)).toBeGreaterThan(0);
+  });
+
+  it('follows a door leaf to its current hinge basis and withholds it until redrawn', async () => {
+    const page = starterPage();
+    await page.settle();
+    const doorId = 'prop_chambers_door';
+    const leaf = () =>
+      ok(page.contract.props()).records.find((prop) => prop.propId === doorId)?.parts[0]
+        ?.drawnFootprintBounds;
+    const before = leaf();
+    const state = page.coordinator.getWorldState().props[doorId]?.portalState;
+    page.session.requestPortalState(doorId, state === 'closed' ? 'open' : 'closed');
+    expect(leaf()).toBeNull();
+    page.step();
+    const after = leaf();
+    expect(after?.yawRadians).not.toBeCloseTo(before?.yawRadians ?? Number.NaN, 6);
+    expectExactFootprintBounds(page, CHAMBERS);
+  });
+
+  it('withholds footprint readings without a footprint, while warming or lagging, never as zero', async () => {
+    const page = starterPage();
+    await page.settle();
+    const readings = () =>
+      ok(page.contract.props()).records.flatMap((prop) =>
+        prop.parts.map((part) => part.drawnFootprintBounds),
+      );
+    expect(readings().every((bounds) => bounds !== null)).toBe(true);
+    const missing = vi.spyOn(page.session, 'getPlacedCollisionFootprints').mockReturnValue([]);
+    const unmatched = ok(page.contract.props()).records.flatMap((prop) => prop.parts);
+    expect(unmatched.every((part) => part.drawnFootprintBounds === null)).toBe(true);
+    expect(unmatched.every((part) => part.drawnExtent !== null)).toBe(true);
+    missing.mockRestore();
+    page.session.frame(FRAME_SECONDS);
+    expect(readings().every((bounds) => bounds === null)).toBe(true);
+    page.step();
+    moveFocusTo(page, YARD_WALKER);
+    expect(ok(page.contract.summary()).state).toBe('warming');
+    expect(readings().every((bounds) => bounds === null)).toBe(true);
+  });
+
+  it('reads footprint bounds as fresh frozen copies without touching meshes', async () => {
+    const page = starterPage();
+    await page.settle();
+    const graph = drawableGraph(page.residency);
+    const mesh = graph?.propGroups
+      .get(STACK)
+      ?.children.find((child) => child instanceof THREE.Mesh);
+    if (mesh === undefined) throw new Error('expected a stack mesh');
+    const matrix = mesh.matrixWorld.toArray();
+    const hash = hashWorldState(page.coordinator.getWorldState());
+    const first = ok(page.contract.props());
+    const second = ok(page.contract.props());
+    const bounds = first.records.find((prop) => prop.propId === STACK)?.parts[0]
+      ?.drawnFootprintBounds;
+    expect(bounds).not.toBeNull();
+    expect(Object.isFrozen(bounds)).toBe(true);
+    expect(Object.isFrozen(bounds?.center)).toBe(true);
+    expect(structuredClone(first)).toEqual(first);
+    expect(second).toEqual(first);
+    expect(second.records[0]?.parts[0]?.drawnFootprintBounds).not.toBe(
+      first.records[0]?.parts[0]?.drawnFootprintBounds,
+    );
+    expect(mesh.matrixWorld.toArray()).toEqual(matrix);
+    expect(hashWorldState(page.coordinator.getWorldState())).toBe(hash);
+  });
+
+  it('reports the input control yaw, not the smoothed view yaw, while the camera blends', async () => {
+    let turnYaw = 0;
+    let corner: readonly [number, number, number] = [0, 0, 0];
+    const page = starterPage({
+      stageOverrides: {
+        [CHAMBERS]: (stage) => {
+          const main = stage.cameraVolumes[0];
+          if (main === undefined) throw new Error('expected a camera volume');
+          turnYaw = main.yawDegrees <= 90 ? main.yawDegrees + 90 : main.yawDegrees - 90;
+          corner = [main.boundsMax[0] - 0.5, main.boundsMin[1] + 0.1, main.boundsMax[2] - 0.5];
+          return StageSceneBlueprintSchema.parse({
+            ...stage,
+            cameraVolumes: [
+              ...stage.cameraVolumes,
+              {
+                ...main,
+                id: 'vol_contract_turn',
+                priority: 99,
+                boundsMin: [main.boundsMax[0] - 1, main.boundsMin[1], main.boundsMax[2] - 1],
+                boundsMax: main.boundsMax,
+                yawDegrees: turnYaw,
+              },
+            ],
+          });
+        },
+      },
+    });
+    await page.settle();
+    const start = ok(page.contract.summary());
+    expect(start.controlYawDegrees).not.toBeNull();
+    expect(start.controlYawDegrees).not.toBeCloseTo(turnYaw, 3);
+    page.session.setCameraFocusOverride(corner);
+    const outcome = page.step();
+    const blending = ok(page.contract.summary());
+    if (blending.camera === null) throw new Error('expected a drawn camera');
+    // What browserMain passes to the next input frame is this drawn frame's control yaw.
+    expect(blending.controlYawDegrees).toBe(outcome.result.renderFrame?.camera.controlYawDegrees);
+    expect(blending.controlYawDegrees).toBeCloseTo(turnYaw, 6);
+    expect(Math.abs(viewYawDegrees(blending.camera) - turnYaw)).toBeGreaterThan(10);
+    page.session.frame(FRAME_SECONDS);
+    expect(ok(page.contract.summary())).toMatchObject({ camera: null, controlYawDegrees: null });
+    moveFocusTo(page, YARD_WALKER);
+    expect(ok(page.contract.summary())).toMatchObject({
+      state: 'warming',
+      controlYawDegrees: null,
+    });
+  });
+
   it('builds one mesh per shape part in part order', async () => {
     const page = starterPage();
     await page.settle();
@@ -902,6 +1090,76 @@ describe('screen rectangles', () => {
     long.updateMatrixWorld();
     slab.addMesh(long);
     expect(slab.screenRect()).toBeNull();
+  });
+});
+
+describe('footprint-frame vertex bounds', () => {
+  const origin = [10, 0, 5] as const;
+  const corners = (extent: { minX: number; maxX: number; minZ: number; maxZ: number }) =>
+    [
+      [extent.minX, extent.minZ],
+      [extent.minX, extent.maxZ],
+      [extent.maxX, extent.minZ],
+      [extent.maxX, extent.maxZ],
+    ] as const;
+
+  it('keeps a 45 degree box at its true local half-extents, unlike its world box corners', () => {
+    const yaw = Math.PI / 4;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 1));
+    mesh.position.set(3, 0.5, -2);
+    mesh.rotation.y = yaw;
+    mesh.updateMatrixWorld();
+    const center = [3 + origin[0], -2 + origin[2]] as const;
+    const bounds = new VertexBounds(null, 0, 0, { center, yawRadians: yaw, origin });
+    bounds.addMesh(mesh);
+    const reading = bounds.footprintBounds();
+    expect(reading?.center).toEqual(center);
+    expect(reading?.yawRadians).toBe(yaw);
+    expect(reading?.minX).toBeCloseTo(-1, 6);
+    expect(reading?.maxX).toBeCloseTo(1, 6);
+    expect(reading?.minZ).toBeCloseTo(-0.5, 6);
+    expect(reading?.maxZ).toBeCloseTo(0.5, 6);
+    expect(reading?.maxRadius).toBeCloseTo(Math.hypot(1, 0.5), 6);
+    // Rotating the world box's empty corners back would invent 1.5 m on both axes.
+    const world = bounds.ground(origin);
+    if (world === null) throw new Error('expected a world extent');
+    const local = corners(world).map(([x, z]) => {
+      const dx = x - center[0];
+      const dz = z - center[1];
+      return [Math.cos(yaw) * dx - Math.sin(yaw) * dz, Math.sin(yaw) * dx + Math.cos(yaw) * dz];
+    });
+    expect(Math.max(...local.map(([x]) => x ?? 0))).toBeCloseTo(1.5, 6);
+  });
+
+  it('reports a radial mesh at its actual radius, not its world box corner radius', () => {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 16));
+    mesh.position.set(-4, 0.5, 1);
+    mesh.updateMatrixWorld();
+    const center = [-4 + origin[0], 1 + origin[2]] as const;
+    const bounds = new VertexBounds(null, 0, 0, { center, yawRadians: 0, origin });
+    bounds.addMesh(mesh);
+    const reading = bounds.footprintBounds();
+    expect(reading?.maxRadius).toBeCloseTo(1, 6);
+    expect([reading?.minX, reading?.maxX, reading?.minZ, reading?.maxZ]).toEqual([
+      expect.closeTo(-1, 6),
+      expect.closeTo(1, 6),
+      expect.closeTo(-1, 6),
+      expect.closeTo(1, 6),
+    ]);
+    const world = bounds.ground(origin);
+    if (world === null) throw new Error('expected a world extent');
+    expect(Math.hypot(world.maxX - center[0], world.maxZ - center[1])).toBeCloseTo(Math.SQRT2, 6);
+  });
+
+  it('gives null without a footprint frame or a drawn point, never a zero-size reading', () => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+    mesh.updateMatrixWorld();
+    const unframed = new VertexBounds(null, 0, 0);
+    unframed.addMesh(mesh);
+    expect(unframed.footprintBounds()).toBeNull();
+    expect(unframed.ground([0, 0, 0])).not.toBeNull();
+    const empty = new VertexBounds(null, 0, 0, { center: [0, 0], yawRadians: 0, origin });
+    expect(empty.footprintBounds()).toBeNull();
   });
 });
 

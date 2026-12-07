@@ -31,6 +31,7 @@ export function runProcess(command, args, options = {}) {
   return new Promise((done, reject) => {
     const child = spawn(command, args, {
       cwd: options.cwd,
+      env: options.env === undefined ? process.env : { ...process.env, ...options.env },
       shell: false,
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -105,7 +106,8 @@ export function parseProcesses(text) {
     .flatMap((line) => {
       const match = line
         .trim()
-        .match(/^(\d+)\s+(\d+)\s+(\d+)\s+(\S+\s+\S+\s+\d+\s+\S+\s+\d+)\s+(.*)$/);
+        // `lstart` is five fields whose order follows the locale (`Mon Dec  7` or `Mon  7 Dec`).
+        .match(/^(\d+)\s+(\d+)\s+(\d+)\s+(\S+\s+\S+\s+\S+\s+\S+\s+\d+)\s+(.*)$/);
       return match
         ? [
             {
@@ -127,7 +129,11 @@ export function browserOwnership(session, profile, host) {
     row.command.includes(`--user-data-dir=${profile}`);
   const snapshot = async () =>
     parseProcesses(
-      await host.run('ps', ['-axo', 'pid=,ppid=,pgid=,lstart=,command='], { timeoutMs: 3000 }),
+      // The C locale keeps start times comparable between snapshots whatever the user's locale.
+      await host.run('ps', ['-axo', 'pid=,ppid=,pgid=,lstart=,command='], {
+        timeoutMs: 3000,
+        env: { LC_ALL: 'C' },
+      }),
     );
   return {
     async before() {

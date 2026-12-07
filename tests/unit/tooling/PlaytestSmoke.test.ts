@@ -12,6 +12,7 @@ interface RunOptions {
   cwd?: string;
   signal?: AbortSignal;
   timeoutMs?: number;
+  env?: Readonly<Record<string, string>>;
 }
 interface Result {
   exitCode: number;
@@ -320,6 +321,51 @@ describe('PlaytestSmoke', () => {
     snapshot = row(200, 1, 200, 'unrelated').replace('20:00:00', '20:01:00');
     await expect(owner.stop()).rejects.toThrow('reused');
     expect(killed).toEqual([]);
+  });
+  it('parses process start times in either locale order and snapshots in the C locale', async () => {
+    const rows = smoke.parseProcesses(
+      '  100     1   100 Mon Dec  7 20:00:00 2026     node cliDaemon.js a\n' +
+        '  200   100   200 Mon  7 Dec 20:00:00 2026     chrome --user-data-dir=/p\n',
+    );
+    expect(rows).toEqual([
+      {
+        pid: 100,
+        parent: 1,
+        group: 100,
+        started: 'Mon Dec  7 20:00:00 2026',
+        command: 'node cliDaemon.js a',
+      },
+      {
+        pid: 200,
+        parent: 100,
+        group: 200,
+        started: 'Mon  7 Dec 20:00:00 2026',
+        command: 'chrome --user-data-dir=/p',
+      },
+    ]);
+    const live = smoke.parseProcesses(
+      await smoke.runProcess('ps', ['-axo', 'pid=,ppid=,pgid=,lstart=,command=']),
+    );
+    expect(live.some((row) => row.pid === process.pid)).toBe(true);
+    const envs: unknown[] = [];
+    const owner = smoke.browserOwnership('unique', '/private/run/profile', {
+      run: async (_command: string, _args: string[], options: { env?: unknown } = {}) => {
+        envs.push(options.env);
+        return '';
+      },
+      terminate: async () => undefined,
+    });
+    await owner.before();
+    expect(envs).toEqual([{ LC_ALL: 'C' }]);
+    expect(
+      await smoke.runProcess(
+        process.execPath,
+        ['-e', 'process.stdout.write(process.env.LC_ALL ?? "")'],
+        {
+          env: { LC_ALL: 'C' },
+        },
+      ),
+    ).toBe('C');
   });
   it('native SIGINT cleanup kills only owned groups, including a resistant orphan', async () => {
     const f = await fixture();
