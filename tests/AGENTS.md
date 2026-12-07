@@ -71,3 +71,7 @@ Keep the library validator and its isolated fixture regressions in `architecture
 ## Initial playtest configuration
 
 Keep routing cases and initial maintenance-data validation in `architecture/playtest_tooling.test.ts`. Test malformed/unknown workflow values, required surfaces, identity uniqueness, real movement-key mapping, contract-version agreement, source pins and shared/harness locations. Keep the all-project-skill link check and its isolated filesystem refusal fixtures. Initial schema validity must not be presented as final reference resolution or demonstrated agent routing; those have separate delivery evidence.
+
+## Playtest readiness and smoke tests
+
+`tests/unit/tooling/PlaytestDoctor.test.ts` uses temporary skill trees, links and a captured installed CLI help fixture to exercise component/overall readiness, absent tools, source/contract mismatches and all harness-link refusal forms. `PlaytestSmoke.test.ts` uses a trusted process adapter for command order, route-before-navigation, polling deadlines, real-input command selection, capture analysis, page consistency, failure/signal cleanup and preservation of unrelated sessions. A native POSIX subprocess fixture exercises resistant orphan cleanup through the real 500 ms process-tree terminator while an unrelated tree survives. No FFmpeg, browser or GPU is required by these tests; the real headed smoke, inspected capture and free port are separate task evidence. Never use global browser cleanup, weaken occupied-port refusal or replace missing core prerequisites with a fallback.

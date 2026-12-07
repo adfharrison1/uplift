@@ -30,4 +30,4 @@ Use the relevant [diagnostic guide](../SKILL.md#diagnostic-guides) to distinguis
 
 ## Report and restore
 
-Show the observed result, inspected captures and relevant concise contract readings. State which controls and timing conditions were used and which effects remain unassessed. Release input and close only sessions/processes you own. Do not commit source changes or infer an owner preference. Doctor/smoke helpers remain planned; use these documented manual controls until they are delivered.
+Show the observed result, inspected captures and relevant concise contract readings. State which controls and timing conditions were used and which effects remain unassessed. Release input and close only sessions/processes you own. Do not commit source changes or infer an owner preference. Use `npm run playtest:doctor` for readiness (add `-- --probe` for an isolated headed open/close and display-scale check), and `npm run playtest:smoke` for the real-input canary. Smoke owns its server/session, refuses an occupied port and prints a canvas capture that must be opened and inspected. It is not a timing pass; the manual controls above remain the play procedure.

@@ -29,7 +29,9 @@
     "apply:checkpoint": "node scripts/openspec-apply-checkpoint.mjs",
     "playtest:analyse": "node scripts/playtest/analyse.mjs",
     "playtest:media": "node scripts/playtest/media.mjs",
-    "playtest:judge": "node scripts/playtest/judge-sheet.mjs"
+    "playtest:judge": "node scripts/playtest/judge-sheet.mjs",
+    "playtest:doctor": "node scripts/playtest/doctor.mjs",
+    "playtest:smoke": "node scripts/playtest/smoke.mjs"
   },
   "lint-staged": {
     "*.{ts,mjs}": [

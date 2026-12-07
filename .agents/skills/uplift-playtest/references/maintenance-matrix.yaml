@@ -219,6 +219,6 @@
     {
       'command': 'npm run playtest:smoke',
       'routing_cases': '.agents/skills/uplift-playtest/references/routing-cases.yaml',
-      'description': 'The shipped proving pack is also the stable canary until fixture selection exists; smoke and full reference checks are planned.',
+      'description': 'The shipped proving pack is also the stable canary until fixture selection exists; smoke is available; full reference checks remain planned.',
     },
 }

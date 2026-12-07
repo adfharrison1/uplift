@@ -262,7 +262,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
 
 ## 4 continued. Doctor, smoke, probe and governance
 
-- [ ] 4.2 Doctor and smoke. **Commit:** `feat(tooling): add the playtest doctor and browser smoke`
+- [x] 4.2 Doctor and smoke. **Commit:** `feat(tooling): add the playtest doctor and browser smoke`
   - **Files:** `scripts/playtest/doctor.mjs` and `smoke.mjs` (D7); `package.json` (`playtest:doctor`, `playtest:smoke`).
   - **Tests:**
     - **`PlaytestDoctor`:**

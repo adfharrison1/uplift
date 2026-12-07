@@ -10,3 +10,4 @@ saves/
 .prettiercache
 .eslintcache
 .playtest/
+.playwright-cli/
