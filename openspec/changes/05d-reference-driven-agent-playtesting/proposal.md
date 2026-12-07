@@ -66,7 +66,7 @@ The roadmap orders this change after direct locomotion, which is archived, so th
 - **References as targets (new, owner request).** The owner can still supply images or clips to match or take themes from.
   - **Measurement:** the study measures named frames with the same instruments, ignoring letterbox bars, and they become descriptive numeric targets.
   - **Rounds:** a matching round can tune toward them, and shows each variant's difference after the pick.
-  - **Storage:** reference pixels are never committed; only numbers, hashes and provenance are kept.
+  - **Storage and reuse:** owner-supplied media and derived reference pixels stay in the fully ignored, local `.playtest/` directory. Curated reference metadata has no `source` or `license` properties. Useful findings are retained as concise, tracked, noncanonical text snapshots indexed under `notes/explorations/`; they preserve owner impressions separately from observations and hypotheses, and do not become requirements until adopted through the design/spec workflow. Chosen Uplift look captures remain in the look library as owner-pick evidence.
 - **Tooling (new, `scripts/playtest/`).** Six `npm` commands:
   - `playtest:analyse`;
   - `playtest:media`: file-protocol only, with no shell and bounded output;
@@ -79,6 +79,7 @@ The roadmap orders this change after direct locomotion, which is archived, so th
   - **Classification:** every active proposal has an "Agent workflow impact" section, and an architecture test enforces it. An `unverified` change cannot complete a task.
   - **Matrix:** a machine-readable matrix maps surfaces (with path globs) to skill parts, checks and the canary, and pins external skills by commit.
   - **Look work:** it cites current library entries or plans a round.
+  - **Discoverability:** tracked guidance and reusable investigation snapshots have a canonical home and parent index. Local-only paths are explicitly optional; a clean checkout without `.playtest/` remains verifiable, and `.playtest/` contents are never allowlisted into Git.
 - **Attributed external patterns (no runtime dependency).**
   - **Trail of Bits web-game workflow:** the input-burst loop.
   - **`gokayfem/shader-skills`:** debug views on a fixed scale, black-frame checks, median-of-N timing, and skill evals with and without the skill plus near-miss tasks.

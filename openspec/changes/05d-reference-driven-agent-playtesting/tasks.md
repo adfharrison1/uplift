@@ -235,7 +235,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
     - `tests/architecture/playtest_tooling.test.ts` (routing-case and initial matrix data schemas, including controls `movement_key`, shared-folder locations and pins, plus a link check for every project skill; full file/command/glob resolution remains in 4.4).
   - **Docs:**
     - **`SKILL.md`:** the routing table and selection statement (D1), with staged availability: prototype/judge workflow files arrive in 5.3, doctor/smoke in 4.2 and the probe in 4.3. Unavailable workflows/tools are named as planned and are not invoked.
-    - **`references/study.md`:** full frame first, observed versus inferred, source, commit, author and per-file licence, hardware caveats, references measured as numeric targets (D13), and the stop rule.
+    - **`references/study.md`:** full frame first, observed versus inferred, local item id/package and inspected frame ids, no `source` or `license` properties in curated reference metadata, separate checks for external code reuse, hardware caveats, references measured as numeric targets (D13), reusable findings recorded in indexed noncanonical snapshots, and the stop rule.
     - **`references/play.md`:**
       - contract-only page calls, with no stage-lab saves;
       - the headed timing protocol (D3);
@@ -250,6 +250,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
 - [ ] 5.3 Prototype, judge and the diagnostic guides. **Commit:** `docs(skills): add playtest prototype, judging and guides`
   - **Docs:**
     - **`references/prototype.md`:** prediction and competing diagnosis, the smallest reversible variable, a patch saved before revert, matched comparison, a challenge under another condition, and the apply handoff.
+      - Before related work, consult the exploration snapshot index; preserve useful results as tracked text there, not as links that require ignored local media to exist.
     - **`references/judge.md`:**
       - the round procedure: D5 steps, the tuning pass, the endorsement and visual-condition questions, the byte copy of the owner's words, and decline handling;
       - the follow-up round list;
@@ -320,20 +321,23 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
 
 - [ ] 4.4 Maintenance matrix and review governance. **Commit:** `feat(review): classify agent playtest impact in proposals`
   - **Files:**
-    - `.agents/skills/uplift-playtest/references/maintenance-matrix.yaml` (D9: final audit and any needed reference updates to the configuration already delivered in 5.2);
-    - `tests/architecture/playtest_tooling.test.ts` (matrix resolution, globs, the proposal section on active changes, the `unverified` block);
+    - `.agents/skills/uplift-playtest/references/maintenance-matrix.yaml` (D9: final audit and any needed reference updates to the configuration already delivered in 5.2, including the tracked exploration snapshot paths and their discovery checks);
+    - `tests/architecture/playtest_tooling.test.ts` (matrix resolution, globs, indexed snapshot coverage, no tracked `.playtest/` paths, the proposal section on active changes, the `unverified` block);
+    - `tests/architecture/docs_truth.test.ts` (optional-local-path handling that passes in a clean checkout without `.playtest/`);
     - `openspec/config.yaml`:
       - one proposal rule; the workflow-count context wording is already updated by 5.1.
   - **Prerequisites:** 5.1–5.3, 4.2 and 4.3 are committed, so all final matrix references can resolve.
   - **Docs:** the uplift-review-gates `references/delivery.md` proposal section; the tests AGENTS. The root README already points to the matrix pin from 5.2; keep that pointer current.
   - **Tests:**
     - a stale skill path, command, test target and empty glob each fail;
+    - an unindexed `notes/explorations/` snapshot and a workflow document without its canonical navigation link each fail;
+    - tracked paths under `.playtest/` fail; documentation verification passes when `.playtest/` is absent and does not require files there;
     - an external skill without the shared folder location fails;
     - a README without the `agent-playtesting-tools` section fails;
     - a fixture proposal with no impact section fails;
     - a fixture `unverified` change with a checked task fails;
     - this change and the shipped matrix pass.
-  - **Verify:** `npx vitest run tests/architecture/`; `npx openspec validate 05d-reference-driven-agent-playtesting --strict`.
+  - **Verify:** `npx vitest run tests/architecture/`; verify the documentation checks against a clean checkout without `.playtest/`; `git ls-files -- .playtest` is empty; `npx openspec validate 05d-reference-driven-agent-playtesting --strict`.
 
 ## 6. Pilot
 
@@ -363,6 +367,7 @@ Each round has three outcomes, each with a fixed commit shape:
 
 - [ ] 6.4 Routing, eval pattern and canary. **Commit:** `chore(playtest): record routing and canary evidence`
   - **Routing:** run every `routing-cases.yaml` prompt in a fresh agent session, and record the expected and actual workflow. The study and show cases must leave the tree clean, and the try case must reach the apply handoff.
+    - Include a study with a reusable finding: confirm the agent consults the exploration index and identifies the noncanonical snapshot route without requiring local media on another checkout.
   - **Eval pattern:** run one study prompt with and without the skill, and record the difference (the shader-skills eval pattern).
   - **Canary:** run `playtest:doctor` and `playtest:smoke` once, and record that the canary and the shipped launch coincide (D7).
   - **Files:** task evidence only.
@@ -370,9 +375,9 @@ Each round has three outcomes, each with a fixed commit shape:
 
 - [ ] 6.5 Collision probe of the shipped rooms, and reference targets. **Commit:** `chore(playtest): record collision probe and reference evidence`
   - **Probe:** run `playtest:probe` in all three rooms until nothing is unreached, using continuation cursors across runs. Record the tables. Each finding is filed with `npm run defects -- add`, naming its owning change. Known overhead blocking is listed under that roadmap gap.
-  - **Reference targets:** if the owner has supplied an image or clip, run the D13 study on it. Otherwise use a public-domain still with its licence recorded, labelled as a fixture. Only numbers, hash and provenance are kept.
+  - **Reference targets:** use an owner-supplied local item when available and run the D13 study. If no local reference is present, do not fetch or invent a substitute; record that this portion was not run. A separately available local media fixture may exercise the helper only when clearly labelled as a test fixture, not as owner-reference evidence. Keep source media and derived reference pixels under ignored `.playtest/`; do not add `source` or `license` properties to curated reference metadata. Record reusable text findings in an indexed noncanonical snapshot.
   - **Files:** task evidence; ledger entries through the checked commands.
-  - **Verify:** `npm run defects -- reconcile --check`; a probe row per part side and door state; evidence that no reference pixels are tracked (`git ls-files` shows none under evidence or `design/look/`).
+  - **Verify:** `npm run defects -- reconcile --check`; a probe row per part side and door state; `git ls-files -- .playtest` is empty; any committed `design/look/captures/` are Uplift owner-pick captures, not supplied reference pixels; a reusable study is indexed and labelled noncanonical.
 
 ## 7. Closing
 
@@ -381,6 +386,7 @@ Each round has three outcomes, each with a fixed commit shape:
     - unplanned fixes from the reviews, including task 2.4 (`RDAP-DOOR-TARGET-01`);
     - the scenario matrix: every spec scenario mapped to a named test, manual evidence, or not applicable with a reason, and its actual result (G6). The conditional scenarios (blank withheld, decline) get synthetic tests from 3.3 as well as any live evidence;
     - G1–G5 records with honest gaps.
+    - A discoverability audit: each new tracked guide/snapshot has a canonical home and parent navigation link; no tracked file depends on `.playtest/` existing; local-only media remains ignored; reference metadata has no `source` or `license` properties.
   - **Roadmap:** add a note to the dependent readability row that the tier and reserved-hue readings are available.
   - **Pre-archive gate:** obtain the six delivery reviews before archive.
   - **Verify:** `npm run verify`; `npm run defects -- reconcile --check`; `npx openspec validate 05d-reference-driven-agent-playtesting --strict`.

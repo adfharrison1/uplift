@@ -32,7 +32,7 @@ The project SHALL provide one playtest skill with study, play, prototype and jud
 
 ### Requirement: Studies separate observation from inference
 
-A reference study SHALL inspect the complete frame before crops, sample a clip coarsely and then revisit decision intervals, and label each claim as observed or inferred with its uncertainty. It SHALL record the source URL, and for any reused specimen also the commit, author and licence read from the file itself. It SHALL also record any measurement caveat. Each claim SHALL use one of the four diagnostic guides.
+A reference study SHALL inspect the complete frame before crops, sample a clip coarsely and revisit decision intervals, and label claims as observed or inferred with uncertainty. It SHALL record measurement caveats. Each claim SHALL use one of the four diagnostic guides.
 
 #### Scenario: A specimen measured on other hardware
 
@@ -42,7 +42,35 @@ A reference study SHALL inspect the complete frame before crops, sample a clip c
 #### Scenario: A specimen whose file licence differs
 
 - **WHEN** a specimen's file header names a licence other than its repository's
-- **THEN** the study SHALL record the file's licence and SHALL NOT use the specimen beyond private reference unless that licence permits it
+- **THEN** the study SHALL verify the file's applicable terms before reuse and SHALL NOT reuse the specimen beyond those terms; it SHALL NOT add a licence property to visual-reference metadata
+
+#### Scenario: The local reference folder is absent
+
+- **WHEN** a clean checkout has no `.playtest/` directory
+- **THEN** the project skill and indexed textual snapshots SHALL remain discoverable, and documentation verification SHALL NOT fail because local reference media or sidecars are absent
+
+### Requirement: Reference identity does not require source or license metadata
+
+A reference study SHALL identify its local item by item id/package and inspected frames by timestamp or frame id. Curated visual-reference metadata SHALL NOT contain `source` or `license` properties. When an external code specimen is proposed for reuse, its actual applicable terms SHALL be checked separately before reuse; that check SHALL NOT add source or license fields to visual-reference metadata.
+
+#### Scenario: A visual reference is identified
+
+- **WHEN** a study records which local reference and frames support a claim
+- **THEN** it SHALL use the item id/package and frame identifiers without adding `source` or `license` properties
+
+#### Scenario: An external code specimen is considered
+
+- **WHEN** a study proposes reusing an external code specimen
+- **THEN** the agent SHALL check the actual file's applicable terms before reuse and SHALL NOT exceed those terms
+
+### Requirement: Useful study findings remain discoverable
+
+Reusable findings SHALL be retained as concise tracked text snapshots indexed by `notes/explorations/README.md`. Snapshots SHALL distinguish owner impressions, observations, hypotheses and unresolved questions, and SHALL remain noncanonical until the owner adopts a conclusion.
+
+#### Scenario: A useful study is retained
+
+- **WHEN** a study surfaces an observation that may inform later Uplift work
+- **THEN** its reusable textual findings SHALL be added to an indexed snapshot without copying the local reference media or pixels
 
 #### Scenario: A reference gives numeric targets
 
@@ -326,7 +354,7 @@ The smoke runner SHALL establish ownership of its isolated browser session and p
 
 ### Requirement: Prototypes stay reproducible without entering source history
 
-Prototype source edits made for a round SHALL be reverted once the round ends, unless the owner asks for them to be delivered through an OpenSpec change. Before the revert, each variant's edit SHALL be saved as a patch. Reference images, frames and crops, and external code SHALL NOT be committed: only their numbers, hashes and provenance. Game captures outside the library SHALL stay in ignored scratch space.
+Prototype source edits made for a round SHALL be reverted once the round ends, unless the owner asks for them to be delivered through an OpenSpec change. Before the revert, each variant's edit SHALL be saved as a patch. Owner-supplied reference images, frames and crops, and external code SHALL NOT be committed. Game captures outside the look library SHALL stay in ignored scratch space; chosen Uplift captures in the owner look library remain canonical pick evidence.
 
 #### Scenario: A round ends
 

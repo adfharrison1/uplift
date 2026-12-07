@@ -59,3 +59,31 @@ Architecture verification SHALL fail on any of the following:
 
 - **WHEN** the root README has no `agent-playtesting-tools` section
 - **THEN** architecture verification SHALL fail and name the missing anchor
+
+### Requirement: Study snapshots and workflow guidance are discoverable
+
+Reusable study snapshots SHALL live in tracked `notes/explorations/` and appear in its parent index. Project workflow guidance SHALL live in tracked project documentation or `.agents/skills/`, never solely in `.playtest/`. New tracked directories introduced by this workflow SHALL have one canonical purpose and a parent index or navigation link.
+
+#### Scenario: A study snapshot is not indexed
+
+- **WHEN** a dated reusable study snapshot exists under `notes/explorations/` but is missing from the parent index
+- **THEN** architecture verification SHALL fail and name the unindexed snapshot
+
+### Requirement: Local reference media remains ignored and optional
+
+Owner-supplied reference media, sidecars and generated reference pixels SHALL remain under fully ignored `.playtest/`; no `.playtest/` file SHALL be tracked. Documentation and architecture checks SHALL pass when `.playtest/` is absent.
+
+#### Scenario: Local media is accidentally tracked
+
+- **WHEN** any file under `.playtest/` is present in the Git index
+- **THEN** architecture verification SHALL fail and name the tracked path
+
+#### Scenario: Clean checkout has no local playtest directory
+
+- **WHEN** documentation and architecture verification run without `.playtest/`
+- **THEN** they SHALL pass, while shared skills and tracked exploration snapshots remain discoverable
+
+#### Scenario: New workflow documentation has no canonical route
+
+- **WHEN** a tracked guide or reusable research record is added without its canonical parent index or project-navigation link
+- **THEN** architecture verification SHALL fail and identify the undiscoverable document
