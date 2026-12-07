@@ -9,3 +9,4 @@ Snapshots may include alternatives and recommendations that were never approved.
 ## Snapshots
 
 - [30 November 2026 — Reference-driven agent playtesting](2026-11-30-reference-driven-agent-playtesting/README.md) — roadmap placement captured; implementation exploration awaits revalidation and an OpenSpec proposal.
+- [7 December 2026 — Reference library findings](2026-12-07-reference-library-findings/README.md) — owner-stated reusable observations across 25 visual/gameplay references, plus the BG3 city-traversal study; informal context to revalidate before design or implementation.

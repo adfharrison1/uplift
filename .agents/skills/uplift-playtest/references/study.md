@@ -6,7 +6,7 @@ Study explains a reference and ends there. It does not launch or edit Uplift, ch
 
 Open the complete still before crops. For clips, use the media helper to sample coarsely, inspect representative frames, then revisit decision intervals and scene transitions. Name every measured frame (one per shot, agent-chosen with the reason or owner-chosen) and its timestamp. Do not imply that sampled frames describe an unseen interval.
 
-Record source URL or owner provenance, source SHA-256 and the inspected frame identifiers. For a reused code specimen, record its source, commit and author, and read the licence in the actual file/header. A repository licence alone is insufficient when a file names different terms. Keep uncertain licence/provenance explicit; do not reuse a specimen beyond private reference without permission. Reading a reference is not permission to download/run an installer or vendor code.
+Record the local item ID/package and inspected frame identifiers so findings can be traced to the owner's local evidence. Do not add `source` or `license` properties to reference metadata. Reference images and recordings remain private local material; do not repurpose them as game assets. Reading a reference is not permission to download/run an installer or vendor code.
 
 Separate claims into **observed** (visible pixels or measured readings) and **inferred** (a possible mechanism), with uncertainty and an alternative explanation. The four specialist diagnostic guides are planned; their integration is not claimed complete at this checkpoint. Still-only work explicitly leaves motion, timing, sound and interaction feel unassessed. Hardware tiers measured on another machine do not establish a 2019 Intel Mac GPU budget.
 
@@ -20,4 +20,4 @@ Retain each named frame's lightness median/p10/p90, bands and dominant colours; 
 
 ## Deliver and stop
 
-Give the inspected full frame/frame list, concise observed-versus-inferred claims, measurements with caveats, and a possible next experiment only if useful. Do not run that experiment or start baseline play without an explicit request. Keep reference images/frames/crops/sheets under `.playtest/`; only their readings, hashes and provenance may be retained in repository evidence. Say which captures were actually opened and what remains unassessed.
+Give the inspected full frame/frame list, concise observed-versus-inferred claims, measurements with caveats, and a possible next experiment only if useful. Do not run that experiment or start baseline play without an explicit request. Keep reference images/frames/crops/sheets under `.playtest/`. If a finding is likely to be useful later, add an owner-attributed, noncanonical textual synthesis to an indexed snapshot in `notes/explorations/`; keep private media out of Git. Say which captures were actually opened and what remains unassessed.

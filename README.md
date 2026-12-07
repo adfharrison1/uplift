@@ -132,12 +132,12 @@ npm run playtest:analyse -- .playtest/captures/yard.png --input .playtest/round/
 
 It refuses a missing, linked or oversized file, a flag-like or URL input, an undecodable image, an image over 16 megapixels, a rectangle outside the frame and ignored regions covering the whole frame with exit 2, naming the input, and a missing FFmpeg or ffprobe with exit 3; neither writes a report. Capture the canvas without the development HUD, which is drawn over it.
 
-**Reference media.** `npm run playtest:media` prepares owner-supplied clips for study. Put references in .playtest/references; they are never committed.
+**Reference media.** `npm run playtest:media` prepares owner-supplied clips for study. Keep the owner-supplied reference catalog in `.playtest/resources/`, organized by topic with one folder per video and its sidecar/evidence. `.playtest/references/` is a legacy utility-fixture location, not the catalog. Reference media and generated evidence remain local and ignored. Reusable investigation findings belong in tracked, noncanonical snapshots indexed from [notes/explorations/README.md](notes/explorations/README.md); check that index before beginning design or implementation work.
 
 ```bash
-npm run playtest:media -- probe .playtest/references/clip.mp4
-npm run playtest:media -- frames .playtest/references/clip.mp4 --count 12
-npm run playtest:media -- excerpt .playtest/references/clip.mp4 --start 30 --duration 20
+npm run playtest:media -- probe .playtest/resources/movement-and-interaction/example/example.mov
+npm run playtest:media -- frames .playtest/resources/movement-and-interaction/example/example.mov --count 12 --out .playtest/resources/movement-and-interaction/example/evidence/coarse-scan
+npm run playtest:media -- excerpt .playtest/resources/movement-and-interaction/example/example.mov --start 30 --duration 20 --out .playtest/resources/movement-and-interaction/example/evidence/excerpt
 ```
 
 Probe prints the picture stream (never attached cover art), duration, colour tags, whether the clip is over the frame pixel cap and whether it has audio; a clip without audio is reported silent, and sound is never assessed. Frames samples evenly spaced frames (12 by default, at most 48, set with the count option) within the video stream's own duration as full-range RGB PNG files named frame-01.png onwards. It converts the source's YUV matrix and range; untagged video is read as BT.709 from 720 lines up and BT.601 below. Primaries and transfer are not converted, so sources tagged HDR, BT.2020, Display P3 or any other non-sRGB gamut are refused. Scene detection runs on a downscaled copy; a cut (scene score above 0.3) falling after the previous sample and up to a frame marks that frame. If detection times out, the frames are still written and the cut fields are null. Excerpt makes a keyframe stream copy of at most 120 seconds in a container matching the source and reports where it actually starts, relative to the clip's start.

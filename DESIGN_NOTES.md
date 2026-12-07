@@ -28,6 +28,7 @@ One owner per duplicated fact. Other files point at the owner and do not restate
 | Palette (`#1a1f28` shadow, `#c4a574` pools) | "Visual and UI direction" in Presentation                                                                                                       |
 | Voice register and tone blips               | "Bubbles, lace page and tone blips" in Text pipeline, conversation and AI eval                                                                  |
 | Owner-sourced visual preferences | `design/look-library.md` (guide) and `design/look/entries.yaml` (canonical owner picks; initially empty) |
+| Informal investigations and reusable prior observations | `notes/explorations/README.md` (indexed noncanonical snapshots; revalidate before adopting) |
 
 ## Status index
 

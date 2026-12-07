@@ -16,6 +16,8 @@ Propose a new change - create the change and generate all artifacts in one step.
 
 **Planning boundary**: This workflow creates planning artifacts only. The user request that selected or triggered this workflow authorizes planning only, even if it asks to build or fix something. Do not edit project code. After the planning artifacts are complete, stop. Do not start implementation in the same response, even if the initial request asks for it. Wait for a new user request after the artifacts are presented; then start the apply workflow.
 
+**Prior investigation:** In Uplift, search [the exploration snapshot index](../../../notes/explorations/README.md) and relevant snapshots before drafting. Revalidate observations against the current checkout, distinguish owner-stated preferences from evidence and hypotheses, and cite proper canonical design/roadmap homes in the proposal. A snapshot is context only; it does not establish requirements or approval.
+
 I'll create a change with the artifacts your schema defines. With the default spec-driven schema that is:
 
 - proposal.md (what & why)

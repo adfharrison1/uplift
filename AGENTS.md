@@ -24,6 +24,8 @@ Read dependency versions and scripts from [package.json](package.json), the Node
 
 Use `npm run roadmap:next -- --json` for validated active/next work and `npm run defects -- reconcile --check` at task checkpoints. Mutate defects through checked add/transition/update/reopen commands, with expected revisions and retained evidence; see [command guide](README.md#roadmap-and-defect-status). Use the [compact evidence policy](.agents/skills/uplift-review-gates/references/delivery.md#compact-evidence-package); keep referenced verification files immutable. Resolved records live in archive receipts, not the active ledger. Use `npm run change:archive -- <id>` only after owner archive approval; it validates local scope, completion, final reviews and owned findings, then performs full CLI sync/archive with receipt finalization. Explicit `--resume` or defect repair/cancel handles interruption; never presync, hand-move, skip checks or rearchive a moved receipt. Never hand-edit history, extend legacy exemptions or steal a project lock.
 
+Before related work, search [exploration snapshots](notes/explorations/README.md) and revalidate relevant findings.
+
 ## Architecture and deterministic code
 
 | Layer                 | Allowed project dependencies                 |
@@ -72,4 +74,4 @@ Project skills live in .agents/skills/, never .cursor/skills/. Read relevant ski
 - [openspec-explore](.agents/skills/openspec-explore/SKILL.md): investigate ideas and requirements.
 - [openspec-sync-specs](.agents/skills/openspec-sync-specs/SKILL.md): synchronize delta specs without archiving.
 - [openspec-archive-change](.agents/skills/openspec-archive-change/SKILL.md): archive delivered work after its gates.
-- [uplift-playtest](.agents/skills/uplift-playtest/SKILL.md): study references and inspect the shipped build.
+- [uplift-playtest](.agents/skills/uplift-playtest/SKILL.md): study references, inspect the build and follow [`.playtest/AGENTS.md`](.playtest/AGENTS.md) for local evidence.

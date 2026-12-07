@@ -973,6 +973,15 @@ describe('live documentation truth', () => {
       ...inventory.tests,
       ...inventory.scripts,
       ...inventory.design,
+      // These names are optional local paths: docs must remain valid even on
+      // developer machines that have never created .playtest/.
+      '.playtest/AGENTS.md',
+      '.playtest/resources',
+      '.playtest/resources/README.md',
+      '.playtest/resources/item.template.json',
+      '.playtest/resources/collection.template.json',
+      '.playtest/references',
+      ...['notes/explorations/README.md'].filter((path) => existsSync(join(root, path))),
       '.husky/pre-commit',
       '.vscode/settings.json',
       'src/content',
