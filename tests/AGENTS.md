@@ -67,3 +67,7 @@ The parallel-start fixture includes delayed worker readiness and waits for every
 ## Owner look library checks
 
 Keep the library validator and its isolated fixture regressions in `architecture/playtest_tooling.test.ts`. Exercise real YAML/file readback, entry-naming errors, missing captures/patches/crops, invalid owner fields and shuffle mappings, capture and total-tree budgets, and confined paths. Fixtures are synthetic and temporary. These checks establish structural validity, not owner authorization, exact conversation provenance, picture decoding or patch applicability; retain those manual limits in round evidence.
+
+## Initial playtest configuration
+
+Keep routing cases and initial maintenance-data validation in `architecture/playtest_tooling.test.ts`. Test malformed/unknown workflow values, required surfaces, identity uniqueness, real movement-key mapping, contract-version agreement, source pins and shared/harness locations. Keep the all-project-skill link check and its isolated filesystem refusal fixtures. Initial schema validity must not be presented as final reference resolution or demonstrated agent routing; those have separate delivery evidence.

@@ -72,6 +72,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/tooling -p 'test
 
 Agents playtest the browser build with tools installed on the developer's machine, not with project dependencies. These are developer tools: the game itself stays offline and needs no API keys, and `npm run verify` never needs them, because its tests use fakes. The tools are plain command-line programs and agent skills in the open skill format, so any agent harness that can run shell commands can use them.
 
+The [uplift-playtest skill](.agents/skills/uplift-playtest/SKILL.md) routes reference studies and observation of the shipped build. Study and play are available; prototype/judge workflows, diagnostic guides and doctor/smoke/probe helpers remain explicitly planned. The existing judge-sheet command can build a sheet, but the full owner-judging workflow has not shipped yet.
+
 **Setup.** Run once per machine, from any directory:
 
 ```bash
@@ -85,7 +87,7 @@ playwright cli install --skills agents --global
 brew install ffmpeg
 ```
 
-The Playwright CLI comes with a global npm install of Playwright. Three.js reference skills come from the MIT-licensed [CloudAI-X threejs-skills](https://github.com/CloudAI-X/threejs-skills) repository, which targets the same Three.js release as [package.json](package.json). Copy six of them, at a pinned commit, into the shared home skill folder rather than running a third-party installer. The playtest maintenance matrix will record the pin; it is planned and not yet present, so until then take the commit from the change evidence that installed the skills. The script stops if the pin is unset:
+The Playwright CLI comes with a global npm install of Playwright. Three.js reference skills come from the MIT-licensed [CloudAI-X threejs-skills](https://github.com/CloudAI-X/threejs-skills) repository, which targets the same Three.js release as [package.json](package.json). Copy six of them, at a pinned commit, into the shared home skill folder rather than running a third-party installer. The [maintenance configuration](.agents/skills/uplift-playtest/references/maintenance-matrix.yaml) records the canonical source/commit pin and shared/harness locations. Its initial data schema is checked now; full file, command and glob resolution remains planned until the referenced tools and guides exist. The script stops if the pin is unset:
 
 ```bash
 PIN="${THREEJS_SKILLS_PIN:?set THREEJS_SKILLS_PIN to the pinned commit}"

@@ -1,0 +1,23 @@
+# Study a supplied reference
+
+Study explains a reference and ends there. It does not launch or edit Uplift, choose an art direction, or turn a mechanism inferred from a screenshot into an implementation request.
+
+## Inspect and record
+
+Open the complete still before crops. For clips, use the media helper to sample coarsely, inspect representative frames, then revisit decision intervals and scene transitions. Name every measured frame (one per shot, agent-chosen with the reason or owner-chosen) and its timestamp. Do not imply that sampled frames describe an unseen interval.
+
+Record source URL or owner provenance, source SHA-256 and the inspected frame identifiers. For a reused code specimen, record its source, commit and author, and read the licence in the actual file/header. A repository licence alone is insufficient when a file names different terms. Keep uncertain licence/provenance explicit; do not reuse a specimen beyond private reference without permission. Reading a reference is not permission to download/run an installer or vendor code.
+
+Separate claims into **observed** (visible pixels or measured readings) and **inferred** (a possible mechanism), with uncertainty and an alternative explanation. The four specialist diagnostic guides are planned; their integration is not claimed complete at this checkpoint. Still-only work explicitly leaves motion, timing, sound and interaction feel unassessed. Hardware tiers measured on another machine do not establish a 2019 Intel Mac GPU budget.
+
+## Descriptive numeric targets
+
+Use `npm run playtest:media -- frames <local-clip> --count <n>` when needed; its frames are sRGB BT.709 full-range PNG and its manifest retains timestamps, cuts and source information. HDR/wide-gamut input is refused: request an appropriate export rather than silently treating it as sRGB. The helper does not assess sound.
+
+Run `npm run playtest:analyse -- <image> --input <input.json>`. The input schema is in `scripts/playtest/analysis-core.mjs`; use its `ignore` rectangles for letterbox bars and overlays. Regions must be within the decoded image's pixel dimensions, not CSS display coordinates. First analyse without a palette to obtain dominant colours without roles; a second analysis may compare against a supplied resident-theme palette. Use a recorded existing palette without launching the build as an unrequested extra workflow; if none is available, disclose that comparison as unrun.
+
+Retain each named frame's lightness median/p10/p90, bands and dominant colours; summarize each numeric metric by the median of its named-frame readings, weighting frames equally and listing those frames. Label this a median across frames, not a quantile of all pooled pixels. These targets describe one reference, not a pass threshold: scene content, framing, aspect ratio and colour/alpha/orientation handling can differ. Preserve the tool's caveats. For a later matching round retain `targets: { reference, lightness: { median, p10, p90 } }` and name whether tuning aims at the incumbent or the reference. Round preparation and reveal belong to the later judge workflow.
+
+## Deliver and stop
+
+Give the inspected full frame/frame list, concise observed-versus-inferred claims, measurements with caveats, and a possible next experiment only if useful. Do not run that experiment or start baseline play without an explicit request. Keep reference images/frames/crops/sheets under `.playtest/`; only their readings, hashes and provenance may be retained in repository evidence. Say which captures were actually opened and what remains unassessed.

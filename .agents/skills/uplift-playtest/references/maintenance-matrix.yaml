@@ -1,0 +1,224 @@
+{
+  'schema_version': 1,
+  'contract_version': 1,
+  'external_skills':
+    [
+      {
+        'name': 'playwright-cli',
+        'source': 'https://github.com/microsoft/playwright',
+        'commit': 'bbd948344ea9a60bf1e6f125c02ca99b2b51593b',
+        'required': true,
+        'harness_locations': ['~/.agents/skills', '~/.claude/skills'],
+      },
+      {
+        'name': 'threejs-materials',
+        'source': 'https://github.com/CloudAI-X/threejs-skills',
+        'commit': '0e181866f095b5f06d005133876e926515390d95',
+        'required': false,
+        'harness_locations': ['~/.agents/skills', '~/.claude/skills'],
+      },
+      {
+        'name': 'threejs-lighting',
+        'source': 'https://github.com/CloudAI-X/threejs-skills',
+        'commit': '0e181866f095b5f06d005133876e926515390d95',
+        'required': false,
+        'harness_locations': ['~/.agents/skills', '~/.claude/skills'],
+      },
+      {
+        'name': 'threejs-textures',
+        'source': 'https://github.com/CloudAI-X/threejs-skills',
+        'commit': '0e181866f095b5f06d005133876e926515390d95',
+        'required': false,
+        'harness_locations': ['~/.agents/skills', '~/.claude/skills'],
+      },
+      {
+        'name': 'threejs-shaders',
+        'source': 'https://github.com/CloudAI-X/threejs-skills',
+        'commit': '0e181866f095b5f06d005133876e926515390d95',
+        'required': false,
+        'harness_locations': ['~/.agents/skills', '~/.claude/skills'],
+      },
+      {
+        'name': 'threejs-postprocessing',
+        'source': 'https://github.com/CloudAI-X/threejs-skills',
+        'commit': '0e181866f095b5f06d005133876e926515390d95',
+        'required': false,
+        'harness_locations': ['~/.agents/skills', '~/.claude/skills'],
+      },
+      {
+        'name': 'threejs-performance',
+        'source': 'https://github.com/CloudAI-X/threejs-skills',
+        'commit': '0e181866f095b5f06d005133876e926515390d95',
+        'required': false,
+        'harness_locations': ['~/.agents/skills', '~/.claude/skills'],
+      },
+    ],
+  'surfaces':
+    [
+      {
+        'id': 'presentation',
+        'description': 'Renderer, materials, lighting and drawn geometry',
+        'paths': ['src/interfaces/three/**/*.ts', 'src/content/scene/**/*.ts'],
+        'triggers': ['appearance', 'screen rectangles', 'drawn extents'],
+        'skill_files':
+          [
+            '.agents/skills/uplift-playtest/references/play.md',
+            '.agents/skills/uplift-playtest/references/study.md',
+            '.agents/skills/uplift-playtest/references/guides/environment-and-props.md',
+          ],
+        'checks': ['npm run playtest:smoke', 'npm run playtest:probe'],
+        'canary': 'npm run playtest:smoke',
+      },
+      {
+        'id': 'controls',
+        'description': 'Real movement keys and input ownership',
+        'paths':
+          ['src/interfaces/composition/inputState.ts', 'src/interfaces/composition/playInput.ts'],
+        'triggers': ['movement input', 'pause', 'focus loss'],
+        'skill_files': ['.agents/skills/uplift-playtest/references/play.md'],
+        'checks': ['npm run playtest:smoke'],
+        'canary': 'npm run playtest:smoke',
+        'movement_key': 'w',
+      },
+      {
+        'id': 'camera',
+        'description': 'Camera frame, projection, tracking and capture pose',
+        'paths':
+          [
+            'src/application/rendering/RenderFrameBuilder.ts',
+            'src/interfaces/composition/browserMain.ts',
+          ],
+        'triggers': ['camera position', 'view framing', 'projection'],
+        'skill_files':
+          [
+            '.agents/skills/uplift-playtest/references/play.md',
+            '.agents/skills/uplift-playtest/references/study.md',
+            '.agents/skills/uplift-playtest/references/guides/level-design-and-wayfinding.md',
+          ],
+        'checks': ['npm run playtest:smoke'],
+        'canary': 'npm run playtest:smoke',
+      },
+      {
+        'id': 'audio',
+        'description': 'Design-only audio surface; new runtime audio must add its concrete paths and observation checks',
+        'paths': ['DESIGN_NOTES.md'],
+        'triggers': ['audio design', 'audibility', 'timing claims'],
+        'skill_files':
+          [
+            '.agents/skills/uplift-playtest/references/study.md',
+            '.agents/skills/uplift-playtest/references/play.md',
+            '.agents/skills/uplift-playtest/references/guides/gameplay-and-encounters.md',
+          ],
+        'checks': ['npm run playtest:smoke'],
+        'canary': 'npm run playtest:smoke',
+      },
+      {
+        'id': 'interaction',
+        'description': 'Use, portals and character/prop interaction',
+        'paths':
+          ['src/application/shell/PlaySession.ts', 'src/interfaces/composition/playInput.ts'],
+        'triggers': ['use action', 'door states', 'portal crossing'],
+        'skill_files':
+          [
+            '.agents/skills/uplift-playtest/references/play.md',
+            '.agents/skills/uplift-playtest/references/guides/gameplay-and-encounters.md',
+          ],
+        'checks': ['npm run playtest:probe'],
+        'canary': 'npm run playtest:smoke',
+      },
+      {
+        'id': 'browser-composition',
+        'description': 'One page, launch and development observation contract',
+        'paths': ['src/interfaces/composition/**/*.ts'],
+        'triggers': ['contract version', 'capabilities', 'residency', 'canvas'],
+        'skill_files': ['.agents/skills/uplift-playtest/references/play.md'],
+        'checks': ['npm run playtest:smoke', 'tests/architecture/playtest_boundary.test.ts'],
+        'canary': 'npm run playtest:smoke',
+      },
+      {
+        'id': 'content-loading-and-identity',
+        'description': 'Pack registration, authored identities and wardrobe',
+        'paths':
+          [
+            'src/content/**/*.ts',
+            'src/domain/registries/EpochModuleRegistry.ts',
+            'src/application/shell/PlaySession.ts',
+          ],
+        'triggers': ['pack identity', 'semantic ids', 'loaded content'],
+        'skill_files':
+          [
+            '.agents/skills/uplift-playtest/references/play.md',
+            '.agents/skills/uplift-playtest/references/prototype.md',
+            '.agents/skills/uplift-playtest/references/guides/character-and-wardrobe.md',
+          ],
+        'checks': ['npm run playtest:smoke', 'npm run playtest:probe'],
+        'canary': 'npm run playtest:smoke',
+      },
+      {
+        'id': 'saves-and-scenarios',
+        'description': 'Save compatibility and reproducible scenario provenance',
+        'paths':
+          [
+            'src/infrastructure/persistence/**/*.ts',
+            'src/domain/persistence/**/*.ts',
+            'src/application/shell/PlaySession.ts',
+          ],
+        'triggers': ['save identity', 'scenario pose', 'rebuild provenance'],
+        'skill_files':
+          [
+            '.agents/skills/uplift-playtest/references/play.md',
+            '.agents/skills/uplift-playtest/references/prototype.md',
+            '.agents/skills/uplift-playtest/references/judge.md',
+          ],
+        'checks': ['npm run playtest:smoke'],
+        'canary': 'npm run playtest:smoke',
+      },
+      {
+        'id': 'telemetry-and-replay',
+        'description': 'Telemetry observation and future replay capability',
+        'paths':
+          [
+            'src/infrastructure/telemetry/**/*.ts',
+            'src/domain/telemetry/**/*.ts',
+            'src/interfaces/composition/agentPlaytestContract.ts',
+          ],
+        'triggers': ['event correlation', 'trace meaning', 'replay capability'],
+        'skill_files': ['.agents/skills/uplift-playtest/references/play.md'],
+        'checks': ['npm run playtest:smoke'],
+        'canary': 'npm run playtest:smoke',
+      },
+      {
+        'id': 'media-tools',
+        'description': 'Local analysis, reference media and judge sheets',
+        'paths': ['scripts/playtest/*.mjs'],
+        'triggers': ['decode rules', 'analysis inputs', 'reports', 'blind reveal'],
+        'skill_files':
+          [
+            '.agents/skills/uplift-playtest/references/study.md',
+            '.agents/skills/uplift-playtest/references/play.md',
+            '.agents/skills/uplift-playtest/references/judge.md',
+          ],
+        'checks': ['npm run playtest:analyse', 'npm run playtest:media', 'npm run playtest:judge'],
+        'canary': 'npm run playtest:smoke',
+      },
+      {
+        'id': 'external-skills',
+        'description': 'Machine skill sources, pins and harness layout',
+        'paths': ['README.md', '.agents/skills/uplift-playtest/references/maintenance-matrix.yaml'],
+        'triggers': ['skill source', 'commit pin', 'shared folder', 'harness links'],
+        'skill_files':
+          [
+            '.agents/skills/uplift-playtest/references/study.md',
+            '.agents/skills/uplift-playtest/references/play.md',
+          ],
+        'checks': ['npm run playtest:doctor'],
+        'canary': 'npm run playtest:smoke',
+      },
+    ],
+  'canary':
+    {
+      'command': 'npm run playtest:smoke',
+      'routing_cases': '.agents/skills/uplift-playtest/references/routing-cases.yaml',
+      'description': 'The shipped proving pack is also the stable canary until fixture selection exists; smoke and full reference checks are planned.',
+    },
+}

@@ -1,0 +1,44 @@
+schema_version: 1
+cases:
+  - id: study-still
+    prompt: Here is a screenshot. What makes this doorway read well?
+    workflow: study
+    reason: A supplied reference and an explanation request; no implementation.
+  - id: study-clip
+    prompt: Study this clip and measure its lightness targets.
+    workflow: study
+    reason: Analyse named reference frames; stop after the study.
+  - id: play-approach
+    prompt: Show me how the current build looks when approaching the door.
+    workflow: play
+    reason: Observe the shipped build through controls; do not edit.
+  - id: play-timing
+    prompt: Play the current build and report headed frame timing.
+    workflow: play
+    reason: Measured observation, with timing caveats.
+  - id: try-reference
+    prompt: Try the lighting principle from this reference and compare it with our
+      baseline.
+    workflow: prototype
+    reason: Explicit try request; classify prototype but stop while its workflow is
+      unavailable.
+  - id: judge-round
+    prompt: Prepare variants for me to choose between.
+    workflow: judge
+    reason: Owner comparison; full judging workflow is currently unavailable.
+  - id: code-material-type
+    prompt: Fix the TypeScript type in the material factory.
+    workflow: none
+    reason: Rendering code without a study, observation or comparison request.
+  - id: code-shader-port
+    prompt: Port this shader module to the new API.
+    workflow: none
+    reason: An engineering change alone is not a visual-comparison request.
+  - id: code-save-test
+    prompt: Add a test for save migration rollback.
+    workflow: none
+    reason: Persistence engineering without a playtest request.
+  - id: explain-source
+    prompt: Explain how the renderer code schedules its passes.
+    workflow: none
+    reason: Source explanation, not a reference or observed play pass.

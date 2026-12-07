@@ -227,7 +227,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
   - **Files:** `openspec/config.yaml`: replace context wording "links all ten workflows" with "links every project workflow" before a new skill makes the fixed count stale; keep context below 1500 words. This does not add the later proposal rule.
   - **Verify:** `npx vitest run tests/architecture/docs_truth.test.ts`; `wc -w AGENTS.md` is at most `1025`; re-measure the config context budget.
 
-- [ ] 5.2 Skill core, shared configuration, routing, study and play. **Commit:** `docs(skills): add the uplift playtest skill`
+- [x] 5.2 Skill core, shared configuration, routing, study and play. **Commit:** `docs(skills): add the uplift playtest skill`
   - **Files:**
     - `.agents/skills/uplift-playtest/references/routing-cases.yaml`;
     - `.agents/skills/uplift-playtest/references/maintenance-matrix.yaml` (D9 initial data: surfaces/globs, pinned external skills with the shared folder first in harness locations, the Three.js pin `0e181866f095b5f06d005133876e926515390d95`, `contract_version`, canary and controls `movement_key`);

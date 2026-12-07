@@ -14,6 +14,7 @@ import { extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { parse, stringify } from 'yaml';
 import { z } from 'zod';
 import { afterEach, describe, expect, it } from 'vitest';
+import { DEFAULT_ACTION_TABLE } from '../../src/interfaces/composition/inputState.js';
 
 const root = resolve(import.meta.dirname, '../..');
 const CAPTURE_BYTES = 600_000;
@@ -454,4 +455,288 @@ describe('owner look library', () => {
     f.save({ entries: [{ ...f.record, status: 'superseded' }] });
     expect(libraryIssues(f.repo).join()).toContain('requires a successor');
   });
+});
+
+const SKILL_HOME = '.agents/skills/uplift-playtest';
+const workflow = z.enum(['study', 'play', 'prototype', 'judge']);
+const selectedWorkflow = z.enum(['study', 'play', 'prototype', 'judge', 'none']);
+const routingSchema = z
+  .object({
+    schema_version: z.literal(1),
+    cases: z
+      .array(
+        z
+          .object({ id: identifier, prompt: text, workflow: selectedWorkflow, reason: text })
+          .strict(),
+      )
+      .min(1),
+  })
+  .strict();
+const requiredSurfaces = [
+  'presentation',
+  'controls',
+  'camera',
+  'audio',
+  'interaction',
+  'browser-composition',
+  'content-loading-and-identity',
+  'saves-and-scenarios',
+  'telemetry-and-replay',
+  'media-tools',
+  'external-skills',
+] as const;
+const localReference = text.refine(
+  (path) =>
+    !isAbsolute(path) &&
+    !/^[A-Za-z][A-Za-z0-9+.-]*:/.test(path) &&
+    !path.includes('\\') &&
+    !path.split('/').includes('..'),
+  'expected a repository-relative reference',
+);
+const matrixSchema = z
+  .object({
+    schema_version: z.literal(1),
+    contract_version: z.number().int().positive(),
+    external_skills: z
+      .array(
+        z
+          .object({
+            name: identifier,
+            source: z.url().refine((value) => value.startsWith('https://')),
+            commit: z.string().regex(/^[0-9a-f]{40}$/),
+            required: z.boolean(),
+            harness_locations: z.array(text).min(1),
+          })
+          .strict(),
+      )
+      .min(1),
+    surfaces: z
+      .array(
+        z
+          .object({
+            id: identifier,
+            description: text,
+            paths: z.array(localReference).min(1),
+            triggers: z.array(text).min(1),
+            skill_files: z.array(localReference).min(1),
+            checks: z.array(text).min(1),
+            canary: text,
+            movement_key: z
+              .string()
+              .regex(/^[a-z]$/)
+              .optional(),
+          })
+          .strict(),
+      )
+      .min(1),
+    canary: z.object({ command: text, routing_cases: localReference, description: text }).strict(),
+  })
+  .strict();
+
+function routingIssues(raw: unknown): string[] {
+  const result = routingSchema.safeParse(raw);
+  if (!result.success)
+    return result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
+  const data = result.data,
+    issues: string[] = [];
+  if (new Set(data.cases.map((row) => row.id)).size !== data.cases.length)
+    issues.push('duplicate routing case id');
+  for (const value of [...workflow.options, 'none'] as const)
+    if (!data.cases.some((row) => row.workflow === value))
+      issues.push(`missing routing evidence for ${value}`);
+  return issues;
+}
+
+function matrixIssues(
+  raw: unknown,
+  contractVersion: number,
+  actionTable: Readonly<Record<string, string>>,
+): string[] {
+  const result = matrixSchema.safeParse(raw);
+  if (!result.success)
+    return result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
+  const data = result.data,
+    issues: string[] = [];
+  if (data.contract_version !== contractVersion)
+    issues.push('contract_version does not match observation contract');
+  if (new Set(data.surfaces.map((row) => row.id)).size !== data.surfaces.length)
+    issues.push('duplicate matrix surface');
+  if (new Set(data.external_skills.map((row) => row.name)).size !== data.external_skills.length)
+    issues.push('duplicate external skill');
+  for (const id of requiredSurfaces)
+    if (!data.surfaces.some((row) => row.id === id)) issues.push(`missing matrix surface ${id}`);
+  for (const skill of data.external_skills) {
+    if (skill.harness_locations[0] !== '~/.agents/skills')
+      issues.push(`${skill.name}: shared folder must be first`);
+    if (new Set(skill.harness_locations).size !== skill.harness_locations.length)
+      issues.push(`${skill.name}: duplicate harness location`);
+  }
+  const key = data.surfaces.find((row) => row.id === 'controls')?.movement_key;
+  if (
+    key === undefined ||
+    !['forward', 'back', 'left', 'right'].includes(actionTable[`Key${key.toUpperCase()}`] ?? '')
+  )
+    issues.push('controls movement_key must map to real movement');
+  return issues;
+}
+
+/** Every project skill is canonical in .agents and linked once for Claude; do not accept copied folders. */
+function projectSkillLinkIssues(repo: string): string[] {
+  const issues: string[] = [];
+  for (const name of readdirSync(join(repo, '.agents/skills'))) {
+    const canonical = join(repo, '.agents/skills', name);
+    const stat = lstatSync(canonical);
+    if (stat.isSymbolicLink()) {
+      issues.push(`${name}: canonical project skill must be a real folder`);
+      continue;
+    }
+    if (!stat.isDirectory()) continue;
+    const link = join(repo, '.claude/skills', name);
+    try {
+      if (!lstatSync(link).isSymbolicLink() || realpathSync(link) !== realpathSync(canonical))
+        issues.push(`${name}: .claude/skills/${name} must link to canonical project skill`);
+    } catch {
+      issues.push(`${name}: .claude/skills/${name} missing or dangling link`);
+    }
+  }
+  return issues;
+}
+
+function readConfiguration<T extends z.ZodType>(name: string, schema: T): z.infer<T> {
+  const raw: unknown = parse(readFileSync(join(root, SKILL_HOME, 'references', name), 'utf8'));
+  return schema.parse(raw);
+}
+
+describe('initial playtest workflow configuration', () => {
+  const routing = () => readConfiguration('routing-cases.yaml', routingSchema);
+  const matrix = () => readConfiguration('maintenance-matrix.yaml', matrixSchema);
+  const version = Number(
+    readFileSync(join(root, 'src/interfaces/composition/agentPlaytestContract.ts'), 'utf8').match(
+      /AGENT_PLAYTEST_CONTRACT_VERSION\s*=\s*(\d+)/,
+    )?.[1],
+  );
+  it('validates real routing cases without claiming model routing behavior', () => {
+    const data = routing();
+    expect(routingIssues(data)).toEqual([]);
+  });
+  it('rejects unknown workflows, empty prompts and duplicate routing identities', () => {
+    const data = routing();
+    expect(
+      routingIssues({
+        ...data,
+        cases: [{ id: 'bad', prompt: 'hello', workflow: 'invented', reason: 'x' }],
+      }).join(),
+    ).toContain('workflow');
+    expect(
+      routingIssues({ ...data, cases: data.cases.map((row) => ({ ...row, prompt: ' ' })) }).join(),
+    ).toContain('prompt');
+    expect(routingIssues({ ...data, cases: [...data.cases, data.cases[0]] }).join()).toContain(
+      'duplicate routing case',
+    );
+  });
+  it('validates initial matrix data against actual contract/input without resolving prospective references', () => {
+    expect(version).toBeGreaterThan(0);
+    expect(matrixIssues(matrix(), version, DEFAULT_ACTION_TABLE)).toEqual([]);
+  });
+  it('rejects absent surfaces, unsupported movement and a contract mismatch', () => {
+    const data = matrix();
+    expect(
+      matrixIssues(
+        { ...data, surfaces: data.surfaces.filter((row) => row.id !== 'audio') },
+        version,
+        DEFAULT_ACTION_TABLE,
+      ),
+    ).toContain('missing matrix surface audio');
+    expect(
+      matrixIssues(
+        {
+          ...data,
+          surfaces: data.surfaces.map((row) =>
+            row.id === 'controls' ? { ...row, movement_key: 'p' } : row,
+          ),
+        },
+        version,
+        DEFAULT_ACTION_TABLE,
+      ),
+    ).toContain('controls movement_key must map to real movement');
+    expect(
+      matrixIssues({ ...data, contract_version: version + 1 }, version, DEFAULT_ACTION_TABLE),
+    ).toContain('contract_version does not match observation contract');
+  });
+  it('rejects absolute, protocol and escaping references without resolving prospective files', () => {
+    const data = matrix();
+    for (const path of ['/outside/file.ts', 'https://example.test/file.ts', '../outside.ts']) {
+      expect(
+        matrixIssues(
+          { ...data, surfaces: data.surfaces.map((row) => ({ ...row, paths: [path] })) },
+          version,
+          DEFAULT_ACTION_TABLE,
+        ).join(),
+      ).toContain('repository-relative reference');
+    }
+  });
+  it('requires real pins and shared-first unique harness locations, including shared-only readers', () => {
+    const data = matrix();
+    expect(
+      matrixIssues(
+        {
+          ...data,
+          external_skills: data.external_skills.map((row) => ({
+            ...row,
+            harness_locations: ['~/.agents/skills'],
+          })),
+        },
+        version,
+        DEFAULT_ACTION_TABLE,
+      ),
+    ).toEqual([]);
+    expect(
+      matrixIssues(
+        {
+          ...data,
+          external_skills: data.external_skills.map((row) => ({ ...row, commit: 'HEAD' })),
+        },
+        version,
+        DEFAULT_ACTION_TABLE,
+      ).join(),
+    ).toContain('commit');
+    expect(
+      matrixIssues(
+        {
+          ...data,
+          external_skills: data.external_skills.map((row) => ({
+            ...row,
+            harness_locations: ['~/.claude/skills'],
+          })),
+        },
+        version,
+        DEFAULT_ACTION_TABLE,
+      ).join(),
+    ).toContain('shared folder must be first');
+    expect(
+      matrixIssues(
+        { ...data, external_skills: [...data.external_skills, data.external_skills[0]] },
+        version,
+        DEFAULT_ACTION_TABLE,
+      ),
+    ).toContain('duplicate external skill');
+  });
+  it('resolves the Claude link for every real project skill', () =>
+    expect(projectSkillLinkIssues(root)).toEqual([]));
+  it.each(['missing', 'dangling', 'wrong', 'folder', 'valid'])(
+    'checks a %s harness link through real files',
+    (kind) => {
+      const repo = mkdtempSync(join(tmpdir(), 'uplift-skill-link-'));
+      temporary.push(repo);
+      const canonical = join(repo, '.agents/skills/example'),
+        link = join(repo, '.claude/skills/example');
+      mkdirSync(canonical, { recursive: true });
+      mkdirSync(join(repo, '.claude/skills'), { recursive: true });
+      if (kind === 'dangling') symlinkSync(join(repo, 'absent'), link);
+      if (kind === 'wrong') symlinkSync(join(repo, '.claude'), link);
+      if (kind === 'folder') mkdirSync(link);
+      if (kind === 'valid') symlinkSync(canonical, link);
+      expect(projectSkillLinkIssues(repo).length).toBe(kind === 'valid' ? 0 : 1);
+    },
+  );
 });
