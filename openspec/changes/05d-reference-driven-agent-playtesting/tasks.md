@@ -247,7 +247,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
     - **Root `README.md` tools section:** name the playtest skill as the workflow that uses these tools; point to the existing matrix for the canonical pin, replacing interim "change evidence" wording. Distinguish the available initial configuration from the full reference checks that arrive in 4.4.
   - **Verify:** `npx vitest run tests/architecture/`; `wc -w AGENTS.md` is at most `1050`.
 
-- [ ] 5.3 Prototype, judge and the diagnostic guides. **Commit:** `docs(skills): add playtest prototype, judging and guides`
+- [x] 5.3 Prototype, judge and the diagnostic guides. **Commit:** `docs(skills): add playtest prototype, judging and guides`
   - **Docs:**
     - **`references/prototype.md`:** prediction and competing diagnosis, the smallest reversible variable, a patch saved before revert, matched comparison, a challenge under another condition, and the apply handoff.
       - Before related work, consult the exploration snapshot index; preserve useful results as tracked text there, not as links that require ignored local media to exist.

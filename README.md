@@ -72,7 +72,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/tooling -p 'test
 
 Agents playtest the browser build with tools installed on the developer's machine, not with project dependencies. These are developer tools: the game itself stays offline and needs no API keys, and `npm run verify` never needs them, because its tests use fakes. The tools are plain command-line programs and agent skills in the open skill format, so any agent harness that can run shell commands can use them.
 
-The [uplift-playtest skill](.agents/skills/uplift-playtest/SKILL.md) routes reference studies and observation of the shipped build. Study and play are available; prototype/judge workflows, diagnostic guides and doctor/smoke/probe helpers remain explicitly planned. The existing judge-sheet command can build a sheet, but the full owner-judging workflow has not shipped yet.
+The [uplift-playtest skill](.agents/skills/uplift-playtest/SKILL.md) routes reference studies, observation of the shipped build, reversible prototypes and owner judging. All four workflows and their diagnostic guides are available; doctor/smoke/probe helpers remain planned.
 
 **Setup.** Run once per machine, from any directory:
 

@@ -20,12 +20,12 @@ cases:
     prompt: Try the lighting principle from this reference and compare it with our
       baseline.
     workflow: prototype
-    reason: Explicit try request; classify prototype but stop while its workflow is
-      unavailable.
+    reason: Explicit try request; compose study, baseline play, an approved reversible
+      experiment through apply and matched judging.
   - id: judge-round
     prompt: Prepare variants for me to choose between.
     workflow: judge
-    reason: Owner comparison; full judging workflow is currently unavailable.
+    reason: Owner comparison; prepare a fair sheet and wait for the owner pick and words.
   - id: code-material-type
     prompt: Fix the TypeScript type in the material factory.
     workflow: none
