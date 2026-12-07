@@ -74,4 +74,4 @@ Project skills live in .agents/skills/, never .cursor/skills/. Read relevant ski
 - [openspec-explore](.agents/skills/openspec-explore/SKILL.md): investigate ideas and requirements.
 - [openspec-sync-specs](.agents/skills/openspec-sync-specs/SKILL.md): synchronize delta specs without archiving.
 - [openspec-archive-change](.agents/skills/openspec-archive-change/SKILL.md): archive delivered work after its gates.
-- [uplift-playtest](.agents/skills/uplift-playtest/SKILL.md): study references, inspect the build and follow [`.playtest/AGENTS.md`](.playtest/AGENTS.md) for local evidence.
+- [uplift-playtest](.agents/skills/uplift-playtest/SKILL.md): study references and inspect the shipped build.

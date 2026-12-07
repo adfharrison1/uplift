@@ -9,11 +9,4 @@ logs/
 saves/
 .prettiercache
 .eslintcache
-# Local playtest data stays ignored; only reusable workflow guidance/templates are allowlisted.
-/.playtest/*
-!/.playtest/AGENTS.md
-!/.playtest/resources/
-/.playtest/resources/*
-!/.playtest/resources/README.md
-!/.playtest/resources/item.template.json
-!/.playtest/resources/collection.template.json
+.playtest/
