@@ -1,0 +1,15 @@
+{
+  "summary": "Probe door pass misreports a crossable door: chambers door ajar read as blocking and open timed out, though a headless walk on the same line crosses without contact; cause not isolated",
+  "source": [
+    {
+      "path": "scripts/playtest/probe.mjs",
+      "anchor": "if (args.mode === 'through') return",
+      "description": "The page-side through walk ends at the approach-speed contact test or its 3 s timeout; in the real browser it stopped before a crossing that a headless walk on the same line completes."
+    },
+    {
+      "path": "openspec/changes/05d-reference-driven-agent-playtesting/task-6.5-evidence.md",
+      "anchor": "The one reported finding: a probe artefact",
+      "description": "Chambers probe: prop_chambers_door ajar reported blocking and open unassessed; independent headless repros cross in both states with no leaf contact."
+    }
+  ]
+}

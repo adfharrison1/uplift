@@ -520,3 +520,13 @@ Evidence: [task-4.4-evidence.md](task-4.4-evidence.md).
 ## Task 2.6 — unbiased judge-sheet shuffle (8 Dec 2026)
 
 `RDAP-SHUFFLE-01` is **verified**: fix `9a85e2e`, evidence [task-2.6-evidence.md](task-2.6-evidence.md), ledger transition with [verify-rdap-shuffle-01.json](verify-rdap-shuffle-01.json). Both task reviewers reported no findings; one trivial nit (a redundant identity bound) was kept. Resolution happens at archive.
+
+## Task 6.5 — collision probe and reference targets (8 Dec 2026)
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| RDAP-PROBE-THROUGH-01 | minor | Probe door pass misread the crossable chambers door (ajar blocking, open timed out). | open (ledger) | Not a content defect: headless repros cross in both states. Fix needs an owner-approved unplanned task before archive. |
+| T65-R1-01 | medium | The "brushes the leaf" mechanism was unsupported; the reviewer's repro on the probe line crosses without contact. | fixed | Evidence and ledger entry (`defects update`) now state the cause is not isolated. |
+| T65-R2-01 | major | No fixing plan for the new probe defect. | fixed | Evidence records the pending owner decision; asked at this checkpoint. |
+| T65-R2-02, 03 | minor | Unassessed walk rows unexplained; overhead gap wording. | fixed | Evidence classifies them; overhead gap described as already recorded. |
+| T65-R1-02, 03, 04 | low | Repro start point, through-mode scope, speculation on the open row. | fixed | Covered by the reworded finding section. |

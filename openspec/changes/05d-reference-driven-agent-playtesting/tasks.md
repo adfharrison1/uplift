@@ -398,7 +398,7 @@ Each round has three outcomes, each with a fixed commit shape:
   - **Files:** task evidence only.
   - **Verify:** one evidence row per routing case; doctor and smoke pass, or a failure is recorded as a finding.
 
-- [ ] 6.5 Collision probe of the shipped rooms, and reference targets. **Commit:** `chore(playtest): record collision probe and reference evidence`
+- [x] 6.5 Collision probe of the shipped rooms, and reference targets. **Commit:** `chore(playtest): record collision probe and reference evidence`
   - **Probe:** run `playtest:probe` in all three rooms until nothing is unreached, using continuation cursors across runs. Record the tables. Each finding is filed with `npm run defects -- add`, naming its owning change. Known overhead blocking is listed under that roadmap gap.
   - **Reference targets:** use an owner-supplied local item when available and run the D13 study. If no local reference is present, do not fetch or invent a substitute; record that this portion was not run. A separately available local media fixture may exercise the helper only when clearly labelled as a test fixture, not as owner-reference evidence. Keep source media and derived reference pixels under ignored `.playtest/`; do not add `source` or `license` properties to curated reference metadata. Record reusable text findings in an indexed noncanonical snapshot.
   - **Files:** task evidence; ledger entries through the checked commands.
