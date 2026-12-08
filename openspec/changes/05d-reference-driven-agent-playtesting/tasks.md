@@ -369,11 +369,12 @@ Each round has three outcomes, each with a fixed commit shape:
   - **Verify:** `npx vitest run tests/architecture/`; the evidence holds the seed, the tuning, the readings, the frame stats with the GPU string and representativeness, and the owner's words byte-equal to their message.
   - **Outcome (8 Dec 2026):** the owner picked D but stated the round only tested the comparison skill and is not design direction. Treated as a decline for the library: no `entries.yaml` entry, captures or patches; `design/look-library.md` records the endorsement answer and the skill-test note, so the task keeps its `docs(design)` subject. Recorded in [task 6.1 evidence](task-6.1-evidence.md).
 
-- [ ] 6.2 Round two: attribution of the base-look pick. **Commit:** `docs(design): record the base-look attribution round`
+- [x] 6.2 Round two: attribution of the base-look pick. **Commit:** `docs(design): record the base-look attribution round`
   - **When to run:** only after a bundle pick in 6.1. If 6.1 was declined or picked the incumbent, the owner decides whether to run this round or mark it not applicable in the evidence.
   - **Round:** a single-variable round on the picked bundle's main variable against the incumbent.
   - **Files:** as 6.1.
   - **Verify:** as 6.1. The entry's `preference_kind` changes only on the owner's words.
+  - **Outcome (8 Dec 2026):** not applicable; the owner chose `skip 6.2`. Round one's pick was stated to be a skill test, not direction, and 6.1 was treated as a decline. Recorded in [task 6.2 evidence](task-6.2-evidence.md).
 
 - [ ] 6.3 Round three: character and wardrobe distinction. **Commit:** `docs(design): record the wardrobe round`
   - **Before the round:** play the build through real controls, report which cues travel with the figure and which stay with the room (using figure-to-ground readings in contract rectangles), and run the media helper on owner-supplied footage or a clip labelled as a fixture.
