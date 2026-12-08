@@ -471,7 +471,7 @@ Reusable study findings are different from their private pixels: preserve a conc
 
 | Item | Layer | Entry → consumer (G1) | Trust (G2) | Containment (G4) | Cost (G3) |
 | --- | --- | --- | --- | --- | --- |
-| Contract | interfaces | `bootCampaignPage` → DEV import → install → `playwright cli eval` → smoke assertions, judge sidecars | Page-local, DEV only. Cursor parsed by Zod, limit clamped. No setters. | Typed errors. Load failure goes to telemetry. A port throw is caught. | Zero per frame. Per call O(n log n), n ≤ hundreds. No matrix updates. |
+| Contract | interfaces | `bootCampaignPage` → DEV import → install → `playwright cli eval` → smoke assertions, judge sidecars | Page-local, DEV only. Cursor validated by hand (as delivered; planned as Zod), limit clamped. No setters. | Typed errors. Load failure goes to telemetry. A port throw is caught. | Zero per frame. Per call O(n log n), n ≤ hundreds. No matrix updates. |
 | `placeCollisionFootprint` and `getPlacedCollisionFootprints` | domain, application | `PlaySession` → contract `footprints` → `probe` table → defect ledger. `blockerLimit` reuses the helper, so movement and report cannot diverge. | Read-only and pure | Unknown space gives an empty list | Per call O(blockers). Movement behaviour is unchanged. Step timing is measured before and after the refactor in task 2.1 evidence. |
 | `probe` | tooling | npm → `playwright cli` real input → contract reads → probe table → findings | Changes game state only through real input (door clicks). Page reloaded at the end. External requests blocked. | Smoke teardown. Retry limits. Unreachable and obstructed outcomes recorded. | Checkpoint only. At most `12` props per run. |
 | `generation()` | interfaces | `swap` → cursor | none | none | O(1) |
@@ -502,7 +502,7 @@ The new live-guidance docs (skill, README, tests) must not cite hyphenated roadm
 - **[Root AGENTS budget]** → A separate trim task with a no-loss map and two reviewers.
 - **[`playwright cli` drift]** → The doctor checks the exact command list the smoke uses, from `--help --json`.
 - **[Governance bypass]** → The proposal section and the `unverified` block are enforced by an architecture test. Applying path globs to a diff is left to reviewers.
-- **[Large change]** → Twenty tasks. The owner approved seventeen, and three came from owner requests O-06 and O-07 (proposal, Impact).
+- **[Large change]** → Twenty-four tasks. The owner approved seventeen, three came from owner requests O-06 and O-07, and four are unplanned fixes or prerequisites the owner scheduled during delivery (2.4–2.7) (proposal, Impact).
 
 ## Migration Plan
 

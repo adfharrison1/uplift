@@ -465,6 +465,9 @@ entries:
       so mood cannot mask a signal. Reuse the shipped 0.22 m player disc, direct
       locomotion escape rule and `directSteps` for hold, legal slide and
       movement event reporting.
+    note: The playtest capture analysis (`npm run playtest:analyse`) already reports
+      lightness tiers (bands) and reserved-hue collision counts for a capture, so the
+      readability test can be checked against real captures as well as unit fixtures.
   - id: 05e-modal-stack-use-and-menu
     title: "05e (amended) part 1: modal stack, proximity use, warm mark"
     milestone: M2

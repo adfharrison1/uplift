@@ -541,3 +541,16 @@ Evidence: [task-4.4-evidence.md](task-4.4-evidence.md).
 | T27-R1-02 | low | Regression covers only room A and not `returnHome` from past the plane. | accepted | The real chambers run exercises both doors and walk-backs; the shipped floors all keep their centres inside. |
 | T27-R2-01, 02, 03 | low | 7.1 list comma; stale ledger hypothesis; ambiguous "reviewer's repro". | fixed | Comma restored; ledger summary and sources updated through `defects update`; evidence names both 6.5 repros. |
 | T27-R2-04 | low | `proposal.md` still says twenty-two tasks. | accepted | Already stale before 2.6; left for the closing task. |
+
+## Task 7.1 — closing evidence (8 Dec 2026)
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T71-R1-01 | medium | "A drifted pose is rejected" cited a lightness test and a viewport rejection. | fixed | Row now says no test covers pose drift; listed under honest gaps. |
+| T71-R1-02 | medium | HUD and diagnostics rows cited nonexistent smoke test titles. | fixed | HUD row marked manual with a partial test; diagnostics row is guidance and manual. |
+| T71-R1-03 | low | "A missing core tool" cited the wrong doctor case. | fixed | Cites the core-tool case. |
+| T71-R1-04, R2-04 | low | G5 omitted the parked `RDAP-HTTP-FLAKE-01`. | fixed | Named as parked with no owning change. |
+| T71-R1-05 | nit | Loose citations. | fixed / accepted | The no-agent-surface row names the fixtures. |
+| T71-R2-01 | low | `design.md` large-change risk still said twenty tasks. | fixed | Now twenty-four, with the unplanned fixes. |
+| T71-R2-02, 03 | low | G3 figures imprecise. | fixed | Exact ranges and their source runs. |
+| T71-R2-05, 06, 07 | info | 2.5 row wording; D11 Zod claim; chambers-only re-probe. | fixed | Row says inventory only; D11 notes manual validation; re-probe scope stated in gaps. |

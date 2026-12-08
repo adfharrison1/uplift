@@ -120,7 +120,7 @@ modified: this change creates the agent playtest workflow, its contract, matrix,
   - **domain:** one exported footprint-placement helper, with no behaviour change;
   - **application:** two `PlaySession` read accessors;
   - **interfaces:** the contract and readout.
-- **Size:** twenty-two tasks. The owner approved seventeen. Tasks 2.1, 4.3 and 6.5 come from the owner's collision-probe and reference requests, and task 2.4 is an unplanned defect fix the owner scheduled during implementation. The owner approved prerequisite task 2.5 after the probe investigation demonstrated the observation gaps in T43-P-01/P-02; it runs after 4.2 and before 4.3, preserving all existing task IDs.
+- **Size:** twenty-four tasks. The owner approved seventeen. Tasks 2.1, 4.3 and 6.5 come from the owner's collision-probe and reference requests, and task 2.4 is an unplanned defect fix the owner scheduled during implementation. The owner approved prerequisite task 2.5 after the probe investigation demonstrated the observation gaps in T43-P-01/P-02; it runs after 4.2 and before 4.3, preserving all existing task IDs. Tasks 2.6 and 2.7 are unplanned fixes the owner scheduled on 8 Dec 2026 for defects found in the pilot (`RDAP-SHUFFLE-01`, `RDAP-PROBE-THROUGH-01`).
 - **Code:**
   - **Domain:** `src/domain/simulation/DirectLocomotion.ts`, `src/domain/index.ts`.
   - **Application:** `src/application/shell/PlaySession.ts`.

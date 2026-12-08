@@ -1,0 +1,62 @@
+{
+  "fix_ref": {
+    "kind": "git",
+    "commit": "41f8204"
+  },
+  "tests": [
+    {
+      "command": "npx vitest run tests/unit/tooling/PlaytestProbe.test.ts tests/unit/tooling/PlaytestProbeCore.test.ts",
+      "outcome": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "05d-reference-driven-agent-playtesting",
+        "relative_path": "task-2.7-evidence.md",
+        "sha256": "36b7cdf6f5450eef641cd536df61d732c92be1134645dfc7cd91dbfefcffce42"
+      }
+    },
+    {
+      "command": "npm run playtest:probe",
+      "outcome": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "05d-reference-driven-agent-playtesting",
+        "relative_path": "task-2.7-evidence.md",
+        "sha256": "36b7cdf6f5450eef641cd536df61d732c92be1134645dfc7cd91dbfefcffce42"
+      }
+    },
+    {
+      "command": "npm run verify",
+      "outcome": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "05d-reference-driven-agent-playtesting",
+        "relative_path": "task-2.7-evidence.md",
+        "sha256": "36b7cdf6f5450eef641cd536df61d732c92be1134645dfc7cd91dbfefcffce42"
+      }
+    }
+  ],
+  "reviews": [
+    {
+      "reviewer": "sonnet R1 correctness",
+      "brief": "interior side for every shipped door, crossing rule, returnHome, test strength",
+      "disposition": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "05d-reference-driven-agent-playtesting",
+        "relative_path": "task-2.7-evidence.md",
+        "sha256": "36b7cdf6f5450eef641cd536df61d732c92be1134645dfc7cd91dbfefcffce42"
+      }
+    },
+    {
+      "reviewer": "sonnet R2 architecture",
+      "brief": "plan edits, documents, evidence honesty, ledger",
+      "disposition": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "05d-reference-driven-agent-playtesting",
+        "relative_path": "task-2.7-evidence.md",
+        "sha256": "36b7cdf6f5450eef641cd536df61d732c92be1134645dfc7cd91dbfefcffce42"
+      }
+    }
+  ]
+}

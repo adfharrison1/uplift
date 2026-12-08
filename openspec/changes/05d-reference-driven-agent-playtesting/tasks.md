@@ -414,7 +414,7 @@ Each round has three outcomes, each with a fixed commit shape:
 
 ## 7. Closing
 
-- [ ] 7.1 Closing evidence and delivery readiness. **Commit:** `chore(playtest): close reference-driven agent playtesting evidence`
+- [x] 7.1 Closing evidence and delivery readiness. **Commit:** `chore(playtest): close reference-driven agent playtesting evidence`
   - **Records:**
     - unplanned fixes from the reviews, including task 2.4 (`RDAP-DOOR-TARGET-01`), prerequisite 2.5 (`T43-P-01`/`T43-P-02`), task 2.6 (`RDAP-SHUFFLE-01`) and task 2.7 (`RDAP-PROBE-THROUGH-01`);
     - the scenario matrix: every spec scenario mapped to a named test, manual evidence, or not applicable with a reason, and its actual result (G6). The conditional scenarios (blank withheld, decline) get synthetic tests from 3.3 as well as any live evidence;
