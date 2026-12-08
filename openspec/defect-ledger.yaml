@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 291
+revision: 294
 legacy_archives:
   - 2026-10-29-01-clean-scaffold-and-verify
   - 2026-11-05-01a-eslint-prettier-and-hooks
@@ -550,6 +550,155 @@ entries:
             failures are intermittent, pass in isolation and do not block a
             rerun; diagnosing the timing dependency needs a dedicated
             investigation outside the agent playtesting change.
+  - id: RDAP-MEDIA-SIGNAL-01
+    summary: Interrupting playtest:media (or doctor outside --probe) leaves its
+      ffmpeg child running until its timeout and a partial output folder,
+      because those tools install no signal handler
+    source:
+      - path: scripts/playtest/media.mjs
+        anchor: export async function runMedia(argv, deps = defaultDeps())
+        description: No SIGINT or SIGTERM handler; children are not in an owned process
+          group. Found by the adversarial delivery review.
+    severity: minor
+    status: parked
+    fixing_change: null
+    evidence: null
+    blocker: null
+    revisit_when: Before media extraction runs unattended or on long clips, or when
+      a later change edits media.mjs or doctor.mjs.
+    parked_reason: Each child is bounded by its own timeout and output is confined
+      under the ignored .playtest folder, so an interrupted run costs time and
+      disk only; smoke and probe, which own browsers and servers, already clean
+      up on signals.
+    revision: 1
+    history:
+      - identity:
+          id: RDAP-MEDIA-SIGNAL-01
+        sequence: 1
+        operation: add
+        reason: Accepted finding
+        before: null
+        after:
+          summary: Interrupting playtest:media (or doctor outside --probe) leaves its
+            ffmpeg child running until its timeout and a partial output folder,
+            because those tools install no signal handler
+          source:
+            - path: scripts/playtest/media.mjs
+              anchor: export async function runMedia(argv, deps = defaultDeps())
+              description: No SIGINT or SIGTERM handler; children are not in an owned process
+                group. Found by the adversarial delivery review.
+          severity: minor
+          status: parked
+          fixing_change: null
+          evidence: null
+          blocker: null
+          revisit_when: Before media extraction runs unattended or on long clips, or when
+            a later change edits media.mjs or doctor.mjs.
+          parked_reason: Each child is bounded by its own timeout and output is confined
+            under the ignored .playtest folder, so an interrupted run costs time
+            and disk only; smoke and probe, which own browsers and servers,
+            already clean up on signals.
+  - id: RDAP-PORT-RACE-01
+    summary: Smoke and probe can drive a foreign server that binds 127.0.0.1:5173
+      between the free-port check and Vite startup, because readiness polls the
+      port before Vite's strictPort exit is observed
+    source:
+      - path: scripts/playtest/smoke.mjs
+        anchor: await wait(() => host.port(), 30_000, 'Vite readiness timeout (30 s)');
+        description: Readiness accepts any listener on the port; vite.check() may not
+          yet see the strictPort exit. Found by the adversarial delivery review.
+    severity: minor
+    status: parked
+    fixing_change: null
+    evidence: null
+    blocker: null
+    revisit_when: Before playtest tooling runs unattended or on a shared machine, or
+      if a smoke or probe run ever reports another server's page.
+    parked_reason: The window needs another process to bind the port within
+      milliseconds of the check on an owner-run, local, checkpoint-only tool; a
+      robust fix (proving Vite owns the listener) belongs with the next playtest
+      tooling change.
+    revision: 1
+    history:
+      - identity:
+          id: RDAP-PORT-RACE-01
+        sequence: 1
+        operation: add
+        reason: Accepted finding
+        before: null
+        after:
+          summary: Smoke and probe can drive a foreign server that binds 127.0.0.1:5173
+            between the free-port check and Vite startup, because readiness
+            polls the port before Vite's strictPort exit is observed
+          source:
+            - path: scripts/playtest/smoke.mjs
+              anchor: await wait(() => host.port(), 30_000, 'Vite readiness timeout (30 s)');
+              description: Readiness accepts any listener on the port; vite.check() may not
+                yet see the strictPort exit. Found by the adversarial delivery
+                review.
+          severity: minor
+          status: parked
+          fixing_change: null
+          evidence: null
+          blocker: null
+          revisit_when: Before playtest tooling runs unattended or on a shared machine, or
+            if a smoke or probe run ever reports another server's page.
+          parked_reason: The window needs another process to bind the port within
+            milliseconds of the check on an owner-run, local, checkpoint-only
+            tool; a robust fix (proving Vite owns the listener) belongs with the
+            next playtest tooling change.
+  - id: RDAP-PROBE-CONTACT-01
+    summary: Probe door walks in through mode stop at first contact, so a body that
+      brushes an ajar leaf and would slide past and cross can be reported as
+      blocked
+    source:
+      - path: scripts/playtest/probe.mjs
+        anchor: firstContact
+        description: Through-mode legs stop when approach speed falls below the
+          first-contact threshold, not on a real stall. Found by the logic
+          delivery review; the ajar-leaf mechanism was the first, withdrawn
+          hypothesis for RDAP-PROBE-THROUGH-01.
+    severity: minor
+    status: parked
+    fixing_change: null
+    evidence: null
+    blocker: null
+    revisit_when: If a probe reports an ajar or open door as blocked, or before door
+      geometry or the leaf swing changes.
+    parked_reason: "No run since the RDAP-PROBE-THROUGH-01 fix has shown it: the
+      chambers re-probe and the 6.5 yard and hall runs crossed every open and
+      ajar door. A false block is visible in the probe table and is checked by a
+      second walk before any defect is filed."
+    revision: 1
+    history:
+      - identity:
+          id: RDAP-PROBE-CONTACT-01
+        sequence: 1
+        operation: add
+        reason: Accepted finding
+        before: null
+        after:
+          summary: Probe door walks in through mode stop at first contact, so a body that
+            brushes an ajar leaf and would slide past and cross can be reported
+            as blocked
+          source:
+            - path: scripts/playtest/probe.mjs
+              anchor: firstContact
+              description: Through-mode legs stop when approach speed falls below the
+                first-contact threshold, not on a real stall. Found by the logic
+                delivery review; the ajar-leaf mechanism was the first,
+                withdrawn hypothesis for RDAP-PROBE-THROUGH-01.
+          severity: minor
+          status: parked
+          fixing_change: null
+          evidence: null
+          blocker: null
+          revisit_when: If a probe reports an ajar or open door as blocked, or before door
+            geometry or the leaf swing changes.
+          parked_reason: "No run since the RDAP-PROBE-THROUGH-01 fix has shown it: the
+            chambers re-probe and the 6.5 yard and hall runs crossed every open
+            and ajar door. A false block is visible in the probe table and is
+            checked by a second walk before any defect is filed."
   - id: RDAP-PROBE-THROUGH-01
     summary: Probe door walks were planned from the body's side of the doorway
       plane; a room floor extends past its doorway, so a walk could head inward

@@ -554,3 +554,38 @@ Evidence: [task-4.4-evidence.md](task-4.4-evidence.md).
 | T71-R2-01 | low | `design.md` large-change risk still said twenty tasks. | fixed | Now twenty-four, with the unplanned fixes. |
 | T71-R2-02, 03 | low | G3 figures imprecise. | fixed | Exact ranges and their source runs. |
 | T71-R2-05, 06, 07 | info | 2.5 row wording; D11 Zod claim; chambers-only re-probe. | fixed | Row says inventory only; D11 notes manual validation; re-probe scope stated in gaps. |
+
+## Delivery reviews (8 Dec 2026)
+
+Six independent read-only reviewers on `sonnet` (Claude list step 1, no fallback), each over `d726fc2^..0bff8d9`: adversarial, architecture and adherence, performance, testing, logic and simulation, design coherence. No blockers. Every finding was checked against the code or files before disposition; corrections to the frozen task 7.1 evidence are recorded here.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| D-ADV-01 | minor | Contract request reads and cursor echo ran outside the try; a hostile getter or unprintable cursor threw out of the contract; echo unbounded. | fixed | Request reads contained; cursor echoed as bounded text (512); regression in AgentPlaytestContract. |
+| D-ADV-02 | minor | Smoke and probe could drive a foreign server binding the port between check and Vite startup. | parked | `RDAP-PORT-RACE-01`. |
+| D-ADV-03 | minor | A failing ownership capture after a failed browser open masked the launch error. | fixed | `withBrowser` keeps the launch error; regression in PlaytestSmoke. |
+| D-ADV-04 | minor | Media `--out` checked then created recursively, so a concurrent run's folder could be shared and deleted on failure. | fixed | Final folder created non-recursively; EEXIST refuses; regression in PlaytestMedia. Judge-sheet already used a fresh non-recursive folder. |
+| D-ADV-05 | minor | Concurrent `reveal` runs race on the first pick. | accepted | Reveal is a single owner action per round; the owner's words are kept and the round file records the pick. |
+| D-ADV-06 | minor | Interrupted media and non-probe doctor leave children and partial output. | parked | `RDAP-MEDIA-SIGNAL-01`. |
+| D-ADV-07 | minor | No production-bundle test; the source-shape check could miss a refactor. | accepted | Manual bundle searches in 2.3 and 2.5, repeated by this reviewer (contract absent); the architecture check pins the single DEV dynamic import. |
+| D-ADV-N | nit | `%` in cwd, hardlinked inputs, pid temp names, git in skill folders, `toString` helpers, no `.playtest` retention. | accepted | Local owner-run tools in an ignored folder; recorded for the next tooling change. |
+| D-ARC-01 | minor | A dated exploration snapshot cited the change id. | fixed | Names the capability; snapshot otherwise unchanged. |
+| D-ARC-02 | nit | Claude skill entry might not be a link. | no change | Confirmed symbolic link to `.agents/skills/uplift-playtest`. |
+| D-PERF-01 | minor | "Zero per frame" is false for DEV builds: the drawn-frame recorder allocates a few small objects per frame. | accepted, corrected here | Correction to D11 and 7.1 G3: a few small allocations per frame in development builds, none in production (contract absent from the bundle). |
+| D-PERF-02 | minor | `props()` scans vertices twice. | accepted | Query-only; 0.26–0.29 ms on the starter hold. Revisit if an agent polls `props()` in a loop. |
+| D-PERF-03, 04 | minor/nit | `props()` timings are headless; a 16.7 ms vsync median shows missed frames, not headroom. | accepted, corrected here | Correction to 7.1 G3: the `props()` figures are headless (500 calls after 50 warm-up); frame-timing medians are smoke signals, not GPU headroom. |
+| D-PERF-05 | nit | Circle blockers allocate one more object per step. | accepted | 2.1 benchmark shows no measurable change. |
+| D-TEST-01 | major (claimed) | No test covers judge-sheet pose drift. | rejected, corrected here | `refuses %s sidecars before publishing a sheet` refuses position, yaw, camera, target and fov drift. Correction to the 7.1 matrix: "A drifted pose is rejected" is tested (pass). Added a within-tolerance acceptance case. |
+| D-TEST-02 | minor | HUD-hiding style not asserted. | fixed | Smoke test asserts the screenshot hides the HUD layers. Correction to the 7.1 matrix: "The HUD stays out of the picture" now has a test. |
+| D-TEST-03 | minor | Door-walk recovery from room B not driven. | accepted | As T27-R1-02. |
+| D-TEST-04, 05, 06 | minor/nit | Process-spawning timing tests; loose shuffle band; `setTimeout(0)` flush. | accepted | Outcomes asserted, not wall time; the shuffle test pins regression seeds. |
+| D-LOGIC-01 | minor | Through-mode legs stop at first contact; a brushing ajar leaf could read as blocked. | parked | `RDAP-PROBE-CONTACT-01`. |
+| D-LOGIC-02 | minor | An inward-authored crossing normal would read as `block`. | accepted | Recorded with the interior-point limitation in `doorPlan`; a door finding is checked by a second walk before filing. |
+| D-LOGIC-03 | nit | `frameTiming` does not age the window at query time. | accepted | The skill protocol reads timing only on a visible, settled page. |
+| D-LOGIC-04 | nit | A 32-bit seed cannot reach every order beyond 12 variants. | accepted | Rounds allow at most four variants. |
+| D-DES-01 | major | The inbox art-direction entry still said the round's pick informs it, and omitted the owner's non-endorsement. | fixed | Dated agent note after the owner's unchanged words, quoting the owner verbatim; entry stays unprocessed. |
+| D-DES-02 | major | Look-library status and the status index name this change as owner of planned entries. | fixed | Both now say entries arrive only when the owner runs a real round; no roadmap row is invented. |
+| D-DES-03 | minor | Stage-paint chiaroscuro reads as accepted direction. | fixed | Dated status note under the bullet; existing text unchanged. |
+| D-DES-04 | minor | No status-index row for the tooling. | accepted | The status index tracks design files; the tooling is documented in the root README and section guides. |
+| D-DES-05 | minor | Snapshot index line still awaited a proposal. | fixed | Index line updated; snapshot unchanged. |
+| D-DES-06 | nit | New status rows not column-padded. | no change | Prettier output. |

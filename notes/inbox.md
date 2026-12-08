@@ -25,3 +25,5 @@ it caught my eye because i dont have faith in either my ability to properly conv
 
 im wiling to be a judge yes. however, i also want to clarify one thing - what does low-poly toon mean? i do not remember stipulating this
 <!-- prettier-ignore-end -->
+
+Agent note, 8 Dec 2026 (the owner's words above are unchanged): the judged rounds in the playtesting change were skill tests, not design decisions, so no pick informs this entry and the look library has no entries. Asked whether the shipped look was endorsed, the owner answered: "it is definitely not endorsed - in fact i weill be moving away from that look asap". The base visual style remains open for the design-notes workflow.

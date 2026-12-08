@@ -372,6 +372,16 @@ function portFailure(method: string, error: unknown): ContractError {
   });
 }
 
+const MAX_ECHO_LENGTH = 512;
+
+/** Echoes an untrusted cursor as bounded text; a value whose conversion throws echoes empty. */
+function echoText(value: unknown): string {
+  try {
+    return String(value).slice(0, MAX_ECHO_LENGTH);
+  } catch {
+    return '';
+  }
+}
 /** The pure core: ordering, paging, cursors, freezing and contained port failures. */
 export function createAgentPlaytestContract(ports: AgentPlaytestPorts): AgentPlaytestContract {
   const read = <T>(method: string, run: () => T): T | ContractError => {
@@ -388,21 +398,28 @@ export function createAgentPlaytestContract(ports: AgentPlaytestPorts): AgentPla
     keyOf: (record: T) => SortKey,
     request: PageRequest | null | undefined,
   ): Page<T> | ContractError => {
-    // Callers are untrusted page scripts: tolerate `null`, and echo a cursor only as a string.
-    const cursorInput: unknown = request?.cursor;
-    const limitInput: unknown = request?.limit;
+    // Callers are untrusted page scripts: tolerate `null` and hostile request objects, and
+    // echo a cursor only as bounded text.
+    let cursorInput: unknown;
+    let limitInput: unknown;
+    try {
+      cursorInput = request?.cursor;
+      limitInput = request?.limit;
+    } catch {
+      return deepFreeze({ error: 'malformed_cursor', cursor: '' });
+    }
     let decoded: CursorPayload | null = null;
     if (cursorInput !== undefined) {
       decoded = typeof cursorInput === 'string' ? decodeCursor(cursorInput) : null;
       if (decoded === null || decoded.q !== query) {
-        return deepFreeze({ error: 'malformed_cursor', cursor: String(cursorInput) });
+        return deepFreeze({ error: 'malformed_cursor', cursor: echoText(cursorInput) });
       }
     }
     try {
       const residency = ports.residency();
       if (decoded !== null) {
         if (decoded.s !== residency.stageId || decoded.g !== residency.generation) {
-          return deepFreeze({ error: 'stale_cursor', cursor: String(cursorInput) });
+          return deepFreeze({ error: 'stale_cursor', cursor: echoText(cursorInput) });
         }
       }
       const after = decoded?.k ?? null;

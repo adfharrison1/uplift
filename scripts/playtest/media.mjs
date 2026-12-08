@@ -19,7 +19,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { lstat, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
-import { basename, extname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { MAX_FRAME_PIXELS } from './analysis-core.mjs';
@@ -195,7 +195,16 @@ async function checkOutput(deps, requested, sourcePath) {
 async function freshDirectory(deps, checked, fallbackName) {
   const message = 'an output directory must be inside .playtest/';
   if (checked !== undefined) {
-    await makeDirectoryInside(deps.fs, deps.cwd, checked, message);
+    await makeDirectoryInside(deps.fs, deps.cwd, dirname(checked), message);
+    try {
+      // Non-recursive, so a concurrent run that creates the same folder fails here instead of
+      // sharing it and deleting the other run's output on failure.
+      await deps.fs.mkdir(checked, { recursive: false });
+    } catch (error) {
+      if (error?.code === 'EEXIST')
+        throw new UsageError(`the output directory already exists: ${checked}`);
+      throw error;
+    }
     return checked;
   }
   const parent = join(deps.cwd, '.playtest', 'media');

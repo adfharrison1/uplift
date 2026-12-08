@@ -1,0 +1,16 @@
+{
+  "id": "RDAP-PROBE-CONTACT-01",
+  "summary": "Probe door walks in through mode stop at first contact, so a body that brushes an ajar leaf and would slide past and cross can be reported as blocked",
+  "source": [
+    {
+      "path": "scripts/playtest/probe.mjs",
+      "anchor": "firstContact",
+      "description": "Through-mode legs stop when approach speed falls below the first-contact threshold, not on a real stall. Found by the logic delivery review; the ajar-leaf mechanism was the first, withdrawn hypothesis for RDAP-PROBE-THROUGH-01."
+    }
+  ],
+  "severity": "minor",
+  "status": "parked",
+  "fixing_change": null,
+  "revisit_when": "If a probe reports an ajar or open door as blocked, or before door geometry or the leaf swing changes.",
+  "parked_reason": "No run since the RDAP-PROBE-THROUGH-01 fix has shown it: the chambers re-probe and the 6.5 yard and hall runs crossed every open and ajar door. A false block is visible in the probe table and is checked by a second walk before any defect is filed."
+}

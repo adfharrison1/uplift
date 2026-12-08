@@ -429,6 +429,18 @@ describe('agent playtest contract core', () => {
     const result = contract.entities({ cursor: objectCursor });
     expect(result).toEqual({ error: 'malformed_cursor', cursor: '[object Object]' });
     expect(Object.isFrozen(objectCursor)).toBe(false);
+    const unprintable = { cursor: Object.create(null) as string };
+    expect(contract.entities(unprintable)).toEqual({ error: 'malformed_cursor', cursor: '' });
+    const throwing = {
+      get cursor(): string {
+        throw new Error('hostile getter');
+      },
+    };
+    expect(contract.entities(throwing)).toEqual({ error: 'malformed_cursor', cursor: '' });
+    expect(contract.entities({ cursor: 'x'.repeat(10_000) })).toEqual({
+      error: 'malformed_cursor',
+      cursor: 'x'.repeat(512),
+    });
   });
 
   it('reports a non-finite number or a malformed record from a port as a typed error', () => {

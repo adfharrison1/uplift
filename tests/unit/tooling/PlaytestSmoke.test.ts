@@ -75,6 +75,8 @@ async function fixture() {
     interrupt: false,
     pageMismatch: false,
     profileOpen: false,
+    openFailure: false,
+    captureFailure: false,
   };
   let tick = 0,
     sequence = 0,
@@ -124,6 +126,8 @@ async function fixture() {
       },
       capture: async () => {
         phases.push('capture');
+        if (state.captureFailure)
+          throw new Error('browser ownership: expected isolated process group');
       },
       stop: async () => {
         phases.push('owned-stop');
@@ -146,6 +150,7 @@ async function fixture() {
       if (args.includes('list'))
         return JSON.stringify({ browsers: [...sessions].map((name) => ({ name })) });
       if (args.includes('open')) {
+        if (state.openFailure) throw new Error('browser launch failed');
         sessions.add(session);
         state.profileOpen = true;
         return JSON.stringify({ session, pid: 701 });
@@ -211,9 +216,9 @@ describe('PlaytestSmoke', () => {
       up = commands.findIndex((a) => a.includes('keyup'));
     expect(commands[down]).toContain('w');
     expect(down).toBeLessThan(up);
-    expect(commands.some((a) => a.some((s) => s.includes("locator('canvas').screenshot")))).toBe(
-      true,
-    );
+    const shot = commands.flat().find((s) => s.includes("locator('canvas').screenshot")) ?? '';
+    expect(shot).toContain('[data-shell-layer="dev-hud"]');
+    expect(shot).toContain('visibility:hidden');
     expect(commands.filter((a) => a.some((s) => s.includes('.entities(')))).toHaveLength(2);
     expect(f.sessions).toEqual(new Set(['unrelated']));
     expect(f.terminated).toEqual([501]);
@@ -273,6 +278,13 @@ describe('PlaytestSmoke', () => {
       expect(f.calls.flatMap((c) => c.args)).not.toContain('kill-all');
     },
   );
+  it('reports a browser launch failure rather than the ownership check it leaves behind', async () => {
+    const f = await fixture();
+    f.state.openFailure = true;
+    f.state.captureFailure = true;
+    expect((await f.run()).exitCode).toBe(1);
+    expect(f.messages.join('')).toContain('Smoke failed: browser launch failed');
+  });
   it('falls back on owned browser cleanup after close failure during success', async () => {
     const f = await fixture();
     f.state.closeFailure = true;

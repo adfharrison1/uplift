@@ -274,11 +274,19 @@ export async function withBrowser(host, directory, signal, action) {
       }),
     );
     launched = true; // Also clean a partially successful open.
+    let openFailure;
     try {
       await cli(['open', '--headed', `--profile=${profile}`, `--config=${config}`, '--json']);
-    } finally {
-      await owner.capture();
+    } catch (error) {
+      openFailure = error;
     }
+    try {
+      await owner.capture();
+    } catch (error) {
+      // Report the launch failure, not the ownership check it left behind.
+      openFailure ??= error;
+    }
+    if (openFailure !== undefined) throw openFailure;
     result = await action(cli);
   } catch (error) {
     failure = error;

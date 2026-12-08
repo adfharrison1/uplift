@@ -1,0 +1,16 @@
+{
+  "id": "RDAP-MEDIA-SIGNAL-01",
+  "summary": "Interrupting playtest:media (or doctor outside --probe) leaves its ffmpeg child running until its timeout and a partial output folder, because those tools install no signal handler",
+  "source": [
+    {
+      "path": "scripts/playtest/media.mjs",
+      "anchor": "export async function runMedia(argv, deps = defaultDeps())",
+      "description": "No SIGINT or SIGTERM handler; children are not in an owned process group. Found by the adversarial delivery review."
+    }
+  ],
+  "severity": "minor",
+  "status": "parked",
+  "fixing_change": null,
+  "revisit_when": "Before media extraction runs unattended or on long clips, or when a later change edits media.mjs or doctor.mjs.",
+  "parked_reason": "Each child is bounded by its own timeout and output is confined under the ignored .playtest folder, so an interrupted run costs time and disk only; smoke and probe, which own browsers and servers, already clean up on signals."
+}

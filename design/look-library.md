@@ -1,6 +1,6 @@
 # Owner look library
 
-**Status:** partial — the library home and validation are shipped; owner-judged look entries and their pilot rounds remain planned (planned: 05d-reference-driven-agent-playtesting).
+**Status:** partial — the library home, validation and judge tooling are shipped. It has no entries: entries arrive only when the owner runs a real round and picks a variant as direction; no roadmap row schedules one.
 
 This is the home for owner-sourced visual direction. [entries.yaml](look/entries.yaml) is the canonical data; this guide explains how to use it. The library starts empty. The judge-sheet layout dry run tested viewing controls and created no art-direction pick or entry.
 

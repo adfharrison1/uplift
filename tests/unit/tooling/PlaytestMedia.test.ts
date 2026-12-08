@@ -296,6 +296,31 @@ describe('playtest:media', () => {
     expect(readdirSync(outside)).toEqual([]);
   });
 
+  it('fails rather than sharing an output folder another run creates after the check', async () => {
+    const { runMedia } = await loadMedia();
+    const { root, source } = workspace();
+    const target = join(root, '.playtest', 'raced');
+    const { deps: injected, errors } = await deps(root, fakeRun().run);
+    const realLstat = injected.fs.lstat as unknown as (path: string) => Promise<unknown>;
+    let raced = false;
+    injected.fs = {
+      ...injected.fs,
+      lstat: (async (path: string) => {
+        if (path === target && !raced) {
+          // Another run takes the folder between this run's check and its creation.
+          raced = true;
+          mkdirSync(target);
+          writeFileSync(join(target, 'other-run.txt'), 'kept');
+          throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+        }
+        return realLstat(path);
+      }) as never,
+    };
+    expect(await runMedia(['frames', source, '--count', '2', '--out', target], injected)).toBe(2);
+    expect(errors.join('')).toContain('already exists');
+    expect(readFileSync(join(target, 'other-run.txt'), 'utf8')).toBe('kept');
+  });
+
   it('picks a fresh default folder name and removes the folder when a run fails', async () => {
     const { runMedia } = await loadMedia();
     const { root, source } = workspace('clip.mp4');

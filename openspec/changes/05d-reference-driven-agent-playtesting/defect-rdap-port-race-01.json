@@ -1,0 +1,16 @@
+{
+  "id": "RDAP-PORT-RACE-01",
+  "summary": "Smoke and probe can drive a foreign server that binds 127.0.0.1:5173 between the free-port check and Vite startup, because readiness polls the port before Vite's strictPort exit is observed",
+  "source": [
+    {
+      "path": "scripts/playtest/smoke.mjs",
+      "anchor": "await wait(() => host.port(), 30_000, 'Vite readiness timeout (30 s)');",
+      "description": "Readiness accepts any listener on the port; vite.check() may not yet see the strictPort exit. Found by the adversarial delivery review."
+    }
+  ],
+  "severity": "minor",
+  "status": "parked",
+  "fixing_change": null,
+  "revisit_when": "Before playtest tooling runs unattended or on a shared machine, or if a smoke or probe run ever reports another server's page.",
+  "parked_reason": "The window needs another process to bind the port within milliseconds of the check on an owner-run, local, checkpoint-only tool; a robust fix (proving Vite owns the listener) belongs with the next playtest tooling change."
+}

@@ -169,6 +169,16 @@ describe('PlaytestJudgeSheet', () => {
     expect(await f.run()).toBe(2);
     expect(existsSync(join(f.directory, 'sheet.html'))).toBe(false);
   });
+  it('accepts a sidecar whose pose drifts only within tolerance', async () => {
+    const f = await fixture(),
+      s = sidecar();
+    s.summary.focusPosition = [1.009, 0, 2];
+    s.yawRadians = Math.PI / 400;
+    s.summary.camera.fovDegrees += 0.0009;
+    f.json('challenger-sidecar.json', s);
+    expect(await f.run()).toBe(0);
+    expect(existsSync(join(f.directory, 'sheet.html'))).toBe(true);
+  });
   it('lists unfair or untuned challengers for retuning, and refuses unexplained bad frames', async () => {
     const f = await fixture();
     const report = {

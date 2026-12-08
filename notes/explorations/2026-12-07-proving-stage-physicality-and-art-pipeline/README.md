@@ -22,7 +22,7 @@ Explore what it would take for Uplift's complete three-room proving stage to est
 
 Revalidate these facts before proposing or implementing; they describe the checkout at the snapshot date.
 
-- The active roadmap work is `05d-reference-driven-agent-playtesting`; the status observed during exploration was 11 of 21 tasks complete. That work is intended to provide reference-driven inspection and prototyping workflows, not the game art or physics described here.
+- The active roadmap work was the reference-driven agent playtesting capability; the status observed during exploration was 11 of 21 tasks complete. That work is intended to provide reference-driven inspection and prototyping workflows, not the game art or physics described here.
 - The three-room starter hold content, portals, direct player locomotion, waypoint NPC movement, collision footprints, stage renderer, and visual inspection framework already exist.
 - The current character builder creates rigid kitbashed primitive geometry. `gaitStyle` is present in the visual blueprint but does not drive an articulated walk cycle. There is no skeletal animation or general rigid-body simulation in the inspected rendering path.
 - The renderer supports a shared shading-gradient `DataTexture`, authored palettes, procedural stage motifs and props, and authored lights. No surface-texture asset loading or texture-authoring pipeline was found in the inspected path.
