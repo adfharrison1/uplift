@@ -70,9 +70,9 @@ Keep the library validator and its isolated fixture regressions in `architecture
 
 Keep contract footprint-frame readings tested with genuinely transformed vertices and placed footprints, never with world-extent corners, and keep the control-yaw fixture a real camera blend in which smoothed view yaw and input yaw differ.
 
-## Initial playtest configuration
+## Playtest configuration and governance
 
-Keep routing cases and initial maintenance-data validation in `architecture/playtest_tooling.test.ts`. Test malformed/unknown workflow values, required surfaces, identity uniqueness, real movement-key mapping (the smoke key and the four-direction `movement_keys`, rejecting missing, duplicate, wrong-action and smoke-disagreeing mappings), contract-version agreement, source pins and shared/harness locations. Keep the all-project-skill link check and its isolated filesystem refusal fixtures. Initial schema validity must not be presented as final reference resolution or demonstrated agent routing; those have separate delivery evidence.
+Keep routing cases and maintenance-data validation in `architecture/playtest_tooling.test.ts`. Test malformed/unknown workflow values, required surfaces, identity uniqueness, real movement-key mapping (the smoke key and the four-direction `movement_keys`, rejecting missing, duplicate, wrong-action and smoke-disagreeing mappings), contract-version agreement, source pins and shared/harness locations. Keep the all-project-skill link check and its isolated filesystem refusal fixtures. Its governance block resolves real repository references and runs each failure against a synthetic fixture: stale skill paths, commands, test targets and empty globs; unindexed exploration snapshots; workflow documents unreachable from `SKILL.md`; tracked `.playtest/` paths; a missing README anchor; and proposal impact classes, including an unverified change with a completed task. Keep `docs_truth.test.ts` treating `.playtest/` as optional and ignoring a local copy, so a clean checkout verifies the same. Schema validity is not demonstrated agent routing; that has separate delivery evidence.
 
 ## Playtest readiness and smoke tests
 

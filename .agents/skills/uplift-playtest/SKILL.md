@@ -26,7 +26,7 @@ Select the narrowest workflow from the owner's intent. Announce the selected mod
 - Current owner-sourced art direction lives in `design/look-library.md`. Only an owner's pick and exact words can enter the library. Readings describe captures; they do not endorse a look.
 - `playtest:analyse`, `playtest:media` and `playtest:judge` are available. `playtest:doctor` and `playtest:smoke` are available for readiness and the headed canary; see the [tools guide](../../../README.md#agent-playtesting-tools). `playtest:probe` is available for the collision and bounds probe; run it only on request (see [play](references/play.md)).
 
-The matrix currently has data/schema checks. Complete file/command/glob resolution and workflow-impact governance arrive later, after every referenced artifact exists. A valid initial matrix is not a claim that those future checks or tools already ship.
+The playtest architecture checks resolve every matrix file, command, test target and glob, and enforce each active proposal's agent-workflow impact class. Passing them does not demonstrate model routing.
 
 ## Diagnostic guides
 

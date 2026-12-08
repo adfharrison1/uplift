@@ -334,7 +334,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
   - **Verify:** `npx vitest run tests/unit/tooling/PlaytestProbeCore.test.ts tests/unit/tooling/PlaytestProbe.test.ts`; one `npm run playtest:probe` run in the yard, with its table opened and inspected.
   - **Owner additions (8 Dec 2026):** continuous page-side legs with diagonal key pairs, and dev-HUD pass-through for door clicks (D12 implementation note). The owner also asked to fold in a fix to `scripts/playtest/smoke.mjs`: an interrupted run's process-tree terminator could throw `EPERM` synchronously inside an abort listener, crashing the run before cleanup and leaving an owned browser. The owner accepted this fourth tooling file above the three-file cap.
 
-- [ ] 4.4 Maintenance matrix and review governance. **Commit:** `feat(review): classify agent playtest impact in proposals`
+- [x] 4.4 Maintenance matrix and review governance. **Commit:** `feat(review): classify agent playtest impact in proposals`
   - **Files:**
     - `.agents/skills/uplift-playtest/references/maintenance-matrix.yaml` (D9: final audit and any needed reference updates to the configuration already delivered in 5.2, including the tracked exploration snapshot paths and their discovery checks);
     - `tests/architecture/playtest_tooling.test.ts` (matrix resolution, globs, indexed snapshot coverage, no tracked `.playtest/` paths, the proposal section on active changes, the `unverified` block);

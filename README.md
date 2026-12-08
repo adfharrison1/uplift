@@ -107,7 +107,7 @@ playwright cli install --skills agents --global
 brew install ffmpeg
 ```
 
-The Playwright CLI comes with a global npm install of Playwright. Three.js reference skills come from the MIT-licensed [CloudAI-X threejs-skills](https://github.com/CloudAI-X/threejs-skills) repository, which targets the same Three.js release as [package.json](package.json). Copy six of them, at a pinned commit, into the shared home skill folder rather than running a third-party installer. The [maintenance configuration](.agents/skills/uplift-playtest/references/maintenance-matrix.yaml) records the canonical source/commit pin and shared/harness locations. Its initial data schema is checked now; full file, command and glob resolution remains planned until the referenced tools and guides exist. The script stops if the pin is unset:
+The Playwright CLI comes with a global npm install of Playwright. Three.js reference skills come from the MIT-licensed [CloudAI-X threejs-skills](https://github.com/CloudAI-X/threejs-skills) repository, which targets the same Three.js release as [package.json](package.json). Copy six of them, at a pinned commit, into the shared home skill folder rather than running a third-party installer. The [maintenance configuration](.agents/skills/uplift-playtest/references/maintenance-matrix.yaml) records the canonical source/commit pin and shared/harness locations. The playtest architecture checks resolve every file, command, test target and glob it names. The script stops if the pin is unset:
 
 ```bash
 PIN="${THREEJS_SKILLS_PIN:?set THREEJS_SKILLS_PIN to the pinned commit}"

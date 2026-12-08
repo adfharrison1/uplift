@@ -8,6 +8,8 @@ Read `DESIGN_NOTES.md`, its status index and `openspec/roadmap.yaml` before draf
 2. **Completeness, design alignment and atomicity:** positive/negative/error scenarios, consumer traces (G1), scenario evidence plan (G6), design/roadmap coherence, inward-out task order, file cap and green intermediate commits.
 3. **Game standards, safety, accessibility and extensibility:** simulation conventions, player/user consequences, accessibility, gotchas, future integration and avoiding structural dead ends.
 
+Every proposal carries an `## Agent workflow impact` section whose first line names one class: not affected (with the concrete reason), compatible (with named evidence), modified (with skill, contract, [matrix](../../uplift-playtest/references/maintenance-matrix.yaml) and test updates in the same change) or unverified. The trigger is whether the change can alter what an agent can perceive, identify, control, reproduce, compare or modify; a system that no matrix surface covers is modified and adds its surface, path globs, checks and canary. Auditors check the class and its reason. Architecture verification fails an active change with no class, and an unverified change with any completed task.
+
 Verify every finding; record disposition and evidence (G5), revise artifacts, then run `npx openspec validate "<name>" --strict` with the selected store scope where applicable. Present the concrete artifacts and findings for owner approval. The propose workflow stops here; a later apply request starts implementation.
 
 ## Each task: two reviewers

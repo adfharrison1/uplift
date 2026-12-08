@@ -477,3 +477,23 @@ T43-P-01 and T43-P-02 are **verified in task 4.3**: the probe compares actual-ve
 | T43-R2-03, 04, 08, 09 | nit | Hardcoding audit clean; duplicated source constants are source-bound; cosmetic items. | accepted / fixed | Comment lengths wrapped; duplicated find removed. |
 | T43-SPEED-01 | major | Primary, found live after the review fixes: counting doorway-walk samples into walk speed took the portal jump as walking, inflating speed so later legs timed out early and both door starts read unreachable. | fixed | Pairs spanning a room change are skipped. Core regression; the driver fixture's crossing is too short to show it, so the live yard run is the consumer proof. |
 | T43-SMOKE-01 | major | An interrupted smoke or probe run could crash on a synchronous `EPERM` from the process-tree terminator, before cleanup, leaving an owned browser. Observed live twice. | fixed | Owner folded into 4.3: the terminator's throw becomes the call's failure. Regression fails against the old script. |
+
+## Task 4.4 — maintenance matrix and review governance (8 Dec 2026)
+
+Evidence: [task-4.4-evidence.md](task-4.4-evidence.md).
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T44-R2-01 | major | `uplift-playtest/SKILL.md` still said matrix resolution and impact governance arrive later. | fixed | Restated as shipped, keeping the routing caveat. |
+| T44-R2-02 | minor | No dedicated assertion that docs verification passes without `.playtest/`. | accepted | The docs check now excludes a local `.playtest` and lists it as optional, so local and clean runs use the same allow-set; a clean clone run is recorded in the evidence. |
+| T44-R2-03 | minor | "A new system fits no matrix surface" is guidance, not a check. | accepted | Matches the spec's SHALL classify wording and the task's tests; enforced by proposal audit (delivery reference and config rule). |
+| T44-R2-04 | minor | The tracked-path test needs git. | accepted | The repository's architecture suite already requires git. |
+| T44-R2-05 | nit | Impact class matched by prefix. | fixed | Whole-word match; `modifiedish` fixture. |
+| T44-R2-06 | nit | Study-snapshot surface uses the smoke canary. | accepted | Consistent with the other documentation surfaces; its check is the governance test. |
+| T44-R1-01 | major | No failing fixture for a surface canary, the canary command or routing cases. | fixed | Three fixtures added. |
+| T44-R1-02 | major | A stray local file (such as `.DS_Store`) in `notes/explorations` would fail locally but not in a clean checkout. | fixed | Only folders are snapshots; `.DS_Store` fixture. |
+| T44-R1-03 | minor | Snapshot index check is textual. | accepted | The spec asks that snapshots appear in the index; dangling links are covered by the documentation link checks. |
+| T44-R1-04 | minor | CRLF, whitespace-only blank lines and prefix classes mis-parsed. | fixed | Normalised line endings, tolerant blank lines, whole-word classes; fixtures. |
+| T44-R1-05 | minor | Fenced checkboxes counted as tasks; symlinked change folders skipped; no reason fixture for `modified`. | fixed | Fences stripped, `statSync`, fixtures for `modified` without a reason and a stray file. |
+| T44-R1-06 | minor | Only root `.playtest/` was checked. | fixed | Any path segment named `.playtest` fails; nested fixture. |
+| T44-R1-07, 08 | minor / nit | Check vocabulary, link forms, README heading in a fence. | accepted | Defensible against the shipped matrix schema and documentation conventions. |

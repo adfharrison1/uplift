@@ -967,7 +967,8 @@ describe('live documentation truth', () => {
     const paths = new Set([
       'README.md',
       'AGENTS.md',
-      ...readdirSync(root),
+      // A local .playtest/ must not make a citation pass here that a clean checkout would fail.
+      ...readdirSync(root).filter((name) => name !== '.playtest'),
       ...inventory['.agents'],
       ...inventory.src,
       ...inventory.tests,
@@ -975,6 +976,7 @@ describe('live documentation truth', () => {
       ...inventory.design,
       // These names are optional local paths: docs must remain valid even on
       // developer machines that have never created .playtest/.
+      '.playtest',
       '.playtest/AGENTS.md',
       '.playtest/resources',
       '.playtest/resources/README.md',

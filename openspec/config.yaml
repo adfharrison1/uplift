@@ -31,6 +31,7 @@ rules:
   proposal:
     - "Read README.md, AGENTS.md, DESIGN_NOTES.md, notes/inbox.md and openspec/roadmap.yaml; state dependencies, Non-goals and zero external API keys/cloud inference in runtime and tests."
     - "Describe epoch-agnostic registration and actual consumer scope; do not present schema contracts as shipped gameplay. Read package.json and .nvmrc rather than repeating versions or CVE attestations."
+    - "Add '## Agent workflow impact' whose first line starts with one class: not affected (with the reason), compatible (with named evidence), modified (with skill, contract, matrix and test updates in this change) or unverified (no task may be completed). Classify by whether the change can alter what an agent can perceive, identify, control, reproduce, compare or modify; a system no maintenance-matrix surface covers is modified and adds its surface."
     - "Follow uplift-review-gates: after all planning artifacts, obtain three independent audits (lenses in delivery.md; harness in subagent-reviewer-models.md), verify findings, run strict OpenSpec validation and pause for owner review before apply."
   specs:
     - "Use testable WHEN/THEN scenarios for positive, boundary, rejection and failure outcomes; preserve Clean Architecture, strict zero-any TypeScript and seeded determinism."

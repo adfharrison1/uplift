@@ -1,6 +1,10 @@
+import { execFileSync } from 'node:child_process';
 import {
+  existsSync,
+  globSync,
   lstatSync,
   mkdirSync,
+  statSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -594,6 +598,128 @@ function matrixIssues(
   return issues;
 }
 
+type Matrix = z.infer<typeof matrixSchema>;
+
+/** A check or canary resolves as an npm script of the repository or a tracked test file. */
+function resolvesCheck(repo: string, scripts: ReadonlySet<string>, check: string): boolean {
+  if (check.startsWith('npm run ')) return scripts.has(check.split(/\s+/)[2] ?? '');
+  const path = join(repo, check);
+  return existsSync(path) && lstatSync(path).isFile();
+}
+
+/** Full resolution of every matrix file, glob, command and test target against a repository. */
+function matrixReferenceIssues(repo: string, data: Matrix): string[] {
+  const packageJson = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')) as {
+    scripts?: Record<string, string>;
+  };
+  const scripts = new Set(Object.keys(packageJson.scripts ?? {}));
+  const issues: string[] = [];
+  const isFile = (path: string) =>
+    existsSync(join(repo, path)) && lstatSync(join(repo, path)).isFile();
+  for (const surface of data.surfaces) {
+    for (const pattern of surface.paths)
+      if (globSync(pattern, { cwd: repo }).length === 0)
+        issues.push(`${surface.id}: path glob ${pattern} matches no file`);
+    for (const file of surface.skill_files)
+      if (!isFile(file)) issues.push(`${surface.id}: missing skill file ${file}`);
+    for (const check of [...surface.checks, surface.canary])
+      if (!resolvesCheck(repo, scripts, check))
+        issues.push(`${surface.id}: unresolved check ${check}`);
+  }
+  if (!resolvesCheck(repo, scripts, data.canary.command))
+    issues.push(`canary: unresolved command ${data.canary.command}`);
+  if (!isFile(data.canary.routing_cases))
+    issues.push(`canary: missing routing cases ${data.canary.routing_cases}`);
+  return issues;
+}
+
+/** Every dated snapshot under notes/explorations is linked from the parent index. */
+function snapshotIndexIssues(repo: string): string[] {
+  const home = join(repo, 'notes/explorations');
+  const index = readFileSync(join(home, 'README.md'), 'utf8');
+  // Snapshots are folders; a stray local file such as .DS_Store is not one.
+  return readdirSync(home)
+    .filter((name) => lstatSync(join(home, name)).isDirectory())
+    .filter((name) => !index.includes(`](${name}/`) && !index.includes(`](${name})`))
+    .map((name) => `notes/explorations/${name}: snapshot missing from the parent index`);
+}
+
+/** Every workflow document in a skill is reachable from its SKILL.md through relative links. */
+function workflowLinkIssues(repo: string, skill: string): string[] {
+  const home = join(repo, skill);
+  const documents = globSync('**/*.md', { cwd: home }).map((path) => path.split('\\').join('/'));
+  const reached = new Set<string>(['SKILL.md']);
+  const queue = ['SKILL.md'];
+  for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+    const base = next.includes('/') ? next.slice(0, next.lastIndexOf('/')) : '';
+    for (const match of readFileSync(join(home, next), 'utf8').matchAll(/\]\(([^)#\s]+\.md)/g)) {
+      const target = relative(home, resolve(home, base, match[1] ?? ''))
+        .split('\\')
+        .join('/');
+      if (documents.includes(target) && !reached.has(target)) {
+        reached.add(target);
+        queue.push(target);
+      }
+    }
+  }
+  return documents
+    .filter((path) => !reached.has(path))
+    .map((path) => `${skill}/${path}: no navigation link from SKILL.md`);
+}
+
+/** Local media stays ignored: no Git-tracked path may sit under a .playtest/ folder. */
+function trackedPlaytestIssues(tracked: readonly string[]): string[] {
+  return tracked
+    .filter((path) => path.split('/').includes('.playtest'))
+    .map((path) => `${path}: tracked under the ignored .playtest/ folder`);
+}
+
+/** Skill and tool errors point to the root README's agent-playtesting-tools anchor. */
+function readmeIssues(readme: string): string[] {
+  return /^## Agent playtesting tools\s*$/m.test(readme)
+    ? []
+    : ['README.md: missing #agent-playtesting-tools section'];
+}
+
+const IMPACT_CLASSES = ['not affected', 'compatible', 'modified', 'unverified'] as const;
+
+/**
+ * Every active change classifies its agent-workflow impact, with a reason for every class
+ * but `unverified`, and an `unverified` change has no completed task.
+ */
+function proposalImpactIssues(changes: string): string[] {
+  const issues: string[] = [];
+  for (const id of readdirSync(changes).sort()) {
+    const directory = join(changes, id);
+    if (id === 'archive' || !statSync(directory).isDirectory()) continue;
+    const proposal = join(directory, 'proposal.md');
+    const body = existsSync(proposal) ? readFileSync(proposal, 'utf8').replace(/\r\n/g, '\n') : '';
+    const line =
+      /^## Agent workflow impact[ \t]*\n(?:[ \t]*\n)*([^\n]*)/m.exec(body)?.[1]?.trim() ?? '';
+    // A whole class word: `modifiedish` is not `modified`.
+    const impact = IMPACT_CLASSES.find((name) => new RegExp(`^${name}(?![\\w-])`, 'i').test(line));
+    if (impact === undefined) {
+      issues.push(`${id}: proposal has no Agent workflow impact class`);
+      continue;
+    }
+    const reason = line
+      .slice(impact.length)
+      .replace(/^[:\s—-]+/, '')
+      .trim();
+    if (impact !== 'unverified' && reason.length === 0)
+      issues.push(`${id}: ${impact} impact needs a reason or evidence`);
+    const tasks = join(directory, 'tasks.md');
+    if (
+      impact === 'unverified' &&
+      existsSync(tasks) &&
+      // A checkbox quoted inside a code fence is not a task.
+      /^\s*- \[[xX]\]/m.test(readFileSync(tasks, 'utf8').replace(/^```[\s\S]*?^```/gm, ''))
+    )
+      issues.push(`${id}: unverified impact with a completed task`);
+  }
+  return issues;
+}
+
 /** Every project skill is canonical in .agents and linked once for Claude; do not accept copied folders. */
 function projectSkillLinkIssues(repo: string): string[] {
   const issues: string[] = [];
@@ -621,7 +747,7 @@ function readConfiguration<T extends z.ZodType>(name: string, schema: T): z.infe
   return schema.parse(raw);
 }
 
-describe('initial playtest workflow configuration', () => {
+describe('playtest workflow configuration', () => {
   const routing = () => readConfiguration('routing-cases.yaml', routingSchema);
   const matrix = () => readConfiguration('maintenance-matrix.yaml', matrixSchema);
   const version = Number(
@@ -648,7 +774,7 @@ describe('initial playtest workflow configuration', () => {
       'duplicate routing case',
     );
   });
-  it('validates initial matrix data against actual contract/input without resolving prospective references', () => {
+  it('validates matrix data against the actual contract and input', () => {
     expect(version).toBeGreaterThan(0);
     expect(matrixIssues(matrix(), version, DEFAULT_ACTION_TABLE)).toEqual([]);
   });
@@ -714,7 +840,7 @@ describe('initial playtest workflow configuration', () => {
       'controls movement_key must equal movement_keys.forward',
     ]);
   });
-  it('rejects absolute, protocol and escaping references without resolving prospective files', () => {
+  it('rejects absolute, protocol and escaping references', () => {
     const data = matrix();
     for (const path of ['/outside/file.ts', 'https://example.test/file.ts', '../outside.ts']) {
       expect(
@@ -790,4 +916,142 @@ describe('initial playtest workflow configuration', () => {
       expect(projectSkillLinkIssues(repo).length).toBe(kind === 'valid' ? 0 : 1);
     },
   );
+});
+
+describe('playtest reference governance', () => {
+  const matrix = () => readConfiguration('maintenance-matrix.yaml', matrixSchema);
+  const SKILL = '.agents/skills/uplift-playtest';
+  const fixture = (): string => {
+    const repo = mkdtempSync(join(tmpdir(), 'uplift-governance-'));
+    temporary.push(repo);
+    return repo;
+  };
+  const write = (repo: string, path: string, body: string) => {
+    mkdirSync(join(repo, path, '..'), { recursive: true });
+    writeFileSync(join(repo, path), body);
+  };
+  const withSurface = (data: Matrix, change: Partial<Matrix['surfaces'][number]>): Matrix => ({
+    ...data,
+    surfaces: data.surfaces.map((row) => (row.id === 'controls' ? { ...row, ...change } : row)),
+  });
+
+  it('resolves every shipped matrix file, glob, command and test target', () =>
+    expect(matrixReferenceIssues(root, matrix())).toEqual([]));
+
+  it('rejects a stale skill path, command, test target and empty glob', () => {
+    const data = matrix();
+    expect(
+      matrixReferenceIssues(
+        root,
+        withSurface(data, { skill_files: [`${SKILL}/references/gone.md`] }),
+      ),
+    ).toEqual([`controls: missing skill file ${SKILL}/references/gone.md`]);
+    expect(
+      matrixReferenceIssues(root, withSurface(data, { checks: ['npm run playtest:gone'] })),
+    ).toEqual(['controls: unresolved check npm run playtest:gone']);
+    expect(
+      matrixReferenceIssues(
+        root,
+        withSurface(data, { checks: ['tests/unit/tooling/Gone.test.ts'] }),
+      ),
+    ).toEqual(['controls: unresolved check tests/unit/tooling/Gone.test.ts']);
+    expect(
+      matrixReferenceIssues(root, withSurface(data, { paths: ['src/interfaces/gone/**/*.ts'] })),
+    ).toEqual(['controls: path glob src/interfaces/gone/**/*.ts matches no file']);
+    expect(matrixReferenceIssues(root, withSurface(data, { canary: 'npm run gone' }))).toEqual([
+      'controls: unresolved check npm run gone',
+    ]);
+    expect(
+      matrixReferenceIssues(root, {
+        ...data,
+        canary: { ...data.canary, command: 'npm run gone', routing_cases: `${SKILL}/gone.yaml` },
+      }),
+    ).toEqual([
+      'canary: unresolved command npm run gone',
+      `canary: missing routing cases ${SKILL}/gone.yaml`,
+    ]);
+  });
+
+  it('indexes every exploration snapshot and fails an unindexed one', () => {
+    expect(snapshotIndexIssues(root)).toEqual([]);
+    const repo = fixture();
+    write(repo, 'notes/explorations/README.md', '- [Indexed](2026-01-01-indexed/README.md)\n');
+    write(repo, 'notes/explorations/2026-01-01-indexed/README.md', '# Indexed\n');
+    write(repo, 'notes/explorations/2026-01-02-orphan/README.md', '# Orphan\n');
+    write(repo, 'notes/explorations/.DS_Store', '');
+    expect(snapshotIndexIssues(repo)).toEqual([
+      'notes/explorations/2026-01-02-orphan: snapshot missing from the parent index',
+    ]);
+  });
+
+  it('reaches every workflow document from SKILL.md and fails one without a link', () => {
+    expect(workflowLinkIssues(root, SKILL)).toEqual([]);
+    const repo = fixture();
+    write(repo, 'skill/SKILL.md', '[play](references/play.md)\n');
+    write(repo, 'skill/references/play.md', '[guide](guides/props.md)\n');
+    write(repo, 'skill/references/guides/props.md', '# Props\n');
+    write(repo, 'skill/references/orphan.md', '# Orphan\n');
+    expect(workflowLinkIssues(repo, 'skill')).toEqual([
+      'skill/references/orphan.md: no navigation link from SKILL.md',
+    ]);
+  });
+
+  it('keeps .playtest/ untracked', () => {
+    const tracked = execFileSync('git', ['ls-files'], {
+      cwd: root,
+      encoding: 'utf8',
+    })
+      .split('\n')
+      .filter((line) => line.length > 0);
+    expect(trackedPlaytestIssues(tracked)).toEqual([]);
+    expect(
+      trackedPlaytestIssues(['README.md', '.playtest/resources/clip.mov', 'notes/.playtest/a.png']),
+    ).toEqual([
+      '.playtest/resources/clip.mov: tracked under the ignored .playtest/ folder',
+      'notes/.playtest/a.png: tracked under the ignored .playtest/ folder',
+    ]);
+  });
+
+  it('requires the README agent-playtesting-tools section', () => {
+    expect(readmeIssues(readFileSync(join(root, 'README.md'), 'utf8'))).toEqual([]);
+    expect(readmeIssues('# Uplift\n\n## Tools\n')).toEqual([
+      'README.md: missing #agent-playtesting-tools section',
+    ]);
+  });
+
+  it('classifies every active proposal and blocks a completed task in an unverified change', () => {
+    expect(proposalImpactIssues(join(root, 'openspec/changes'))).toEqual([]);
+    const repo = fixture();
+    const proposal = (id: string, impact: string | null, tasks = '- [ ] 1.1 Task\n') => {
+      write(
+        repo,
+        `changes/${id}/proposal.md`,
+        impact === null ? '# Proposal\n' : `# Proposal\n\n## Agent workflow impact\n\n${impact}\n`,
+      );
+      write(repo, `changes/${id}/tasks.md`, tasks);
+    };
+    proposal('missing', null);
+    proposal('bare', 'not affected');
+    proposal('blocked', 'unverified', '- [x] 1.1 Task\n');
+    proposal('pending', 'unverified');
+    proposal('fine', 'compatible: the contract fields are unchanged; smoke passes');
+    proposal('unreasoned', 'modified');
+    proposal('wordy', 'modifiedish: not a class');
+    proposal('windows', 'modified: adds a surface');
+    write(
+      repo,
+      'changes/windows/proposal.md',
+      '# Proposal\r\n\r\n## Agent workflow impact\r\n  \r\nmodified: adds a surface\r\n',
+    );
+    proposal('quoted', 'unverified', '```md\n- [x] example\n```\n- [ ] 1.1 Task\n');
+    write(repo, 'changes/stray.md', '# Not a change\n');
+    write(repo, 'changes/archive/old/proposal.md', '# Archived without a section\n');
+    expect(proposalImpactIssues(join(repo, 'changes'))).toEqual([
+      'bare: not affected impact needs a reason or evidence',
+      'blocked: unverified impact with a completed task',
+      'missing: proposal has no Agent workflow impact class',
+      'unreasoned: modified impact needs a reason or evidence',
+      'wordy: proposal has no Agent workflow impact class',
+    ]);
+  });
 });
