@@ -442,13 +442,29 @@ export function openingCentre(door, footprints) {
   ];
 }
 
-/** A start on the body's side of a door, `1.2` m out along the door's local -Z axis. */
-export function doorPlan(door, footprints, focus) {
+/**
+ * A start inside the resident room, `1.2` m from the doorway along the door's local -Z axis,
+ * heading out. `interior` is the walkable floor's centre, inside the room for the shipped
+ * rectangular floors (an L-shaped floor would need a better interior point). A portal crosses only when walked
+ * outward from its own room, and a room's floor can extend past the doorway, so the body's
+ * own side of the doorway plane is not a reliable guide.
+ */
+export function roomInterior(summary) {
+  const floor = summary.walkableFloor;
+  return floor === null
+    ? ground(summary.focusPosition)
+    : [(floor.minX + floor.maxX) / 2, (floor.minZ + floor.maxZ) / 2];
+}
+
+/** A start on the room's interior side of a door, heading out through it. */
+export function doorPlan(door, footprints, interior, focus = interior) {
   const yaw = door.yawRadians;
   const normal = [-Math.sin(yaw), -Math.cos(yaw)];
   const centre = openingCentre(door, footprints);
-  const side =
-    Math.sign((focus[0] - centre[0]) * normal[0] + (focus[1] - centre[1]) * normal[1]) || 1;
+  const sideOf = (point) =>
+    Math.sign((point[0] - centre[0]) * normal[0] + (point[1] - centre[1]) * normal[1]);
+  // A doorway through the floor's centre gives no side; fall back to the body's side.
+  const side = sideOf(interior) || sideOf(focus) || 1;
   return {
     side: 'door',
     face: centre,
@@ -466,7 +482,12 @@ async function reachDoor(context, propId) {
   const parts = snapshot.footprints.records.filter((footprint) => footprint.propId === propId);
   if (prop === undefined || parts.length === 0)
     throw new Error(`${propId} is not in ${snapshot.summary.spaceId}`);
-  const plan = doorPlan(prop, parts, ground(snapshot.summary.focusPosition));
+  const plan = doorPlan(
+    prop,
+    parts,
+    roomInterior(snapshot.summary),
+    ground(snapshot.summary.focusPosition),
+  );
   return { plan, reach: await walkTo(context, plan, 'start') };
 }
 
@@ -596,7 +617,7 @@ async function returnHome(context, home, propId = null) {
           (footprint) => footprint.propId === door.propId,
         );
         if (prop === undefined || parts.length === 0) return null;
-        const plan = doorPlan(prop, parts, focus);
+        const plan = doorPlan(prop, parts, roomInterior(snapshot.summary), focus);
         const distance = Math.hypot(plan.start[0] - focus[0], plan.start[1] - focus[1]);
         return { door, plan, rank: door.propId === propId ? -1 : distance };
       })

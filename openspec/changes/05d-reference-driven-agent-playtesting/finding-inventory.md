@@ -530,3 +530,14 @@ Evidence: [task-4.4-evidence.md](task-4.4-evidence.md).
 | T65-R2-01 | major | No fixing plan for the new probe defect. | fixed | Evidence records the pending owner decision; asked at this checkpoint. |
 | T65-R2-02, 03 | minor | Unassessed walk rows unexplained; overhead gap wording. | fixed | Evidence classifies them; overhead gap described as already recorded. |
 | T65-R1-02, 03, 04 | low | Repro start point, through-mode scope, speculation on the open row. | fixed | Covered by the reworded finding section. |
+
+## Task 2.7 — probe door walks from the room interior (8 Dec 2026)
+
+`RDAP-PROBE-THROUGH-01` diagnosed and fixed: door walks were planned from the body's side of the doorway plane. Evidence [task-2.7-evidence.md](task-2.7-evidence.md); ledger summary updated to the diagnosis before the fix.
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T27-R1-01 | low | A doorway through the floor centre gives side 0, silently defaulting. | fixed | Falls back to the body's side; comment narrowed to rectangular floors. |
+| T27-R1-02 | low | Regression covers only room A and not `returnHome` from past the plane. | accepted | The real chambers run exercises both doors and walk-backs; the shipped floors all keep their centres inside. |
+| T27-R2-01, 02, 03 | low | 7.1 list comma; stale ledger hypothesis; ambiguous "reviewer's repro". | fixed | Comma restored; ledger summary and sources updated through `defects update`; evidence names both 6.5 repros. |
+| T27-R2-04 | low | `proposal.md` still says twenty-two tasks. | accepted | Already stale before 2.6; left for the closing task. |

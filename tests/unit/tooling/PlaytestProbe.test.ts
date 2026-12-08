@@ -85,6 +85,8 @@ function world() {
     floorMaxX: 8,
     /** Strays into the other room on this key press, as through a door left open. */
     strayOnPress: -1,
+    /** Leaves the crate out, so the door is the only prop the probe visits. */
+    noBox: false,
   };
   const leaf = {
     propId: 'door_1',
@@ -103,7 +105,7 @@ function world() {
     halfExtents: [0.53, 0.53] as Ground,
   };
   const blocking = () => state.door === 'closed' || state.door === 'barred';
-  const footprints = () => (state.spaceId === 'space_a' ? [box, leaf] : [leaf]);
+  const footprints = () => (state.spaceId === 'space_a' && !state.noBox ? [box, leaf] : [leaf]);
   const blocked = (point: Ground) =>
     footprints().some(
       (footprint) =>
@@ -118,7 +120,15 @@ function world() {
         state.position[1] + direction[1] * reach,
       ];
       if (!blocked(next)) {
-        if (Math.sign(next[1]) !== Math.sign(state.position[1]) && Math.abs(next[0]) < 0.6)
+        // As in the game, a portal crosses only when walked outward from the body's own room:
+        // room A's interior is +z and room B's is -z, and each floor reaches past the doorway.
+        const outward = state.spaceId === 'space_a' ? -1 : 1;
+        if (
+          Math.sign(next[1] - state.position[1]) === outward &&
+          Math.sign(next[1]) === outward &&
+          Math.sign(state.position[1]) !== outward &&
+          Math.abs(next[0]) < 0.6
+        )
           state.spaceId = state.spaceId === 'space_a' ? 'space_b' : 'space_a';
         state.position = next;
         return;
@@ -184,7 +194,7 @@ function world() {
       screenRect: { x: 10, y: 10, width: 5, height: 5 },
       parts: [part(box)],
     };
-    return state.spaceId === 'space_a' ? [crate, door] : [door];
+    return state.spaceId === 'space_a' && !state.noBox ? [crate, door] : [door];
   };
   const summary = () => ({
     state: 'drawing',
@@ -198,7 +208,10 @@ function world() {
     tick: 0,
     simulationSeconds: state.seconds,
     bodyRadiusMeters: BODY,
-    walkableFloor: { minX: -8, maxX: state.floorMaxX, minZ: -8, maxZ: 8 },
+    walkableFloor:
+      state.spaceId === 'space_a'
+        ? { minX: -8, maxX: state.floorMaxX, minZ: -2, maxZ: 8 }
+        : { minX: -8, maxX: state.floorMaxX, minZ: -8, maxZ: 2 },
   });
   const whole = <T>(records: T[]) => ({ stageId: 'stage', generation: 1, records, cursor: null });
   const reads: { spaceId: string; cursor: string | null }[] = [];
@@ -520,6 +533,24 @@ describe('PlaytestProbe', () => {
     expect(
       f.commands.filter((args) => args.some((arg) => arg.includes('probe:walkTo'))),
     ).toHaveLength(3 + 4 * 2 + 2);
+  });
+
+  it('walks a door out from the room interior even when the body stands past the doorway', async () => {
+    const f = await fixture();
+    f.game.state.noBox = true;
+    // Still in room A, but on the far side of the doorway plane, as after a jamb-face walk
+    // through the open chambers door; walking back inward through it does not cross.
+    f.game.state.door = 'open';
+    f.game.state.position = [0, -1];
+    const result = await f.run([]);
+    expect(result.exitCode, f.errors.join()).toBe(0);
+    expect((result.report?.rows ?? []).filter((row) => row.pass === 'door')).toEqual([
+      expect.objectContaining({ side: 'ajar', verdict: 'clean' }),
+      expect.objectContaining({ side: 'closed', verdict: 'clean' }),
+      expect.objectContaining({ side: 'barred', verdict: 'clean' }),
+      expect.objectContaining({ side: 'open', verdict: 'clean' }),
+    ]);
+    expect(f.game.state.spaceId).toBe('space_a');
   });
 
   it('prints the continuation cursor and the unreached props when the cap is hit', async () => {

@@ -12,7 +12,7 @@ Use the default checkout. Each task is one green Conventional Commit. It touches
 
 Skill markdown, guides, `roadmap.yaml` text and design documents count as documentation.
 
-**Size.** This change has twenty-three tasks (twenty-two implementation tasks plus closing) across three runtime layers: `domain` and `application` (one read helper each, task 2.1) and `interfaces`. The owner approved seventeen. Three come from the owner's later requests (O-06, O-07): 2.1, the probe script 4.3, and splitting the pilot evidence into 6.4 and 6.5. Task 2.4 is an unplanned fix the owner scheduled on 3 Dec 2026 for defect `RDAP-DOOR-TARGET-01`, found during task 3.1's calibration walk. The owner approved task 2.5 on 7 Dec 2026 after T43-P-01/P-02 exposed observation gaps; it precedes the probe without changing existing task IDs. Task 2.6 is an unplanned fix the owner scheduled on 8 Dec 2026 for defect `RDAP-SHUFFLE-01`, found during the wardrobe round (6.3). Justification:
+**Size.** This change has twenty-four tasks (twenty-three implementation tasks plus closing) across three runtime layers: `domain` and `application` (one read helper each, task 2.1) and `interfaces`. The owner approved seventeen. Three come from the owner's later requests (O-06, O-07): 2.1, the probe script 4.3, and splitting the pilot evidence into 6.4 and 6.5. Task 2.4 is an unplanned fix the owner scheduled on 3 Dec 2026 for defect `RDAP-DOOR-TARGET-01`, found during task 3.1's calibration walk. The owner approved task 2.5 on 7 Dec 2026 after T43-P-01/P-02 exposed observation gaps; it precedes the probe without changing existing task IDs. Task 2.6 is an unplanned fix the owner scheduled on 8 Dec 2026 for defect `RDAP-SHUFFLE-01`, found during the wardrobe round (6.3). Task 2.7 is an unplanned fix the owner scheduled on 8 Dec 2026 for defect `RDAP-PROBE-THROUGH-01`, found during the room probes (6.5). Justification:
 
 - Each tooling script needs its own checkpoint under the three-file cap: analysis, media, sheet, doctor with smoke, and governance.
 - The root AGENTS trim must precede, and stay separate from, the skill that needs its link (document integrity).
@@ -29,7 +29,7 @@ Completed tasks keep their ids, subjects and original text; their references to 
 3. Full matrix reference validation and review governance (4.4) run after all commands, guides and probe files exist. Initial matrix/schema delivery belongs to 5.2, not this later validation checkpoint.
 4. The pilot (group 6), then closing (7.1).
 
-Early skill guides explicitly distinguish shipped workflows/tools from unavailable planned ones. This staged documentation is not a waiver of 4.2 readiness or final matrix resolution. The revised task count is twenty-three; all thirteen completed task blocks remain unchanged.
+Early skill guides explicitly distinguish shipped workflows/tools from unavailable planned ones. This staged documentation is not a waiver of 4.2 readiness or final matrix resolution. The revised task count is twenty-four; all thirteen completed task blocks remain unchanged.
 
 At every checkpoint:
 
@@ -313,6 +313,14 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
   - **Docs:** the tests README; the defect moves through `in_progress` to `verified` with evidence.
   - **Verify:** `npx vitest run tests/unit/tooling/PlaytestJudgeSheet.test.ts`; `npm run verify`; `npm run defects -- reconcile --check`.
 
+- [x] 2.7 Door walks that report crossings faithfully (unplanned fix for `RDAP-PROBE-THROUGH-01`). **Commit:** `fix(tooling): plan probe door walks from the room interior`
+  - **Files:** `scripts/playtest/probe.mjs` (the page-side door walk), with `scripts/playtest/probe-core.mjs` if a pure helper changes.
+  - **Diagnose first:** isolate why the chambers door walk stopped before a crossing that a headless walk on the same line completes; record the cause in the evidence.
+  - **Fix:** follow the diagnosis. Diagnosed cause: door walks were planned from the side of the doorway plane where the body stood, and a room's floor can extend past the doorway, so a walk could head inward and never cross. The fix plans every door walk from the room interior (the walkable floor's centre).
+  - **Tests (`PlaytestProbe`, `PlaytestProbeCore`):** a regression for the diagnosed cause through the real page-side source, with outward-only crossing as in the game; a door that blocks is still reported blocked.
+  - **Docs:** the root README probe paragraph if behaviour changes; the tests README.
+  - **Verify:** the two probe test files; one chambers `npm run playtest:probe` whose door rows match the expected states; `npm run verify`; `npm run defects -- reconcile --check`.
+
 - [x] 4.3 Collision and bounds probe. **Commit:** `feat(tooling): add the playtest collision probe`
   - **Prerequisites:** 2.5 committed. Read exact `drawnFootprintBounds` and `controlYawDegrees` through the contract and the source-validated `controls.movement_keys`; do not use AABB corners or smoothed camera yaw as substitutes.
   - **Files:** `scripts/playtest/probe-core.mjs` and `probe.mjs` (D12); `package.json` (`playtest:probe`).
@@ -408,7 +416,7 @@ Each round has three outcomes, each with a fixed commit shape:
 
 - [ ] 7.1 Closing evidence and delivery readiness. **Commit:** `chore(playtest): close reference-driven agent playtesting evidence`
   - **Records:**
-    - unplanned fixes from the reviews, including task 2.4 (`RDAP-DOOR-TARGET-01`), prerequisite 2.5 (`T43-P-01`/`T43-P-02`) and task 2.6 (`RDAP-SHUFFLE-01`);
+    - unplanned fixes from the reviews, including task 2.4 (`RDAP-DOOR-TARGET-01`), prerequisite 2.5 (`T43-P-01`/`T43-P-02`), task 2.6 (`RDAP-SHUFFLE-01`) and task 2.7 (`RDAP-PROBE-THROUGH-01`);
     - the scenario matrix: every spec scenario mapped to a named test, manual evidence, or not applicable with a reason, and its actual result (G6). The conditional scenarios (blank withheld, decline) get synthetic tests from 3.3 as well as any live evidence;
     - G1–G5 records with honest gaps.
     - A discoverability audit: each new tracked guide/snapshot has a canonical home and parent navigation link; no tracked file depends on `.playtest/` existing; local-only media remains ignored; reference metadata has no `source` or `license` properties.

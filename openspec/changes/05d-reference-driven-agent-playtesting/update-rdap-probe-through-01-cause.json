@@ -1,0 +1,15 @@
+{
+  "summary": "Probe door walks were planned from the body's side of the doorway plane; a room floor extends past its doorway, so a walk could head inward and never cross, misreporting the crossable chambers door",
+  "source": [
+    {
+      "path": "scripts/playtest/probe.mjs",
+      "anchor": "export function doorPlan",
+      "description": "doorPlan chose the walk's side from the body's position; the chambers door pass began with the operative at (6.01, 2.79), past the doorway plane at z = 1.6, so it walked inward, which tryPortalCrossing never crosses."
+    },
+    {
+      "path": "openspec/changes/05d-reference-driven-agent-playtesting/task-2.7-evidence.md",
+      "anchor": "Diagnosis",
+      "description": "Wrapper trace of the real probe; supersedes the 6.5 hypothesis of a leaf brush. Headless and isolated browser walks cross in open and ajar."
+    }
+  ]
+}
