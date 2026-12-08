@@ -390,7 +390,7 @@ Each round has three outcomes, each with a fixed commit shape:
   - **Verify:** as 6.1. Every cited capture is listed as opened.
   - **Outcome (8 Dec 2026):** the owner delegated the property (cloak value, proposed by the primary) and picked C, stating it is not a design decision; recorded as a non-entry like 6.1. The round exposed defect `RDAP-SHUFFLE-01` (judge-sheet shuffle); its fix needs an owner-approved unplanned task, like 2.4, before archive. Recorded in [task 6.3 evidence](task-6.3-evidence.md).
 
-- [ ] 6.4 Routing, eval pattern and canary. **Commit:** `chore(playtest): record routing and canary evidence`
+- [x] 6.4 Routing, eval pattern and canary. **Commit:** `chore(playtest): record routing and canary evidence`
   - **Routing:** run every `routing-cases.yaml` prompt in a fresh agent session, and record the expected and actual workflow. The study and show cases must leave the tree clean, and the try case must reach the apply handoff.
     - Include a study with a reusable finding: confirm the agent consults the exploration index and identifies the noncanonical snapshot route without requiring local media on another checkout.
   - **Eval pattern:** run one study prompt with and without the skill, and record the difference (the shader-skills eval pattern).

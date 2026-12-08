@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 285
+revision: 286
 legacy_archives:
   - 2026-10-29-01-clean-scaffold-and-verify
   - 2026-11-05-01a-eslint-prettier-and-hooks
@@ -565,13 +565,48 @@ entries:
           1248905412 and 1970458812) produced the identity order, so A was the
           incumbent in each."
     severity: major
-    status: in_progress
+    status: verified
     fixing_change: 05d-reference-driven-agent-playtesting
-    evidence: null
+    evidence:
+      fix_ref:
+        kind: git
+        commit: 9a85e2e
+      tests:
+        - command: npx vitest run tests/unit/tooling/PlaytestJudgeSheet.test.ts
+          outcome: passed
+          locator:
+            kind: change
+            change_id: 05d-reference-driven-agent-playtesting
+            relative_path: task-2.6-evidence.md
+            sha256: 728f0418563b59f1cc09d001565f71f3d3cff87c639bda9077012cb6584803f4
+        - command: npm run verify
+          outcome: passed
+          locator:
+            kind: change
+            change_id: 05d-reference-driven-agent-playtesting
+            relative_path: task-2.6-evidence.md
+            sha256: 728f0418563b59f1cc09d001565f71f3d3cff87c639bda9077012cb6584803f4
+      reviews:
+        - reviewer: sonnet R1 correctness
+          brief: rejection uniformity, 32-bit arithmetic, edge seeds, test strength
+          disposition: passed
+          locator:
+            kind: change
+            change_id: 05d-reference-driven-agent-playtesting
+            relative_path: task-2.6-evidence.md
+            sha256: 728f0418563b59f1cc09d001565f71f3d3cff87c639bda9077012cb6584803f4
+        - reviewer: sonnet R2 architecture
+          brief: plan edits, coverage, documents, ledger sequence
+          disposition: passed
+          locator:
+            kind: change
+            change_id: 05d-reference-driven-agent-playtesting
+            relative_path: task-2.6-evidence.md
+            sha256: 728f0418563b59f1cc09d001565f71f3d3cff87c639bda9077012cb6584803f4
     blocker: null
     revisit_when: null
     parked_reason: null
-    revision: 2
+    revision: 3
     history:
       - identity:
           id: RDAP-SHUFFLE-01
@@ -644,6 +679,88 @@ entries:
           status: in_progress
           fixing_change: 05d-reference-driven-agent-playtesting
           evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+      - identity:
+          id: RDAP-SHUFFLE-01
+        sequence: 3
+        operation: transition
+        reason: Fix 9a85e2e verified by tests and two reviews
+        before:
+          summary: Judge-sheet shuffle reaches only 12 of 24 orders and returns the
+            unshuffled order about 8% of the time, weakening round blinding
+          source:
+            - path: scripts/playtest/judge-sheet.mjs
+              anchor: export function shuffled(ids, seed)
+              description: Fisher-Yates draws j from value % (i + 1) using the low bits of a
+                32-bit LCG, whose low bits cycle with short periods; 2,400 seeds
+                give 12 distinct four-variant orders and 198 identity orders.
+            - path: openspec/changes/05d-reference-driven-agent-playtesting/tasks.md
+              anchor: "6.3 Round three: character and wardrobe distinction"
+              description: "Found during the wardrobe round: both real rounds (seeds
+                1248905412 and 1970458812) produced the identity order, so A was
+                the incumbent in each."
+          severity: major
+          status: in_progress
+          fixing_change: 05d-reference-driven-agent-playtesting
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
+        after:
+          summary: Judge-sheet shuffle reaches only 12 of 24 orders and returns the
+            unshuffled order about 8% of the time, weakening round blinding
+          source:
+            - path: scripts/playtest/judge-sheet.mjs
+              anchor: export function shuffled(ids, seed)
+              description: Fisher-Yates draws j from value % (i + 1) using the low bits of a
+                32-bit LCG, whose low bits cycle with short periods; 2,400 seeds
+                give 12 distinct four-variant orders and 198 identity orders.
+            - path: openspec/changes/05d-reference-driven-agent-playtesting/tasks.md
+              anchor: "6.3 Round three: character and wardrobe distinction"
+              description: "Found during the wardrobe round: both real rounds (seeds
+                1248905412 and 1970458812) produced the identity order, so A was
+                the incumbent in each."
+          severity: major
+          status: verified
+          fixing_change: 05d-reference-driven-agent-playtesting
+          evidence:
+            fix_ref:
+              kind: git
+              commit: 9a85e2e
+            tests:
+              - command: npx vitest run tests/unit/tooling/PlaytestJudgeSheet.test.ts
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: 05d-reference-driven-agent-playtesting
+                  relative_path: task-2.6-evidence.md
+                  sha256: 728f0418563b59f1cc09d001565f71f3d3cff87c639bda9077012cb6584803f4
+              - command: npm run verify
+                outcome: passed
+                locator:
+                  kind: change
+                  change_id: 05d-reference-driven-agent-playtesting
+                  relative_path: task-2.6-evidence.md
+                  sha256: 728f0418563b59f1cc09d001565f71f3d3cff87c639bda9077012cb6584803f4
+            reviews:
+              - reviewer: sonnet R1 correctness
+                brief: rejection uniformity, 32-bit arithmetic, edge seeds, test strength
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: 05d-reference-driven-agent-playtesting
+                  relative_path: task-2.6-evidence.md
+                  sha256: 728f0418563b59f1cc09d001565f71f3d3cff87c639bda9077012cb6584803f4
+              - reviewer: sonnet R2 architecture
+                brief: plan edits, coverage, documents, ledger sequence
+                disposition: passed
+                locator:
+                  kind: change
+                  change_id: 05d-reference-driven-agent-playtesting
+                  relative_path: task-2.6-evidence.md
+                  sha256: 728f0418563b59f1cc09d001565f71f3d3cff87c639bda9077012cb6584803f4
           blocker: null
           revisit_when: null
           parked_reason: null

@@ -1,0 +1,52 @@
+{
+  "fix_ref": {
+    "kind": "git",
+    "commit": "9a85e2e"
+  },
+  "tests": [
+    {
+      "command": "npx vitest run tests/unit/tooling/PlaytestJudgeSheet.test.ts",
+      "outcome": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "05d-reference-driven-agent-playtesting",
+        "relative_path": "task-2.6-evidence.md",
+        "sha256": "728f0418563b59f1cc09d001565f71f3d3cff87c639bda9077012cb6584803f4"
+      }
+    },
+    {
+      "command": "npm run verify",
+      "outcome": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "05d-reference-driven-agent-playtesting",
+        "relative_path": "task-2.6-evidence.md",
+        "sha256": "728f0418563b59f1cc09d001565f71f3d3cff87c639bda9077012cb6584803f4"
+      }
+    }
+  ],
+  "reviews": [
+    {
+      "reviewer": "sonnet R1 correctness",
+      "brief": "rejection uniformity, 32-bit arithmetic, edge seeds, test strength",
+      "disposition": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "05d-reference-driven-agent-playtesting",
+        "relative_path": "task-2.6-evidence.md",
+        "sha256": "728f0418563b59f1cc09d001565f71f3d3cff87c639bda9077012cb6584803f4"
+      }
+    },
+    {
+      "reviewer": "sonnet R2 architecture",
+      "brief": "plan edits, coverage, documents, ledger sequence",
+      "disposition": "passed",
+      "locator": {
+        "kind": "change",
+        "change_id": "05d-reference-driven-agent-playtesting",
+        "relative_path": "task-2.6-evidence.md",
+        "sha256": "728f0418563b59f1cc09d001565f71f3d3cff87c639bda9077012cb6584803f4"
+      }
+    }
+  ]
+}

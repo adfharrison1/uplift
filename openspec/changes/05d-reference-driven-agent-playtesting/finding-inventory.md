@@ -516,3 +516,7 @@ Evidence: [task-4.4-evidence.md](task-4.4-evidence.md).
 | T63-R2-01 | major | No fixing plan for RDAP-SHUFFLE-01 in the change. | fixed | 6.3 outcome records the pending task; owner asked at this checkpoint. |
 | T63-R2-02 | minor | 6.3 checkbox unticked. | accepted | Ticked in the approved commit, as for every task. |
 | T63-R1-01 | minor | Identity-order count depends on the seeds sampled. | fixed | Evidence states the seed range and the independent count. |
+
+## Task 2.6 — unbiased judge-sheet shuffle (8 Dec 2026)
+
+`RDAP-SHUFFLE-01` is **verified**: fix `9a85e2e`, evidence [task-2.6-evidence.md](task-2.6-evidence.md), ledger transition with [verify-rdap-shuffle-01.json](verify-rdap-shuffle-01.json). Both task reviewers reported no findings; one trivial nit (a redundant identity bound) was kept. Resolution happens at archive.
