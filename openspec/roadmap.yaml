@@ -400,6 +400,11 @@ entries:
       - play-shell
       - starter-hold-embodied-slice
     status: archived
+    archive_protocol: v1
+    archive_receipt:
+      kind: change
+      change_id: 05d-locomotion-footprint
+      relative_path: defect-resolution.yaml
     note: This change owns the footprint builder. Footprints come from
       resolvePropShape and the shape tessellation constants, never a second copy
       of the mesh numbers. A footprint is the union of the parts' footprints,
@@ -415,11 +420,6 @@ entries:
       open/ajar portal hops; the original 05d tasks keep their meaning and NPCs
       stay on waypoint paths. The grounded footprint projection of overhead
       parts remains a known gap.
-    archive_protocol: v1
-    archive_receipt:
-      kind: change
-      change_id: 05d-locomotion-footprint
-      relative_path: defect-resolution.yaml
   - id: 05d-reference-driven-agent-playtesting
     title: "05d (amended) part 3: reference-driven agent design and playtesting"
     milestone: M2
@@ -430,7 +430,7 @@ entries:
       - play-shell
       - review-process
       - clean-architecture-and-quality-gate
-    status: planned
+    status: archived
     scope: One repository-local playtest skill routes four workflows (study an
       owner-supplied reference, play the shipped build through real controls,
       prototype a requested idea, judge an owner round). Fair owner-judged
@@ -448,9 +448,15 @@ entries:
       workflow current. Attributed external patterns (an input-burst loop, debug
       views, black-frame checks, median-of-N timing, with/without-skill evals)
       add no runtime dependency. The pilot runs a base-look round, an
-      attribution round, a wardrobe round, routing checks, the with/without-skill
-      comparison and canary, a probe of all three rooms and a reference-target
-      study, without cloud dependencies or a second runtime authority.
+      attribution round, a wardrobe round, routing checks, the
+      with/without-skill comparison and canary, a probe of all three rooms and a
+      reference-target study, without cloud dependencies or a second runtime
+      authority.
+    archive_protocol: v1
+    archive_receipt:
+      kind: change
+      change_id: 05d-reference-driven-agent-playtesting
+      relative_path: defect-resolution.yaml
   - id: 05d-arrival-hold-readability
     title: "05d (amended) part 4: arrival hold and readability test"
     milestone: M2
@@ -459,15 +465,16 @@ entries:
     specs_modified:
       - play-shell
     status: planned
+    note: The playtest capture analysis (`npm run playtest:analyse`) already reports
+      lightness tiers (bands) and reserved-hue collision counts for a capture,
+      so the readability test can be checked against real captures as well as
+      unit fixtures.
     scope: The player-only arrival hold emits an ambient line then slides the player
       if the disc still covers the point, verified separately as a feel check. A
       readability contract test pins three value tiers and reserves signal hues
       so mood cannot mask a signal. Reuse the shipped 0.22 m player disc, direct
       locomotion escape rule and `directSteps` for hold, legal slide and
       movement event reporting.
-    note: The playtest capture analysis (`npm run playtest:analyse`) already reports
-      lightness tiers (bands) and reserved-hue collision counts for a capture, so the
-      readability test can be checked against real captures as well as unit fixtures.
   - id: 05e-modal-stack-use-and-menu
     title: "05e (amended) part 1: modal stack, proximity use, warm mark"
     milestone: M2
@@ -1250,5 +1257,5 @@ entries:
     specs_modified: []
     status: parked
     revisit_when: the owner's base-look pick favours textured or baked surfaces
-    scope: Texture authoring and surface baking for later presentation work;
-      no texture pipeline or rendering change is delivered by the look library.
+    scope: Texture authoring and surface baking for later presentation work; no
+      texture pipeline or rendering change is delivered by the look library.
