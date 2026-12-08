@@ -1,0 +1,19 @@
+{
+  "id": "RDAP-SHUFFLE-01",
+  "summary": "Judge-sheet shuffle reaches only 12 of 24 orders and returns the unshuffled order about 8% of the time, weakening round blinding",
+  "source": [
+    {
+      "path": "scripts/playtest/judge-sheet.mjs",
+      "anchor": "export function shuffled(ids, seed)",
+      "description": "Fisher-Yates draws j from value % (i + 1) using the low bits of a 32-bit LCG, whose low bits cycle with short periods; 2,400 seeds give 12 distinct four-variant orders and 198 identity orders."
+    },
+    {
+      "path": "openspec/changes/05d-reference-driven-agent-playtesting/tasks.md",
+      "anchor": "6.3 Round three: character and wardrobe distinction",
+      "description": "Found during the wardrobe round: both real rounds (seeds 1248905412 and 1970458812) produced the identity order, so A was the incumbent in each."
+    }
+  ],
+  "severity": "major",
+  "status": "open",
+  "fixing_change": "05d-reference-driven-agent-playtesting"
+}

@@ -507,3 +507,12 @@ Evidence: [task-4.4-evidence.md](task-4.4-evidence.md).
 | T61-R2-03 | low | Library notes could read as an entry or requirement. | fixed | Both notes state they are not entries or requirements; the stale evidence pointer removed. |
 | T61-R2-04, 05, 06, 07 | low | Owner-named options, sidecar correction source, identical medians, verify and review records. | fixed | Evidence lines added. |
 | T61-R1-01, 02, 03 | low | No-entry decision stated as settled; file-list deviation; 6.2. | fixed | Evidence says the primary read the words as declining an entry and the owner can still order one. |
+
+## Task 6.3 — wardrobe round (8 Dec 2026)
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| RDAP-SHUFFLE-01 | major | Judge-sheet shuffle reaches 12 of 24 orders; both real rounds were unshuffled. | open (ledger) | Filed through `npm run defects -- add`; fix needs an owner-approved unplanned task before archive. |
+| T63-R2-01 | major | No fixing plan for RDAP-SHUFFLE-01 in the change. | fixed | 6.3 outcome records the pending task; owner asked at this checkpoint. |
+| T63-R2-02 | minor | 6.3 checkbox unticked. | accepted | Ticked in the approved commit, as for every task. |
+| T63-R1-01 | minor | Identity-order count depends on the seeds sampled. | fixed | Evidence states the seed range and the independent count. |

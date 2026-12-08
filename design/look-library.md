@@ -67,6 +67,16 @@ The first base-look round (yard, four variants) tested the comparison workflow e
 
 So it is not an entry, the index below stays empty, and it must not be cited as visual direction or as a requirement. A later round can produce a real pick.
 
+The first wardrobe round (operative cloak value, four steps) tested the same flow. The owner briefed it (verbatim, 8 Dec 2026):
+
+> go ahead, propose the property but also remember that wardrobe is not fixed right now, and none of this should constitute design decision
+
+and picked a letter, stating (verbatim):
+
+> i choose C - remember this is not a design decision
+
+It is likewise not an entry and not a wardrobe decision.
+
 ## Current index
 
 No entries. No base look, lighting option or wardrobe distinction has been endorsed through the library yet.

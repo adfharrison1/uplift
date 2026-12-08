@@ -376,11 +376,12 @@ Each round has three outcomes, each with a fixed commit shape:
   - **Verify:** as 6.1. The entry's `preference_kind` changes only on the owner's words.
   - **Outcome (8 Dec 2026):** not applicable; the owner chose `skip 6.2`. Round one's pick was stated to be a skill test, not direction, and 6.1 was treated as a decline. Recorded in [task 6.2 evidence](task-6.2-evidence.md).
 
-- [ ] 6.3 Round three: character and wardrobe distinction. **Commit:** `docs(design): record the wardrobe round`
+- [x] 6.3 Round three: character and wardrobe distinction. **Commit:** `docs(design): record the wardrobe round`
   - **Before the round:** play the build through real controls, report which cues travel with the figure and which stay with the room (using figure-to-ground readings in contract rectangles), and run the media helper on owner-supplied footage or a clip labelled as a fixture.
   - **Round:** a single-variable round on one wardrobe property the owner names (for example cloak value), with two to four lab-mode wardrobe variants.
   - **Files:** as 6.1.
   - **Verify:** as 6.1. Every cited capture is listed as opened.
+  - **Outcome (8 Dec 2026):** the owner delegated the property (cloak value, proposed by the primary) and picked C, stating it is not a design decision; recorded as a non-entry like 6.1. The round exposed defect `RDAP-SHUFFLE-01` (judge-sheet shuffle); its fix needs an owner-approved unplanned task, like 2.4, before archive. Recorded in [task 6.3 evidence](task-6.3-evidence.md).
 
 - [ ] 6.4 Routing, eval pattern and canary. **Commit:** `chore(playtest): record routing and canary evidence`
   - **Routing:** run every `routing-cases.yaml` prompt in a fresh agent session, and record the expected and actual workflow. The study and show cases must leave the tree clean, and the try case must reach the apply handoff.

@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 283
+revision: 284
 legacy_archives:
   - 2026-10-29-01-clean-scaffold-and-verify
   - 2026-11-05-01a-eslint-prettier-and-hooks
@@ -550,6 +550,56 @@ entries:
             failures are intermittent, pass in isolation and do not block a
             rerun; diagnosing the timing dependency needs a dedicated
             investigation outside the agent playtesting change.
+  - id: RDAP-SHUFFLE-01
+    summary: Judge-sheet shuffle reaches only 12 of 24 orders and returns the
+      unshuffled order about 8% of the time, weakening round blinding
+    source:
+      - path: scripts/playtest/judge-sheet.mjs
+        anchor: export function shuffled(ids, seed)
+        description: Fisher-Yates draws j from value % (i + 1) using the low bits of a
+          32-bit LCG, whose low bits cycle with short periods; 2,400 seeds give
+          12 distinct four-variant orders and 198 identity orders.
+      - path: openspec/changes/05d-reference-driven-agent-playtesting/tasks.md
+        anchor: "6.3 Round three: character and wardrobe distinction"
+        description: "Found during the wardrobe round: both real rounds (seeds
+          1248905412 and 1970458812) produced the identity order, so A was the
+          incumbent in each."
+    severity: major
+    status: open
+    fixing_change: 05d-reference-driven-agent-playtesting
+    evidence: null
+    blocker: null
+    revisit_when: null
+    parked_reason: null
+    revision: 1
+    history:
+      - identity:
+          id: RDAP-SHUFFLE-01
+        sequence: 1
+        operation: add
+        reason: Accepted finding
+        before: null
+        after:
+          summary: Judge-sheet shuffle reaches only 12 of 24 orders and returns the
+            unshuffled order about 8% of the time, weakening round blinding
+          source:
+            - path: scripts/playtest/judge-sheet.mjs
+              anchor: export function shuffled(ids, seed)
+              description: Fisher-Yates draws j from value % (i + 1) using the low bits of a
+                32-bit LCG, whose low bits cycle with short periods; 2,400 seeds
+                give 12 distinct four-variant orders and 198 identity orders.
+            - path: openspec/changes/05d-reference-driven-agent-playtesting/tasks.md
+              anchor: "6.3 Round three: character and wardrobe distinction"
+              description: "Found during the wardrobe round: both real rounds (seeds
+                1248905412 and 1970458812) produced the identity order, so A was
+                the incumbent in each."
+          severity: major
+          status: open
+          fixing_change: 05d-reference-driven-agent-playtesting
+          evidence: null
+          blocker: null
+          revisit_when: null
+          parked_reason: null
   - id: S3-08-rolls
     summary: Saved deterministic keyed rolls
     source:
