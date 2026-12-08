@@ -26,8 +26,12 @@ export const REQUIRED_COMMANDS = [
   'list',
 ];
 
-/** Trusted argv only. One capped output budget, bounded lifetime, owned process group. */
+/**
+ * Trusted argv only. One capped output budget, bounded lifetime, owned process group.
+ * `options.terminate` replaces the process-tree terminator for tests.
+ */
 export function runProcess(command, args, options = {}) {
+  const terminate = options.terminate ?? terminateProcessTree;
   return new Promise((done, reject) => {
     const child = spawn(command, args, {
       cwd: options.cwd,
@@ -41,9 +45,16 @@ export function runProcess(command, args, options = {}) {
       bytes = 0,
       failure,
       stopping;
+    // Called from abort, timeout and output listeners: a terminator that throws (such as
+    // `EPERM` from signalling a group) must become this call's failure, never an uncaught
+    // exception that kills the run before its own cleanup.
     const stop = (reason) => {
       failure ??= reason;
-      stopping ??= terminateProcessTree(child.pid, { graceMs: 500 });
+      stopping ??= Promise.resolve()
+        .then(() => terminate(child.pid, { graceMs: 500 }))
+        .catch((error) => {
+          failure ??= error;
+        });
     };
     const receive = (chunk, stderr) => {
       bytes += chunk.length;
@@ -207,7 +218,9 @@ export function defaultHost() {
         bytes += chunk.length;
         if (bytes > 1024 * 1024) {
           failure = new Error('Vite output cap exceeded');
-          void terminateProcessTree(child.pid).catch(() => undefined);
+          void Promise.resolve()
+            .then(() => terminateProcessTree(child.pid))
+            .catch(() => undefined);
         }
       };
       child.stdout.on('data', consume);
@@ -297,7 +310,8 @@ export async function withBrowser(host, directory, signal, action) {
   return result;
 }
 
-const guard = `async page => {
+/** Blocks every request outside the local game origin; run before any navigation. */
+export const guard = `async page => {
   const diagnostics = { blocked: [], errors: [] };
   page.__upliftSmokeDiagnostics = diagnostics;
   page.on('pageerror', e => diagnostics.errors.push(String(e)));

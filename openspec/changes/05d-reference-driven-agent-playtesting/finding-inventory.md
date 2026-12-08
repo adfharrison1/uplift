@@ -453,3 +453,27 @@ T43-P-01 and T43-P-02 are **fixed in task 2.5**: the contract exposes actual-ver
 | T25-R2-04 | nit | `props()` builds a footprint map per call. | accepted | O(blockers), query only, same as `footprints()`. |
 | T25-R2-05 | nit | Design sentence replaced. | accepted | The implementation note supersedes the planning-only sentence; no owner wording lost. |
 | T25-R2-06 | nit | D9 bullet mentions both keys. | accepted | Consistent with the shipped matrix. |
+
+## Task 4.3 — collision and bounds probe (8 Dec 2026)
+
+T43-P-01 and T43-P-02 are **verified in task 4.3**: the probe compares actual-vertex `drawnFootprintBounds` and chooses keys from summary `controlYawDegrees` with the matrix `movement_keys`. Evidence: [task-4.3-evidence.md](task-4.3-evidence.md).
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T43-R1-01 | major | A mid-run throw lost every row. | fixed | Rows accumulate on the context; a failed run writes a partial table marked incomplete. Driver test. |
+| T43-R1-02 | major | The probe installed no route guard, unlike smoke. | fixed | Smoke's `guard` is exported and run before the first navigation. Driver test checks the order. |
+| T43-R1-03 | major | The chambers door was never exercised (under the dev HUD); the row read as a game defect. | fixed | Owner-approved HUD pass-through per click, restored after; `click_covered` distinguished from `click_no_effect`. Live run: all four states clean on both yard doors. |
+| T43-R1-04 | minor | `Unreached` listed earlier pages after `--cursor`. | fixed | Lists only props after the page's last record. |
+| T43-R1-05 | minor | A doorway walk timeout was read as blocking. | fixed | `timeout` outcome, unassessed. |
+| T43-R1-06 | minor | A diagonal's first key could stay down if the second keydown threw. | fixed | Key-downs inside the `try`. |
+| T43-R1-07 | minor | The final reload could mask the original error. | fixed | The reload's error is kept only when nothing failed earlier. |
+| T43-R1-08 | minor | Oblique approach to yawed props is untested at driver level. | accepted | Verdicts stay honest through `limitedByTarget`; a yawed driver fixture is deferred to 4.4's matrix audit or later probe work. |
+| T43-R1-09 | nit | Walk speed floored at the guess; yaw compared without wrap; duplicated find. | fixed | Measured speed returned separately; wrapped yaw difference; single find. Other nits (category naming, repeated unreachable paths, per-point full reads) accepted as cosmetic or performance-only. |
+| T43-R2-01 | major | No design note recorded the owner-directed deviations from D12. | fixed | D12 implementation note (task 4.3). |
+| T43-R2-02 | minor | Door crossing axis assumes the portal prop's local -Z. | accepted | Matches the movement code's portal sides; recorded in the D12 note. |
+| T43-R2-05 | minor | No assertion that keys are released. | fixed | Driver tests assert no held keys after success and failure. |
+| T43-R2-06 | minor | README said the probe reads only the contract. | fixed | README names the canvas box, cover check and HUD pass-through. |
+| T43-R2-07 | minor | Tests deleted globals unconditionally. | fixed | Saved and restored. |
+| T43-R2-03, 04, 08, 09 | nit | Hardcoding audit clean; duplicated source constants are source-bound; cosmetic items. | accepted / fixed | Comment lengths wrapped; duplicated find removed. |
+| T43-SPEED-01 | major | Primary, found live after the review fixes: counting doorway-walk samples into walk speed took the portal jump as walking, inflating speed so later legs timed out early and both door starts read unreachable. | fixed | Pairs spanning a room change are skipped. Core regression; the driver fixture's crossing is too short to show it, so the live yard run is the consumer proof. |
+| T43-SMOKE-01 | major | An interrupted smoke or probe run could crash on a synchronous `EPERM` from the process-tree terminator, before cleanup, leaving an owned browser. Observed live twice. | fixed | Owner folded into 4.3: the terminator's throw becomes the call's failure. Regression fails against the old script. |

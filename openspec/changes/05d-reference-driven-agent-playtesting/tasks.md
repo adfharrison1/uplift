@@ -306,7 +306,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
   - **Verify:** `npx vitest run tests/unit/interfaces/AgentPlaytestContract.test.ts tests/architecture/playtest_tooling.test.ts tests/architecture/playtest_boundary.test.ts`; `npm run build` and confirm the production bundle still omits the contract; `npm run verify`; `npm run defects -- reconcile --check`.
   - **Owner addition (7 Dec 2026):** the owner asked during this task to fix the smoke script's locale-dependent `ps` start-time parsing, which failed the native SIGINT smoke test at clean HEAD on an en_GB machine. `scripts/playtest/smoke.mjs` is the task's third source/tooling file, within the cap.
 
-- [ ] 4.3 Collision and bounds probe. **Commit:** `feat(tooling): add the playtest collision probe`
+- [x] 4.3 Collision and bounds probe. **Commit:** `feat(tooling): add the playtest collision probe`
   - **Prerequisites:** 2.5 committed. Read exact `drawnFootprintBounds` and `controlYawDegrees` through the contract and the source-validated `controls.movement_keys`; do not use AABB corners or smoothed camera yaw as substitutes.
   - **Files:** `scripts/playtest/probe-core.mjs` and `probe.mjs` (D12); `package.json` (`playtest:probe`).
   - **Tests:**
@@ -332,6 +332,7 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
   - **Availability:** update early workflow notes now that the probe exists.
   - **Docs:** the root README tools section; the tests README.
   - **Verify:** `npx vitest run tests/unit/tooling/PlaytestProbeCore.test.ts tests/unit/tooling/PlaytestProbe.test.ts`; one `npm run playtest:probe` run in the yard, with its table opened and inspected.
+  - **Owner additions (8 Dec 2026):** continuous page-side legs with diagonal key pairs, and dev-HUD pass-through for door clicks (D12 implementation note). The owner also asked to fold in a fix to `scripts/playtest/smoke.mjs`: an interrupted run's process-tree terminator could throw `EPERM` synchronously inside an abort listener, crashing the run before cleanup and leaving an owned browser. The owner accepted this fourth tooling file above the three-file cap.
 
 - [ ] 4.4 Maintenance matrix and review governance. **Commit:** `feat(review): classify agent playtest impact in proposals`
   - **Files:**

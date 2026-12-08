@@ -31,7 +31,8 @@
     "playtest:media": "node scripts/playtest/media.mjs",
     "playtest:judge": "node scripts/playtest/judge-sheet.mjs",
     "playtest:doctor": "node scripts/playtest/doctor.mjs",
-    "playtest:smoke": "node scripts/playtest/smoke.mjs"
+    "playtest:smoke": "node scripts/playtest/smoke.mjs",
+    "playtest:probe": "node scripts/playtest/probe.mjs"
   },
   "lint-staged": {
     "*.{ts,mjs}": [

@@ -13,6 +13,7 @@ interface RunOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
   env?: Readonly<Record<string, string>>;
+  terminate?: (pid: number, options: { graceMs: number }) => Promise<void>;
 }
 interface Result {
   exitCode: number;
@@ -321,6 +322,36 @@ describe('PlaytestSmoke', () => {
     snapshot = row(200, 1, 200, 'unrelated').replace('20:00:00', '20:01:00');
     await expect(owner.stop()).rejects.toThrow('reused');
     expect(killed).toEqual([]);
+  });
+  it('turns a terminator that throws during interruption into a rejection, not a crash', async () => {
+    const abort = new AbortController();
+    const uncaught: unknown[] = [];
+    const record = (error: unknown) => uncaught.push(error);
+    const calls: number[] = [];
+    process.on('uncaughtException', record);
+    try {
+      const running = smoke.runProcess(
+        process.execPath,
+        ['-e', 'process.stdout.write("ready"); setInterval(() => {}, 1000)'],
+        {
+          signal: abort.signal,
+          // Like signalling a group the kernel refuses: it throws synchronously.
+          terminate: (pid: number) => {
+            calls.push(pid);
+            process.kill(-pid, 'SIGKILL');
+            throw Object.assign(new Error('kill EPERM'), { code: 'EPERM' });
+          },
+        },
+      );
+      await delay(200);
+      abort.abort();
+      await expect(running).rejects.toThrow('interrupted');
+      await delay(50);
+      expect(calls).toHaveLength(1);
+      expect(uncaught).toEqual([]);
+    } finally {
+      process.off('uncaughtException', record);
+    }
   });
   it('parses process start times in either locale order and snapshots in the C locale', async () => {
     const rows = smoke.parseProcesses(

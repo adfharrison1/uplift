@@ -446,6 +446,13 @@ The prerequisite is task 2.5. Clean regression cases include a `45°` rectangle 
 
 6. **Output.** A table under `.playtest/probes/<run>/`: prop, part, side, expected, measured, category and verdict. Findings are filed with `npm run defects -- add`, naming the owning change. The probe never edits content.
 
+Implementation note (task 4.3): owner-directed deviations from the steps above, recorded so later work builds on the shipped probe.
+- **Legs and keys:** walking to a start runs inside the page as continuous legs, one `run-code` per face or door walk, built from the pure core functions' source. Each leg is a fresh press of the matrix key, or diagonal key pair, nearest the remaining heading at the observed `controlYawDegrees`, released on arrival, when blocked or on a room change, so input latches the yaw afresh. There is no separate turn: the approach holds the key or pair nearest the face's inward heading, and movement does not depend on facing.
+- **Timing:** a start is unreachable when walking time exceeds the straight-line walking time plus `5` s; only time spent walking counts, since the simulation runs during CLI round trips. First contact is approach speed below a tenth of the fastest approach speed sampled in that walk, which is the measured walk speed along the heading.
+- **Added categories:** `start_blocked` for a start no body can stand on (off the floor or inside a footprint), not walked; `crossed` when any walk changes room through an open door, after which the probe walks home through a door leading back; `click_no_effect` when no click changes a door. Door clicks try the screen rectangle's centre, then a 3 x 3 grid, because an open leaf can leave the centre on the empty doorway. The dev HUD is made to pass pointer events through for each click and restored afterwards; a point under any other layer is skipped and named in the report.
+- **Door geometry:** the doorway centre is the mean of the door's footprints with their current hinge rotation undone, and the crossing axis is the portal prop's local -Z, matching the movement code's portal sides. A portal authored on another axis would need this revisited.
+- **Filing:** the probe prints and writes its table; verified findings are filed by the operator with the checked defect commands after inspection.
+
 ### D13. References as numeric targets (owner request O-07)
 
 1. **Frames.** `references/study.md` takes an image, or frames the media helper samples from a clip. The media helper flags scene cuts (scene score above `0.3`), and the study names which frames it analyses: one per shot, chosen by the agent, or chosen by the owner when asked.
