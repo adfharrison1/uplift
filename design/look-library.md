@@ -51,6 +51,22 @@ An entry's status changes only on an owner instruction recorded in the supersedi
 
 Do not automatically delete or prune captures when the size cap approaches. Moving superseded captures to an archived note requires an owner instruction and a retained trace of the decision. Keep rebuild evidence and all unique owner wording. Any future archive arrangement must retain valid entry asset references before passing verification.
 
+## Incumbent look
+
+Asked before the first base-look round whether to treat the shipped three-band toon look as endorsed or open, the owner answered (verbatim, 8 Dec 2026):
+
+> it is definitely not endorsed - in fact i weill be moving away from that look asap
+
+This answer is not an entry and states no replacement look; it only removes the incumbent's standing as a default to preserve.
+
+## Skill-test rounds
+
+The first base-look round (yard, four variants) tested the comparison workflow end to end. The owner picked a letter and stated (verbatim, 8 Dec 2026):
+
+> I prefer D, but remmber this is only to test the comparison skill - this does not constitute design direction
+
+So it is not an entry, the index below stays empty, and it must not be cited as visual direction or as a requirement. A later round can produce a real pick.
+
 ## Current index
 
 No entries. No base look, lighting option or wardrobe distinction has been endorsed through the library yet.

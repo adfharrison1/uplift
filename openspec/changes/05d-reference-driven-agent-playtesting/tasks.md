@@ -362,11 +362,12 @@ Each round has three outcomes, each with a fixed commit shape:
 - **Decline:** evidence only, in a `chore(playtest)` commit; no entry.
 - **Owner defers:** the task stays open, and nothing is committed.
 
-- [ ] 6.1 Round one: the base look (bundle). **Commit:** `docs(design): record the owner's base-look round`
+- [x] 6.1 Round one: the base look (bundle). **Commit:** `docs(design): record the owner's base-look round`
   - **Before the round:** ask the endorsement question (is the current look endorsed, or open?).
   - **Round:** run D5's base-look round in the yard with four tuned variants and recorded tuning parameters. Owner-named options go on a further sheet. Then record the outcome, save the patches and revert, and show `git status` free of prototype source.
   - **Files:** `design/look/entries.yaml`, captures and patches (data).
   - **Verify:** `npx vitest run tests/architecture/`; the evidence holds the seed, the tuning, the readings, the frame stats with the GPU string and representativeness, and the owner's words byte-equal to their message.
+  - **Outcome (8 Dec 2026):** the owner picked D but stated the round only tested the comparison skill and is not design direction. Treated as a decline for the library: no `entries.yaml` entry, captures or patches; `design/look-library.md` records the endorsement answer and the skill-test note, so the task keeps its `docs(design)` subject. Recorded in [task 6.1 evidence](task-6.1-evidence.md).
 
 - [ ] 6.2 Round two: attribution of the base-look pick. **Commit:** `docs(design): record the base-look attribution round`
   - **When to run:** only after a bundle pick in 6.1. If 6.1 was declined or picked the incumbent, the owner decides whether to run this round or mark it not applicable in the evidence.

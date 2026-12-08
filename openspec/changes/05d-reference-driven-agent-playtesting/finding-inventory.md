@@ -497,3 +497,13 @@ Evidence: [task-4.4-evidence.md](task-4.4-evidence.md).
 | T44-R1-05 | minor | Fenced checkboxes counted as tasks; symlinked change folders skipped; no reason fixture for `modified`. | fixed | Fences stripped, `statSync`, fixtures for `modified` without a reason and a stray file. |
 | T44-R1-06 | minor | Only root `.playtest/` was checked. | fixed | Any path segment named `.playtest` fails; nested fixture. |
 | T44-R1-07, 08 | minor / nit | Check vocabulary, link forms, README heading in a fence. | accepted | Defensible against the shipped matrix schema and documentation conventions. |
+
+## Task 6.1 — base-look round (8 Dec 2026)
+
+| ID | Sev | Claim | Disposition | Fix reference / rationale |
+| --- | --- | --- | --- | --- |
+| T61-R2-01 | medium | A pick that is not direction matches none of the three group-6 outcomes. | fixed | Outcome note under 6.1 in `tasks.md`; evidence names the deviation from the file list. |
+| T61-R2-02 | medium | 6.2's disposition was unrecorded. | fixed | Evidence names it an owner decision at this checkpoint. |
+| T61-R2-03 | low | Library notes could read as an entry or requirement. | fixed | Both notes state they are not entries or requirements; the stale evidence pointer removed. |
+| T61-R2-04, 05, 06, 07 | low | Owner-named options, sidecar correction source, identical medians, verify and review records. | fixed | Evidence lines added. |
+| T61-R1-01, 02, 03 | low | No-entry decision stated as settled; file-list deviation; 6.2. | fixed | Evidence says the primary read the words as declining an entry and the owner can still order one. |
