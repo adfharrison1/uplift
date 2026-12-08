@@ -12,7 +12,7 @@ Use the default checkout. Each task is one green Conventional Commit. It touches
 
 Skill markdown, guides, `roadmap.yaml` text and design documents count as documentation.
 
-**Size.** This change has twenty-two tasks (twenty-one implementation tasks plus closing) across three runtime layers: `domain` and `application` (one read helper each, task 2.1) and `interfaces`. The owner approved seventeen. Three come from the owner's later requests (O-06, O-07): 2.1, the probe script 4.3, and splitting the pilot evidence into 6.4 and 6.5. Task 2.4 is an unplanned fix the owner scheduled on 3 Dec 2026 for defect `RDAP-DOOR-TARGET-01`, found during task 3.1's calibration walk. The owner approved task 2.5 on 7 Dec 2026 after T43-P-01/P-02 exposed observation gaps; it precedes the probe without changing existing task IDs. Justification:
+**Size.** This change has twenty-three tasks (twenty-two implementation tasks plus closing) across three runtime layers: `domain` and `application` (one read helper each, task 2.1) and `interfaces`. The owner approved seventeen. Three come from the owner's later requests (O-06, O-07): 2.1, the probe script 4.3, and splitting the pilot evidence into 6.4 and 6.5. Task 2.4 is an unplanned fix the owner scheduled on 3 Dec 2026 for defect `RDAP-DOOR-TARGET-01`, found during task 3.1's calibration walk. The owner approved task 2.5 on 7 Dec 2026 after T43-P-01/P-02 exposed observation gaps; it precedes the probe without changing existing task IDs. Task 2.6 is an unplanned fix the owner scheduled on 8 Dec 2026 for defect `RDAP-SHUFFLE-01`, found during the wardrobe round (6.3). Justification:
 
 - Each tooling script needs its own checkpoint under the three-file cap: analysis, media, sheet, doctor with smoke, and governance.
 - The root AGENTS trim must precede, and stay separate from, the skill that needs its link (document integrity).
@@ -29,7 +29,7 @@ Completed tasks keep their ids, subjects and original text; their references to 
 3. Full matrix reference validation and review governance (4.4) run after all commands, guides and probe files exist. Initial matrix/schema delivery belongs to 5.2, not this later validation checkpoint.
 4. The pilot (group 6), then closing (7.1).
 
-Early skill guides explicitly distinguish shipped workflows/tools from unavailable planned ones. This staged documentation is not a waiver of 4.2 readiness or final matrix resolution. The revised task count is twenty-two; all thirteen completed task blocks remain unchanged.
+Early skill guides explicitly distinguish shipped workflows/tools from unavailable planned ones. This staged documentation is not a waiver of 4.2 readiness or final matrix resolution. The revised task count is twenty-three; all thirteen completed task blocks remain unchanged.
 
 At every checkpoint:
 
@@ -306,6 +306,13 @@ New live-guidance text (README, skill, tests) must not cite hyphenated roadmap i
   - **Verify:** `npx vitest run tests/unit/interfaces/AgentPlaytestContract.test.ts tests/architecture/playtest_tooling.test.ts tests/architecture/playtest_boundary.test.ts`; `npm run build` and confirm the production bundle still omits the contract; `npm run verify`; `npm run defects -- reconcile --check`.
   - **Owner addition (7 Dec 2026):** the owner asked during this task to fix the smoke script's locale-dependent `ps` start-time parsing, which failed the native SIGINT smoke test at clean HEAD on an en_GB machine. `scripts/playtest/smoke.mjs` is the task's third source/tooling file, within the cap.
 
+- [x] 2.6 An unbiased judge-sheet shuffle (unplanned fix for `RDAP-SHUFFLE-01`). **Commit:** `fix(tooling): shuffle judge-sheet variants without bias`
+  - **Files:** `scripts/playtest/judge-sheet.mjs` (`shuffled`).
+  - **Fix:** draw each swap index from the high-order part of a well-mixed 32-bit generator, keeping the seed-on-disk contract; recorded rounds store their order, so none changes.
+  - **Tests (`PlaytestJudgeSheet`):** over a fixed seed range, all 24 four-variant orders and both two-variant orders occur, each within a bound of uniform, and the identity order is no more frequent than uniform allows; both seeds of the earlier rounds no longer give the identity order.
+  - **Docs:** the tests README; the defect moves through `in_progress` to `verified` with evidence.
+  - **Verify:** `npx vitest run tests/unit/tooling/PlaytestJudgeSheet.test.ts`; `npm run verify`; `npm run defects -- reconcile --check`.
+
 - [x] 4.3 Collision and bounds probe. **Commit:** `feat(tooling): add the playtest collision probe`
   - **Prerequisites:** 2.5 committed. Read exact `drawnFootprintBounds` and `controlYawDegrees` through the contract and the source-validated `controls.movement_keys`; do not use AABB corners or smoothed camera yaw as substitutes.
   - **Files:** `scripts/playtest/probe-core.mjs` and `probe.mjs` (D12); `package.json` (`playtest:probe`).
@@ -401,7 +408,7 @@ Each round has three outcomes, each with a fixed commit shape:
 
 - [ ] 7.1 Closing evidence and delivery readiness. **Commit:** `chore(playtest): close reference-driven agent playtesting evidence`
   - **Records:**
-    - unplanned fixes from the reviews, including task 2.4 (`RDAP-DOOR-TARGET-01`) and prerequisite 2.5 (`T43-P-01`/`T43-P-02`);
+    - unplanned fixes from the reviews, including task 2.4 (`RDAP-DOOR-TARGET-01`), prerequisite 2.5 (`T43-P-01`/`T43-P-02`) and task 2.6 (`RDAP-SHUFFLE-01`);
     - the scenario matrix: every spec scenario mapped to a named test, manual evidence, or not applicable with a reason, and its actual result (G6). The conditional scenarios (blank withheld, decline) get synthetic tests from 3.3 as well as any live evidence;
     - G1–G5 records with honest gaps.
     - A discoverability audit: each new tracked guide/snapshot has a canonical home and parent navigation link; no tracked file depends on `.playtest/` existing; local-only media remains ignored; reference metadata has no `source` or `license` properties.

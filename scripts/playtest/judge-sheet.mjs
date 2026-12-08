@@ -95,21 +95,30 @@ const distance = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 const keys = ['median', 'p10', 'p90'];
 const delta = (a, b) => Object.fromEntries(keys.map((key) => [key, a[key] - b[key]]));
 
-/** Deterministic Fisher-Yates; seed fixed on disk before publishing any pictures. */
+/**
+ * Deterministic Fisher-Yates; seed fixed on disk before publishing any pictures. Each draw is
+ * a well-mixed 32-bit value (a Weyl step through the MurmurHash3 finaliser), and the swap index
+ * comes from its high-order part by rejection, so every order is equally likely. A bare LCG's
+ * low bits cycle with short periods and reach only half of the orders.
+ */
 export function shuffled(ids, seed) {
   const order = [...ids];
   let state = seed >>> 0;
   const next = () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state;
+    state = (state + 0x9e3779b9) >>> 0;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 16), 0x85ebca6b);
+    value = Math.imul(value ^ (value >>> 13), 0xc2b2ae35);
+    return (value ^ (value >>> 16)) >>> 0;
   };
   for (let i = order.length - 1; i > 0; i -= 1) {
-    const limit = Math.floor(0x100000000 / (i + 1)) * (i + 1);
+    const span = i + 1;
+    const bucket = Math.floor(0x100000000 / span);
     let value;
     do {
       value = next();
-    } while (value >= limit);
-    const j = value % (i + 1);
+    } while (value >= bucket * span);
+    const j = Math.floor(value / bucket);
     [order[i], order[j]] = [order[j], order[i]];
   }
   return order;

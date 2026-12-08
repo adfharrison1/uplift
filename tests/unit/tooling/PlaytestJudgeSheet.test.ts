@@ -187,6 +187,35 @@ describe('PlaytestJudgeSheet', () => {
     expect(await f.run()).toBe(2);
     expect(f.errors.join()).toContain('recapture or explanation');
   });
+  it('shuffles every order with near-uniform frequency, including the earlier rounds seeds', async () => {
+    const { shuffled } = await load();
+    const tally = (ids: string[]) => {
+      const counts = new Map<string, number>();
+      for (let seed = 0; seed < 4800; seed += 1) {
+        const order = shuffled(ids, seed).join('');
+        counts.set(order, (counts.get(order) ?? 0) + 1);
+      }
+      return counts;
+    };
+    // 24 orders over 4,800 seeds: 200 each if uniform. A bare LCG's low bits reached only 12.
+    const four = tally(['a', 'b', 'c', 'd']);
+    expect(four.size).toBe(24);
+    for (const count of four.values()) {
+      expect(count).toBeGreaterThan(150);
+      expect(count).toBeLessThan(250);
+    }
+    expect(four.get('abcd') ?? 0).toBeLessThan(250);
+    const two = tally(['a', 'b']);
+    expect([...two.keys()].sort()).toEqual(['ab', 'ba']);
+    for (const count of two.values()) expect(Math.abs(count - 2400)).toBeLessThan(150);
+    // Both earlier rounds' seeds gave the unshuffled order before the fix.
+    for (const seed of [1248905412, 1970458812])
+      expect(shuffled(['a', 'b', 'c', 'd'], seed).join('')).not.toBe('abcd');
+    // Deterministic for a seed, and a permutation of its input.
+    expect(shuffled(['a', 'b', 'c', 'd'], 42)).toEqual(shuffled(['a', 'b', 'c', 'd'], 42));
+    expect([...shuffled(['a', 'b', 'c', 'd'], 42)].sort()).toEqual(['a', 'b', 'c', 'd']);
+  });
+
   it('writes reproducible shuffle before assets/sheet and exposes only neutral images and controls', async () => {
     const f = await fixture();
     expect(await f.run()).toBe(0);
