@@ -395,9 +395,20 @@ it('rehearses legacy bootstrap, guarded activation, adjacent tests and the first
   git('config', 'user.email', 'fixture@example.invalid');
   git('config', 'commit.gpgsign', 'false');
   put('AGENTS.md', '# Legacy guide\n');
-  const legacySource = new URL('../../../.husky/', import.meta.url);
-  const legacyPre = readFileSync(new URL('pre-commit', legacySource), 'utf8');
-  const legacyMessage = readFileSync(new URL('commit-msg', legacySource), 'utf8');
+  const legacySource = (path: string) =>
+    execFileSync(
+      'git',
+      [
+        '-C',
+        fileURLToPath(new URL('../../../', import.meta.url)),
+        '--no-replace-objects',
+        'show',
+        `e084f192af4b9891eb216f823519a024bae7dfd8:${path}`,
+      ],
+      { env, encoding: 'utf8' },
+    );
+  const legacyPre = legacySource('.husky/pre-commit');
+  const legacyMessage = legacySource('.husky/commit-msg');
   put(
     '.husky/pre-commit',
     `#!/bin/sh\nset -e\n${legacyPre}\nprintf "legacy\\n" >>.git/legacy-hooks\n`,
@@ -406,7 +417,7 @@ it('rehearses legacy bootstrap, guarded activation, adjacent tests and the first
   put('.husky/commit-msg', `#!/bin/sh\n${legacyMessage}\n`, 0o755);
   put(
     'scripts/openspec-task-commit-check.mjs',
-    readFileSync(new URL('../../../scripts/openspec-task-commit-check.mjs', import.meta.url)),
+    legacySource('scripts/openspec-task-commit-check.mjs'),
   );
   put('.git/info/exclude', 'node_modules\n');
   symlinkSync(

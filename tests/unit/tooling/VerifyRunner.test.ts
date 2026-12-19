@@ -357,11 +357,13 @@ describe('verification process runner', () => {
 
 describe('pre-commit gate', () => {
   it.each([
-    [0, 0, ['staged']],
-    [3, 3, ['staged']],
-  ] as const)(
-    'propagates lint-staged exit %i as hook status %i',
-    (stagedCode, expectedCode, expectedSteps) => {
+    { pre: 0, staged: 0, post: 0, status: 0, steps: ['pre', 'staged', 'post'] },
+    { pre: 0, staged: 3, post: 0, status: 3, steps: ['pre', 'staged'] },
+    { pre: 4, staged: 0, post: 0, status: 4, steps: ['pre'] },
+    { pre: 0, staged: 0, post: 5, status: 5, steps: ['pre', 'staged', 'post'] },
+  ])(
+    'runs guard/formatter/guard in order for exit codes $pre/$staged/$post',
+    ({ pre, staged, post, status: expectedCode, steps: expectedSteps }) => {
       const foreign = temporary();
       const foreignGit = (...args: string[]) =>
         spawnSync('git', args, { cwd: foreign, encoding: 'utf8', env: fixtureEnvironment() });
@@ -393,9 +395,19 @@ describe('pre-commit gate', () => {
       const index = git('diff', '--cached', '--name-only').stdout;
       writeFileSync(
         join(bin, 'npx'),
-        `#!/bin/sh\n[ "$*" = "lint-staged" ] || exit 90\necho staged >> "$TRACE"\nexit ${stagedCode}\n`,
+        `#!/bin/sh\n[ "$*" = "lint-staged" ] || exit 90\necho staged >> "$TRACE"\nexit ${staged}\n`,
       );
       chmodSync(join(bin, 'npx'), 0o755);
+      writeFileSync(
+        join(bin, 'node'),
+        `#!/bin/sh\ncase "$*" in
+  "scripts/delivery.mjs check --pre") echo pre >> "$TRACE"; exit ${pre} ;;
+  "scripts/delivery.mjs check --post") echo post >> "$TRACE"; exit ${post} ;;
+  *) exit 91 ;;
+esac
+`,
+      );
+      chmodSync(join(bin, 'node'), 0o755);
       const trace = join(directory, 'trace');
       const result = spawnSync('sh', [join(root, '.husky/pre-commit')], {
         cwd: directory,

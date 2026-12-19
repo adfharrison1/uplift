@@ -554,7 +554,10 @@ describe('Clean Architecture & Code Quality Guardrails', () => {
     const preCommitHook = readFileSync(huskyPreCommitPath, 'utf8');
     expect(preCommitHook).toContain('npx lint-staged');
     const commitMsgHook = readFileSync(huskyCommitMsgPath, 'utf8');
-    expect(commitMsgHook).toContain('openspec-task-commit-check.mjs');
+    expect(preCommitHook).toMatch(/check --pre\nnpx lint-staged\n.*check --post/);
+    expect(commitMsgHook).toContain('delivery.mjs check --message');
+    const postCommitHook = readFileSync(join(REPO_ROOT, '.husky/post-commit'), 'utf8');
+    expect(postCommitHook).toContain('delivery.mjs recover --post-commit');
 
     const pkgJson = JSON.parse(readFileSync(packageJsonPath, 'utf8')) as {
       'lint-staged'?: Record<string, ReadonlyArray<string>>;
