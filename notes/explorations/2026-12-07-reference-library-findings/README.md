@@ -1,5 +1,7 @@
 # Reference library findings: world, characters and play
 
+The workflow references in this dated snapshot describe the process at the time of the exploration. Use [Working and delivering](../../../README.md#working-and-delivering) for current work.
+
 **State:** informal research snapshot, not a design decision, feature specification, roadmap commitment or acceptance criteria. The owner supplied the interpretations below while curating the local reference library. These are useful prior observations to revisit; validate them against current Uplift gameplay and discuss with the owner before adopting them.
 
 **Evidence boundary:** the private media, item sidecars and image/video evidence remain in ignored `.playtest/resources/`. Each item below names its local package by ID; the canonical local catalog is [`.playtest/resources/README.md`](../../../.playtest/resources/README.md). Open the original item before making a claim that depends on visual detail, motion, timing or sound. The snapshot retains the conclusions in text so later work can find them even when the local media is unavailable.

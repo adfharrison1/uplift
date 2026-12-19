@@ -25,8 +25,6 @@
     "verify:serial": "npm run format:check && npm run lint && npm run typecheck && npm run test:arch && npm run test:unit",
     "roadmap:next": "node scripts/project-status.mjs roadmap",
     "defects": "node scripts/project-status.mjs defects",
-    "change:archive": "node scripts/archive-change.mjs",
-    "apply:checkpoint": "node scripts/openspec-apply-checkpoint.mjs",
     "playtest:analyse": "node scripts/playtest/analyse.mjs",
     "playtest:media": "node scripts/playtest/media.mjs",
     "playtest:judge": "node scripts/playtest/judge-sheet.mjs",
@@ -49,7 +47,6 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@fission-ai/openspec": "2.2.0",
     "@types/node": "24.19.2",
     "@types/three": "0.186.0",
     "@typescript/native": "npm:typescript@7.0.2",

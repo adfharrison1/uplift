@@ -43,25 +43,22 @@ For one lens (one brief):
 
 Within one slot, fallback is **sequential** (one model at a time). **Parallelism is across slots**, not across fallback steps.
 
-**Task checkpoint:** two lenses → two slots → at most **two** subagents in flight (not four, not two passes on the same lens). If both slots fail at step 1, each slot independently launches step 2 (e.g. two new `composer-2.5-fast` agents in Cursor, or two new parent-inheriting agents in Codex—not another step-1 wave, not `resume`). In Claude, a step-1 failure ends that slot's chain; in Codex, the chain ends only after the parent-session fallback also fails.
+**Elevated delivery or document integrity:** two lenses → two slots → at most **two** subagents in flight (not four, not two passes on the same lens). If both slots fail at step 1, each slot independently launches step 2 (e.g. two new `composer-2.5-fast` agents in Cursor, or two new parent-inheriting agents in Codex—not another step-1 wave, not `resume`). In Claude, a step-1 failure ends that slot's chain; in Codex, the chain ends only after the parent-session fallback also fails.
 
 ## Required counts and concurrency
 
-| Checkpoint                                                            | Independent reviews required                                                                                    | In flight at once                                                                  |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Live OpenSpec proposal ([delivery procedure](delivery.md) § proposal) | **3** auditors (distinct lenses)                                                                                | **3**, or smaller **waves** whose sizes sum to 3 when the harness caps parallelism |
-| Each live OpenSpec implementation task                                | **2** reviewers (correctness/edges/performance; architecture/spec/types/coverage)                               | **2** (exactly one subagent per lens)                                              |
-| Live OpenSpec delivery before archive                                 | **6** reviewers (adversarial; architecture/adherence; performance; testing; logic/simulation; design coherence) | **Up to 6**, or **waves** whose sizes sum to 6                                     |
-| Document integrity (paired fidelity/coherence)                        | **2**                                                                                                           | **2**                                                                              |
-| Root-and-branch slice scouts                                          | **2 or 3** per slice ([root-and-branch-review](../../root-and-branch-review/SKILL.md))                          | Match the slice brief count per wave                                               |
-| uplift-design-notes research                                          | **3** perspectives, then **2** integrity reviewers                                                              | Match each phase’s count                                                           |
+| Checkpoint                                     | Independent reviews required                                                           | In flight at once                    |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------ |
+| Document integrity (paired fidelity/coherence) | **2**                                                                                  | **2**                                |
+| Root-and-branch slice scouts                   | **2 or 3** per slice ([root-and-branch-review](../../root-and-branch-review/SKILL.md)) | Match the slice brief count per wave |
+| uplift-design-notes research                   | **3** perspectives, then **2** integrity reviewers                                     | Match each phase’s count             |
 
-After cutover, use the replacement counts in [root AGENTS](../../../../AGENTS.md#worktree-and-documentation-policy). Keep the six substantive dimensions, G1–G6, and independent first reports. Preserve distinct specialist procedures in this table.
+For delivery and optional proposals, use the counts in [root AGENTS](../../../../AGENTS.md#worktree-and-documentation-policy). Keep the six substantive dimensions, G1–G6, and independent first reports. Preserve distinct specialist procedures in this table.
 
 Rules:
 
 - **One slot = one lens = one brief.** Do not launch a second subagent for the same lens until that lens’s fallback chain finishes (success or every fallback step exhausted).
-- **In-flight cap = required count for that wave** (e.g. task checkpoint: **two** reviewers, not four).
+- **In-flight cap = required count for that wave** (e.g. elevated delivery: **two** reviewers, not four).
 - **Waves:** when parallelism is limited, start the next wave only after the prior wave’s slots complete. Waves reduce concurrency; they do not reduce the total review count.
 
 Record which model slug and reasoning setting completed each review in task or delivery evidence. For inherited Codex reviewers, record that inheritance was used and the parent model/reasoning when known; do not invent a model identity the harness has not exposed.
@@ -77,4 +74,4 @@ Record which model slug and reasoning setting completed each review in task or d
 
 ## Scope
 
-Applies to uplift-review-gates, OpenSpec apply/propose/archive, root-and-branch-review, and uplift-design-notes whenever subagents carry review briefs. The primary agent adjudicates findings. After exhausting a fallback chain, record any required independent slot as unverified until an independent reviewer completes it.
+Applies to uplift-review-gates, root-and-branch-review, and uplift-design-notes whenever subagents carry review briefs. The primary agent adjudicates findings. After exhausting a fallback chain, record any required independent slot as unverified until an independent reviewer completes it.

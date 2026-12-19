@@ -1,5 +1,7 @@
 # Reference-driven agent playtesting exploration
 
+The workflow references in this dated snapshot describe the process at the time of the exploration. Use [Working and delivering](../../../README.md#working-and-delivering) for current work.
+
 **Snapshot date:** 30 November 2026
 
 **Status:** informal context for a possible future proposal; not an active OpenSpec change and not implementation authority

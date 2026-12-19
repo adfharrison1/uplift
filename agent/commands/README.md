@@ -6,4 +6,4 @@ Use these templates when a task calls for the corresponding workflow. Clear scop
 | --------- | ---------------------- | -------------------------------------------------------------------------- |
 | `/verify` | [verify.md](verify.md) | Run typecheck, Clean Architecture boundary checks, and fast unit/sim tests |
 
-OpenSpec workflow commands (`/opsx-propose`, `/opsx-apply`, `/opsx-archive`, `/opsx-explore`, `/opsx-sync`, `/opsx-update`) drive the Spec-Driven Development lifecycle against `openspec/config.yaml`.
+Use the [delivery commands](../../README.md#working-and-delivering) for a scoped commit. The [review gates](../../.agents/skills/uplift-review-gates/SKILL.md) cover optional proposals and delivery.

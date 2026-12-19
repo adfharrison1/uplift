@@ -40,4 +40,4 @@ python3 -I .agents/skills/root-and-branch-review/scripts/quotecheck.py findings.
 
 It checks complete exact source ranges. Command evidence is never executed; exit 2 requires recorded human verification. See [evidence format](references/evidence.md). A quote match proves a citation, not the claim's meaning.
 
-Checkpoint after baseline, hard stop after slice 1, and after each slice 2–6. Record the owner's answers before continuing. Apply only approved content batches, then a separate no-loss restructure, following [document integrity](../uplift-review-gates/references/document-integrity.md). Code/process fixes go through OpenSpec. Propose only the **next** roadmap change; later work remains roadmap entries.
+Checkpoint after baseline, hard stop after slice 1, and after each slice 2–6. Record the owner's answers before continuing. Apply only approved content batches, then a separate no-loss restructure, following [document integrity](../uplift-review-gates/references/document-integrity.md). Code and process fixes follow the scoped delivery controls. Where the owner requests a proposal, cover the **next** roadmap item and keep later work in the roadmap.

@@ -1,5 +1,7 @@
 # Proving-stage physicality and art pipeline
 
+The workflow references in this dated snapshot describe the process at the time of the exploration. Use [Working and delivering](../../../README.md#working-and-delivering) for current work.
+
 **Snapshot date:** 7 December 2026
 
 **Status:** informal context for a future OpenSpec proposal; not a design decision, active roadmap item, feature specification, or implementation authority.

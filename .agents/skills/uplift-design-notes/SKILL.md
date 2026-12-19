@@ -5,23 +5,23 @@ description: Use when the owner supplies raw Uplift design notes, requests a top
 
 # Uplift design notes
 
-Process one topic per cycle, preserving the owner's words and one canonical statement per concept. This workflow researches and integrates design; it does not implement gameplay, generate OpenSpec proposals, commit, or write AGENTS guides.
+Process one topic per cycle, preserving the owner's words and one canonical statement per concept. This workflow researches and integrates design; it does not implement gameplay, draft implementation proposals, commit, or write AGENTS guides.
 
-Use [uplift-review-gates](../uplift-review-gates/SKILL.md) and its [document integrity procedure](../uplift-review-gates/references/document-integrity.md). Read that procedure before editing living documents. Its task sizing and capability-based reviewer briefs supersede older fixed task counts and vendor model names.
+Use [uplift-review-gates](../uplift-review-gates/SKILL.md) and its [document integrity procedure](../uplift-review-gates/references/document-integrity.md). Read that procedure before editing living documents. Use its capability-based reviewer briefs and document placement rules.
 
 ## Locate and research
 
-1. Inspect `git status --short`; use the default checkout and preserve unrelated work. Read `notes/inbox.md`, `DESIGN_NOTES.md` (pillars, rules spine, status index, Where facts live and dispositions), `design/README.md`, relevant feature files, and `openspec/roadmap.yaml`. Config context is a summary, not the roadmap authority. Read source and scoped guides when checking shipped behavior.
+1. Inspect `git status --short`; use the default checkout and preserve unrelated work. Read `notes/inbox.md`, `DESIGN_NOTES.md` (pillars, rules spine, status index, Where facts live and dispositions), `design/README.md`, relevant feature files, and `project/roadmap.yaml`. Read source and scoped guides when checking shipped behavior.
 2. Search `notes/explorations/README.md` and relevant snapshots for prior investigations or owner-stated observations. Treat snapshots as noncanonical evidence: revalidate repository claims and preserve the distinction between owner words, observations, hypotheses and undecided recommendations.
 3. Capture a newly pasted dump verbatim in `notes/inbox.md`, retaining its provenance and existing inbox content; intake records the input, not an approved design decision. Keep raw notes intact while processing. Split the dump into mechanic clusters, keeping coupled ideas together. Present each topic's gist, likely existing canonical home, roadmap fit and conflicts. Research the topic the owner selects; if already selected, proceed without asking again.
 4. Research unfamiliar names before interpreting them; verify external claims against primary sources. Compare each note against existing decisions first. Existing coverage calls for verification and a disposition, not another design section. Raise conflicts with pillars or the rules spine to the owner.
 5. Obtain **three independent research perspectives**, with read-only briefs stating **high reasoning, medium-to-high model**, exact raw wording, relevant accepted constraints and evidence paths; read [subagent reviewer model fallback](../uplift-review-gates/references/subagent-reviewer-models.md) before dispatching. Limited slots mean waves, never fewer perspectives or author self-review.
 
-| Perspective                    | Required assessment                                                                                                                                |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Game design and precedents     | Playable loop, precedents, duration, failure modes and what to take or leave.                                                                      |
-| Codebase and architecture fit  | Actual shipped contracts and consumers, epoch-agnostic layer placement, reuse, roadmap dependencies and a task split using the delivery size rule. |
-| Pacing, hardware and coherence | Economy/storyteller budget, exploits, anti-over-acceleration, accepted decisions and local 2019 Intel i7 / 16 GB / 60 FPS cost.                    |
+| Perspective                    | Required assessment                                                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Game design and precedents     | Playable loop, precedents, duration, failure modes and what to take or leave.                                                         |
+| Codebase and architecture fit  | Actual shipped contracts and consumers, epoch-agnostic layer placement, reuse, roadmap dependencies and a cohesive delivery sequence. |
+| Pacing, hardware and coherence | Economy/storyteller budget, exploits, anti-over-acceleration, accepted decisions and local 2019 Intel i7 / 16 GB / 60 FPS cost.       |
 
 Include constraints that bind the topic: Epoch and Era are synonymous (`epochId`); the intended ladder is data-driven, never a fixed engine count; content names are exemplars; domain/application remain epoch-agnostic; local operation uses no external runtime APIs. Distinguish intended contracts from shipped code.
 
@@ -49,9 +49,9 @@ Read [subagent reviewer model fallback](../uplift-review-gates/references/subage
 - **Fidelity/no-loss:** meaning, verbatim exemplars/stipulations, all raw paragraphs accounted for, no-loss mapping and approval/removal boundaries.
 - **Coherence:** system placement, one canonical statement, pillars/rules spine, shipped/planned status, resolving navigation/roadmap/dispositions, budgets and untouched sections.
 
-These are additional to topic research and final assessment. During live OpenSpec delivery they may be included in the task-review briefs if both receive the necessary evidence and remain independent. Verify findings and correct confirmed in-scope issues before the applicable owner checkpoint.
+These are additional to topic research and final assessment. They may be included in delivery briefs if both reviewers receive the necessary evidence and remain independent. Verify findings and correct confirmed in-scope issues before the applicable owner checkpoint.
 
-Record pre/post whitespace-delimited word counts: root AGENTS targets about 900 and must not exceed **1,050**; config context stays **below 1,500**. DESIGN_NOTES' roughly **14,000** target is aspirational; preserve its accepted larger baseline. Report existing budget debt without claiming compliance. Use focused indexed feature files for overflow; the engineering split remains deferred until the first milestone is delivered. Do not cut owner exemplars to meet a target.
+Record pre/post whitespace-delimited word counts: root AGENTS targets about 900 and must not exceed **1,050**. DESIGN_NOTES' roughly **14,000** target is aspirational; preserve its accepted larger baseline. Report existing budget debt without claiming compliance. Use focused indexed feature files for overflow; the engineering split remains deferred until the first milestone is delivered. Do not cut owner exemplars to meet a target.
 
 After a batch, or on request, run the design-note assessment separately from routine delivery. Retain the **three independent final-assessment perspectives**: terminology (Epoch/Era, exemplar versus engine IDs, time vocabulary); roadmap (duplicates, dependencies and delivery sizing); code versus docs (claims checked against actual schemas, consumers and tests). Use the same capability briefs and wave rule. Present verified contradictions and concrete proposed fixes; owner approval precedes new coherence edits. Preserve rejected findings and reasons.
 

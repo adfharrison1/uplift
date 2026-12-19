@@ -24,7 +24,7 @@
 
 ## Approved amendments, then a separate restructure
 
-Design-document amendments may be applied directly as approved review output. Code, tests, skills and shipped-code AGENTS rewrites go through OpenSpec delivery. Neither the review nor its recommendation authorizes implementation or commits without the applicable owner checkpoint. Use the default checkout and preserve unrelated work.
+Design-document amendments may be applied directly as approved review output. Code, tests, skills and shipped-code AGENTS rewrites follow the scoped delivery controls. Neither the review nor its recommendation authorizes implementation or commits without the applicable owner checkpoint. Use the default checkout and preserve unrelated work.
 
 For each approved content batch: give one applier its exact amendment IDs, the register, written rulings and binding punch list. Follow [document integrity](../../uplift-review-gates/references/document-integrity.md), match current verbatim anchors, apply only that batch, and report applied/skipped IDs plus every interpretation. Run `npm run verify`, then read [subagent reviewer model fallback](../../uplift-review-gates/references/subagent-reviewer-models.md) and obtain independent fidelity and coherence reviews. Fidelity compares the diff to the accepted inputs and protects untargeted content. Coherence reads the resulting docs, statuses, links and dependencies. Verify and fix findings, rerun checks, present the concrete diff and commit only after the owner's applicable approval.
 

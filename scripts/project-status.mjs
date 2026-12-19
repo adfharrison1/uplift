@@ -17,7 +17,6 @@ import { pathToFileURL } from 'node:url';
 import process from 'node:process';
 import { parseDocument, stringify as yamlStringify } from 'yaml';
 import { z } from 'zod';
-import { buildSpecProof, proofEngine, supportedProofEngines } from './archive-spec-proof.mjs';
 import {
   check,
   digest,
@@ -783,7 +782,8 @@ const receiptSchema = z
     retained_evidence: z.array(locatorSchema).optional(),
     spec_sync: z
       .object({
-        engine: z.enum(supportedProofEngines),
+        // Historical receipt adapters remain readable after their builders are retired.
+        engine: z.enum(['openspec-1.14.3', 'openspec-2.2.0']),
         targets: z.record(z.string(), hash.nullable()),
       })
       .strict()
@@ -1098,7 +1098,6 @@ export function readLegacyRecordState(root, options) {
   return attachResolutions(root, 'legacy', { project, receipts, journal }, options);
 }
 
-const repositoryState = readLegacyRecordState;
 function assertClean(state) {
   if (!state.reconciliation.ok) fail('RECONCILE', state.reconciliation.diagnostics.join('; '));
   checkProject(state.project);
@@ -1169,7 +1168,7 @@ export function pendingLegacyRecovery({ project, receipts, reconciliation }) {
       const { receipt } = receipts.find((item) => item.receipt.change_id === id);
       if (project.inventory.active.includes(id)) {
         preMoveCheck(project.root, project, receipt);
-        return `${id} is prepared before the move. Use npm run change:archive -- ${id} --resume or npm run defects -- reconcile --cancel --change ${id}`;
+        return `${id} is prepared before the move. Recover it in the prior checkout before switching sources.`;
       }
       const plan = journalFor(receipt);
       for (const [key, path] of [
@@ -1181,193 +1180,10 @@ export function pendingLegacyRecovery({ project, receipts, reconciliation }) {
             'CONFLICT',
             `pending archive ${id}: ${path} preimage changed; preserve both stores and inspect`,
           );
-      return `${id} moved and still needs finalization. Use npm run defects -- reconcile --repair --change ${id}`;
+      return `${id} moved and still needs finalization. Recover it in the prior checkout before switching sources.`;
     })
     .join('\n');
 }
-function locked(root, options, action) {
-  const run = () => {
-    if (activeRecordSource(root) !== 'legacy')
-      fail('RECORD_SOURCE', 'legacy archive writer is inactive');
-    return action();
-  };
-  return options?.lock === false ? run() : withProjectLock(root, run);
-}
-export function prepareArchive(root, id, options = {}) {
-  return locked(root, options, () => {
-    check(ID, id, 'change ID');
-    const state = repositoryState(root);
-    assertClean(state);
-    const { project } = state;
-    if (!project.inventory.active.includes(id)) fail('ARCHIVE', `missing active change ${id}`);
-    const records = project.ledger.entries.filter((e) => e.fixing_change === id);
-    for (const record of records)
-      if (record.status !== 'verified')
-        fail('ARCHIVE', `${record.id}: owned defect must be verified`);
-    const path = receiptPath(project.inventory, id);
-    if (optionalBytes(root, path) !== null) fail('CONFLICT', `preexisting receipt: ${path}`);
-    const receipt = {
-      schema_version: 1,
-      protocol: 'v1',
-      change_id: id,
-      state: 'prepared',
-      ledger_base_revision: project.ledger.revision,
-      roadmap_row_sha256: digest(canonical(project.roadmap.entries.find((e) => e.id === id))),
-      records_sha256: digest(canonical(records)),
-      records,
-      resolved: [],
-      ...(options.retainedEvidence
-        ? {
-            retained_evidence: check(
-              z.array(locatorSchema),
-              options.retainedEvidence,
-              'retained evidence',
-            ),
-          }
-        : {}),
-      spec_sync: { engine: proofEngine, targets: {} },
-      preimages: {
-        ledger: project.ledgerBytes,
-        roadmap: project.roadmapBytes,
-        files: snapshotFiles(root, ['openspec/specs', `openspec/changes/${id}`]),
-      },
-      targets: targetsFor(project.ledger, project.roadmap, id, records),
-    };
-    receipt.spec_sync = {
-      engine: proofEngine,
-      targets: specTargets(receipt).length
-        ? (options.buildSpecProof ?? buildSpecProof)(root, id)
-        : {},
-    };
-    validateReceipt(receipt);
-    // Builder work is read-only, but its inputs must still match the durable snapshot.
-    preMoveCheck(root, readProject(root), receipt);
-    const referenceChecker = createReferenceChecker(root, project.inventory);
-    for (const reference of receipt.retained_evidence ?? []) referenceChecker(reference);
-    atomicWrite(root, path, stringify(receipt), null);
-    options.onStep?.('prepared-receipt-written');
-    atomicWrite(root, JOURNAL, stringify(journalFor(receipt)), null);
-    options.onStep?.('journal-written');
-    return receipt;
-  });
-}
-function recoveryState(root, id) {
-  check(ID, id, 'change ID');
-  const state = repositoryState(root);
-  const item = state.receipts.find((r) => r.receipt.change_id === id);
-  if (!item) fail('RECEIPT', `missing receipt ${id}`);
-  if (state.journal && !same(state.journal, journalFor(item.receipt)))
-    fail('CONFLICT', `journal/receipt conflict ${id}`);
-  if (state.receipts.some((r) => r.receipt.change_id !== id && r.receipt.state === 'prepared'))
-    fail('CONFLICT', 'another transaction is pending');
-  return { ...state, item };
-}
-export function cancelArchive(root, id, options = {}) {
-  return locked(root, options, () => {
-    const state = recoveryState(root, id);
-    const { receipt } = state.item;
-    if (receipt.state !== 'prepared') fail('ARCHIVE', 'cannot cancel finalized archive');
-    preMoveCheck(root, state.project, receipt);
-    if (currentHash(root, state.item.path) !== digest(state.item.bytes))
-      fail('CONFLICT', 'receipt hash conflict');
-    if (state.journal) {
-      if (currentHash(root, JOURNAL) !== digest(stringify(journalFor(receipt))))
-        fail('CONFLICT', 'journal hash conflict');
-      unlinkSync(safePath(root, JOURNAL));
-      options.onStep?.('journal-removed');
-    }
-    // A crash here leaves an intact prepared receipt, which resume/cancel can recover.
-    preMoveCheck(root, readProject(root), receipt);
-    if (currentHash(root, state.item.path) !== digest(state.item.bytes))
-      fail('CONFLICT', 'receipt hash conflict');
-    unlinkSync(safePath(root, state.item.path));
-    options.onStep?.('receipt-removed');
-    return { state: 'canceled', change_id: id, ids: receipt.records.map((e) => e.id) };
-  });
-}
-export function resumeArchive(root, id, options = {}) {
-  return locked(root, options, () => {
-    const state = recoveryState(root, id);
-    if (
-      state.project.inventory.archives.some(
-        (a) => archiveChangeId(state.project.inventory, a) === id,
-      )
-    )
-      return repairArchive(root, id, { lock: false });
-    preMoveCheck(root, state.project, state.item.receipt);
-    if (specTargets(state.item.receipt).length) {
-      if (
-        !state.item.receipt.spec_sync ||
-        !same(
-          (options.buildSpecProof ?? buildSpecProof)(root, id),
-          state.item.receipt.spec_sync.targets,
-        )
-      )
-        fail('SPEC_SYNC', 'prepared sync outcome proof differs from the supported CLI builder');
-      preMoveCheck(root, readProject(root), state.item.receipt);
-    }
-    checkProject(state.project);
-    if (!state.journal) atomicWrite(root, JOURNAL, stringify(journalFor(state.item.receipt)), null);
-    return state.item.receipt;
-  });
-}
-export function repairArchive(root, id, options = {}) {
-  return locked(root, options, () => {
-    const state = recoveryState(root, id);
-    const { receipt } = state.item;
-    if (
-      !state.project.inventory.archives.some(
-        (a) => archiveChangeId(state.project.inventory, a) === id,
-      )
-    )
-      fail('ARCHIVE', 'archive not moved; use explicit resume or cancel');
-    if (!state.journal && receipt.state === 'finalized') {
-      assertClean(state);
-      return { state: 'finalized', change_id: id };
-    }
-    const plan = journalFor(receipt);
-    for (const [key, path] of [
-      ['ledger', LEDGER],
-      ['roadmap', ROADMAP],
-    ])
-      if (![plan.before[key], plan.after[key]].includes(currentHash(root, path)))
-        fail('CONFLICT', `transaction ${path} hash conflict`);
-    const finalized = {
-      ...receipt,
-      state: 'finalized',
-      resolved: receipt.records.map((entry) => resolvedEntry(entry)),
-    };
-    if (!state.journal) atomicWrite(root, JOURNAL, stringify(plan), null);
-    for (const [key, path] of [
-      ['ledger', LEDGER],
-      ['roadmap', ROADMAP],
-    ])
-      if (currentHash(root, path) === plan.before[key]) {
-        atomicWrite(root, path, receipt.targets[key], plan.before[key]);
-        options.onStep?.(`${key}-written`);
-      }
-    if (receipt.state !== 'finalized') {
-      atomicWrite(root, state.item.path, stringify(finalized), digest(state.item.bytes));
-      options.onStep?.('finalized-receipt-written');
-    }
-    // Verify all finalized consumers before removing the last durable recovery marker.
-    const finalState = repositoryState(root);
-    const withoutJournal = reconcileProject(
-      finalState.project,
-      finalState.receipts,
-      null,
-      finalState.resolutions,
-    );
-    if (!withoutJournal.ok) fail('RECONCILE', withoutJournal.diagnostics.join('; '));
-    checkProject(finalState.project);
-    if (currentHash(root, JOURNAL) !== digest(stringify(plan)))
-      fail('CONFLICT', 'journal hash conflict');
-    unlinkSync(safePath(root, JOURNAL));
-    options.onStep?.('journal-removed');
-    return { state: 'finalized', change_id: id, ids: receipt.records.map((e) => e.id) };
-  });
-}
-
 function options(args, allowed, positional = 0) {
   const result = {};
   const values = args.slice(0, positional);
@@ -1376,8 +1192,7 @@ function options(args, allowed, positional = 0) {
   for (let i = positional; i < args.length; i++) {
     const key = args[i];
     if (!allowed.includes(key) || key in result) fail('CLI', `unknown or duplicate option ${key}`);
-    if (['--json', '--include-resolved', '--check', '--repair', '--cancel'].includes(key))
-      result[key] = true;
+    if (['--json', '--include-resolved', '--check', '--repair'].includes(key)) result[key] = true;
     else {
       const value = args[++i];
       if (value === undefined || value.startsWith('--'))
@@ -1441,24 +1256,12 @@ export function execute(root, args, hooks) {
     };
   }
   if (command === 'reconcile') {
-    const { flags } = options(rest, [
-      '--check',
-      '--repair',
-      '--cancel',
-      '--change',
-      '--operation-id',
-      '--json',
-    ]);
-    if (['--check', '--repair', '--cancel'].filter((k) => flags[k]).length !== 1)
+    const { flags } = options(rest, ['--check', '--repair', '--operation-id', '--json']);
+    if (Boolean(flags['--check']) === Boolean(flags['--repair']))
       fail('CLI', 'choose exactly one reconcile mode');
-    if (flags['--operation-id']) {
-      if (!flags['--repair'] || flags['--change'])
-        fail('CLI', '--operation-id requires --repair without --change');
+    if (flags['--repair'])
       return repairRecordResolution(root, required(flags, '--operation-id'), hooks);
-    }
-    if (flags['--repair']) return repairArchive(root, required(flags, '--change'));
-    if (flags['--cancel']) return cancelArchive(root, required(flags, '--change'));
-    if (flags['--change']) fail('CLI', '--change requires recovery mode');
+    if (flags['--operation-id']) fail('CLI', '--operation-id requires --repair');
     const state = readRecordState(root, activeRecordSource(root), { unchecked: true });
     assertClean(state);
     return {

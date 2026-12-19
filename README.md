@@ -56,7 +56,7 @@ Verification buffers each check’s output and prints failure diagnostics togeth
 
 ## Review workflows
 
-[Delivery review gates](.agents/skills/uplift-review-gates/SKILL.md) define proposal, per-task and final independent reviews, consumer evidence, task sizing and document integrity. [Periodic root-and-branch review](.agents/skills/root-and-branch-review/SKILL.md) covers the whole project through baseline inspection, blind challenges, owner decisions and approved amendment batches. The [project skill index](AGENTS.md#project-skills) links all workflows. Claude can use `/root-and-branch-review` through the tracked skill symlink.
+[Delivery review gates](.agents/skills/uplift-review-gates/SKILL.md) define independent review for scoped delivery and optional proposals, consumer evidence and document integrity. [Periodic root-and-branch review](.agents/skills/root-and-branch-review/SKILL.md) covers the whole project through baseline inspection, blind challenges, owner decisions and approved amendment batches. The [project skill index](AGENTS.md#project-skills) links all workflows. Claude can use `/root-and-branch-review` through the tracked skill symlink.
 
 The portable quotechecker checks full source quotations and marks command evidence for human verification without executing commands. Its Python regression suite is separate from ordinary Node verification:
 
@@ -66,15 +66,15 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/tooling -p 'test
 
 ## Toolchain sources
 
-[package.json](package.json) is the source for exact dependency pins, supported Node engines, scripts and overrides; [.nvmrc](.nvmrc) selects the development runtime. Use `nvm use` before installing or verifying. The native TypeScript compiler and its JavaScript AST compatibility package are pinned there separately. Security attestations are not duplicated in this guide. OpenSpec ships as the pinned devDependency `@fission-ai/openspec` (see [`proofEngine`](scripts/archive-spec-proof.mjs)); archive and spec-sync proof prefer that install before a globally installed CLI.
+[package.json](package.json) is the source for exact dependency pins, supported Node engines, scripts and overrides; [.nvmrc](.nvmrc) selects the development runtime. Use `nvm use` before installing or verifying. The native TypeScript compiler and its JavaScript AST compatibility package are pinned there separately. Security attestations are not duplicated in this guide.
 
 ## Working and delivering
 
-Start a clear, scoped fix when asked and show the verified result. A study or observation request authorizes inspection. A bounded visual experiment can use reversible edits, real controls and a comparison. “Keep this” retains the chosen work and prepares it for delivery while allowing further iteration. An explicit commit request supplies authority for the stated scope. Follow the current task checkpoint for live OpenSpec work. After cutover, a scoped commit request can proceed through the replacement checks without a duplicate approval request.
+Start a clear, scoped fix when asked and show the verified result. A study or observation request authorizes inspection. A bounded visual experiment can use reversible edits, real controls and a comparison. “Keep this” retains the chosen work and prepares it for delivery while allowing further iteration. An explicit commit request supplies authority for the stated scope. Proceed through the delivery checks on that authority.
 
 Use Superpowers planning when it helps or the owner requests it. A clear implementation request can proceed directly through verification and a result. A plan, proposal, roadmap or defect entry, separate pre-result review, early commit, worktree switch or execution handoff needs a reason in the task. Ask for a formal proposal only when the work calls for one. Draft requested proposals through the applicable policy and stop for owner acceptance.
 
-Today, `npm run verify`, lint-staged, the OpenSpec task-message hook and the existing record commands remain active. The replacement commands are available for isolated rehearsals now. Use them for live delivery after the coordinated hook and record cutover.
+Run `npm run verify` independently throughout development. For a requested commit, verify and review the exact combined candidate, record the ordered steps against the pre-change policy and use the enabled hooks. Lint-staged runs between two guard checks. The commit-message hook verifies the prepared subject and the post-commit hook completes delivery readback and archival.
 
 ```text
 node scripts/delivery.mjs prepare --draft input.json
@@ -84,7 +84,7 @@ node scripts/delivery.mjs commit
 node scripts/delivery.mjs recover [id]
 ```
 
-Draft describes the candidate. Full preparation verifies the candidate and registers an intent. Check inspects the next step. Commit requires recognized active guard hooks. Recover reconciles an interrupted delivery. See the [agent guide](AGENTS.md#worktree-and-documentation-policy) and [verification command](agent/commands/verify.md).
+For a draft, provide an input JSON file with `id`, `base`, `scope` and ordered `steps`. Each step names its kind, commit message, whether tests follow, and a Git patch for that step. Draft reports the resulting trees, evidence binding and required review count. Full preparation adds scoped authorization, reviewers and findings with evidence bound to that draft, then verifies the combined candidate and registers the intent. Check inspects the next staged step. Commit requires recognized active guard hooks. Recover an interrupted delivery with its intent ID and the exact recorded history prefix. If only archival failed, retry recovery on the completed intent. See the [agent guide](AGENTS.md#worktree-and-documentation-policy) and [verification command](agent/commands/verify.md).
 
 ## Agent playtesting tools
 
@@ -188,9 +188,9 @@ The codebase follows strict Clean Architecture inward dependency rules (`interfa
 
 ## Roadmap and defect status
 
-`npm run roadmap:next -- --json` validates the roadmap against actual active/archive directories and reports active proposals before selecting eligible planned work in declared order. Completion requires an archive or an evidenced review disposition; validation links do not become dependencies. `npm run defects -- list --json` lists active records; add `--include-resolved` for terminal receipt records or `--status open` to filter. These commands are read-only.
+`npm run roadmap:next -- --json` validates the ordered roadmap against the portable record index and reports eligible work in declared order. The index retains historical active and archived identities. An optional proposal does not change the roadmap status. Record completed work with its evidence-backed review disposition. Historical completions retain their original receipt or evidenced review disposition. Validation links do not become dependencies. `npm run defects -- list --json` lists active records; add `--include-resolved` for terminal receipt records or `--status open` to filter. These commands are read-only.
 
-The tracked ledger is `openspec/defect-ledger.yaml`. IDs, severity, fixing owner and workflow status are separate. Open records enter through a JSON input containing `id`, `summary`, `source` (an array of path/anchor/description objects), `severity`, `status` and `fixing_change`. Parked inputs also require `parked_reason` and `revisit_when`; their owner may be null. Split findings use `parent_id`.
+The tracked ledger is `project/defect-ledger.yaml`. The ordered roadmap is `project/roadmap.yaml`. IDs, severity, fixing owner and workflow status are separate. Open records enter through a JSON input containing `id`, `summary`, `source` (an array of path/anchor/description objects), `severity`, `status` and `fixing_change`. Parked inputs also require `parked_reason` and `revisit_when`; their owner may be null. Split findings use `parent_id`.
 
 ```sh
 npm run defects -- add --file finding.json --expect-ledger-revision 0
@@ -210,57 +210,19 @@ Mutation inputs must be repository-relative JSON files. Commands reject unknown 
 | verified    | open, in_progress, blocked      |
 | parked      | open                            |
 
-Every transition needs a reason. Use `--blocker`, `--revisit-when` and `--owner` for destination prerequisites; `--owner null` deliberately unschedules parked work. Leaving blocked/parked clears obsolete current fields while retaining history. Verification uses `--evidence evidence.json`, with a `fix_ref`, successful `tests` records (command/outcome/locator), and independent `reviews` records (reviewer/brief/disposition/locator). Git fixes use `{ "kind": "git", "commit": "<commit object ID>" }`. File references use `{ "kind": "repo", "path": "proof.md", "sha256": "<digest>" }` or `{ "kind": "change", "change_id": "example", "relative_path": "proof.md", "sha256": "<digest>" }`; the latter survives archive moves. Files beneath active changes must use a change locator. Referenced files must be tracked. Commands validate retained evidence; they never execute evidence commands or establish semantic correctness.
+Every transition needs a reason. Use `--blocker`, `--revisit-when` and `--owner` for destination prerequisites. `--owner null` unschedules parked work. Leaving blocked or parked clears the obsolete current fields and keeps history. Verification uses `--evidence evidence.json` with a `fix_ref`, successful `tests` (command, outcome and locator) and independent `reviews` (reviewer, brief, disposition and locator). Git fixes use `{ "kind": "git", "commit": "<commit object ID>" }`. For tracked current evidence use `{ "kind": "repo", "path": "proof.md", "sha256": "<digest>" }`. For relocated evidence use a reachable commit, path and original digest. Existing change locators still resolve through the retained record index. The commands check evidence identity and leave semantic judgment to verification and review.
 
 Verified ownership, summary and core evidence changes require a transition out of verified first. Supplementary evidence may be added while verification remains intact. Keep evidence files immutable: an externally changed historical digest fails closed, including a requested reopening. Restore the retained original bytes and put new evidence in a separate file before recording the new decision; never rewrite historical events to conceal the mismatch. Resolved records remain immutable in receipts; `defects reopen OLD --new-id NEW --owner example --reason 'Recurrence' --expect-ledger-revision N` creates a linked successor.
 
-Reconciliation detects missing nonlegacy receipts, bypass archives and pending cleanup even after active rows disappear. For an existing supported transaction, `npm run defects -- reconcile --repair --change example` finishes only matching before/after states; `--cancel --change example` removes generated state only before the move with intact preimages. Conflicts preserve files for inspection. All writers share an exclusive project lock, hash rechecks and atomic replacement. A stale lock is never stolen: inspect its reported PID and remove it only after confirming no writer remains. Direct editors ignoring the lock remain outside its serialization guarantee.
+Reconciliation checks the historical receipts and detects incomplete defect resolutions. Writers within the checkout share an exclusive lock, hash rechecks and atomic replacement. For a stale lock, inspect its reported PID and confirm the writer has stopped before recovery.
 
-Resolve a verified defect independently of an archive with the command below. The operation keeps its owner and evidence, creates one terminal receipt and advances the ledger once. Use the same operation ID and arguments to retry. A different request with that ID is rejected.
+Resolve a verified defect with the command below. The operation keeps its owner and evidence, creates one terminal receipt and advances the ledger once. Use the same operation ID and arguments to retry. A different request with that ID is rejected.
 
 ```sh
 npm run defects -- resolve EXAMPLE --expect-revision 3 --expect-ledger-revision 12 --operation-id example-resolution --reason 'Independent verification passed'
 npm run defects -- reconcile --repair --operation-id example-resolution
 ```
 
-A prepared resolution blocks defect reads and further writes until repair verifies the preimages and finishes the operation. The repair command above selects a resolution by operation ID. The preceding archive command selects by change ID. Test and review evidence can name a reachable Git commit, repository path and SHA-256 digest when the working file has moved.
+A prepared resolution blocks defect reads and further writes until repair verifies the preimages and finishes the operation. The repair command above selects a resolution by operation ID. Test and review evidence can name a reachable Git commit, repository path and SHA-256 digest when the working file has moved.
 
-### Rehearse portable project records
-
-The legacy source owns writes in the current checkout. Rehearse the portable source in a disposable full clone with history and dependencies available. In that clone, build and compare the candidate from the current committed baseline.
-
-```sh
-node --input-type=module -e 'import {prepareRecordCandidate} from "./scripts/project-records.mjs"; prepareRecordCandidate(process.cwd(), process.argv[1]);' "$(git rev-parse HEAD)"
-node scripts/project-records.mjs compare --legacy --candidate
-```
-
-Comparison checks the declared order, stable archive identities, full defect history and verified receipt bytes. It reports differing fields and exits nonzero on a mismatch. Keep both stores while rehearsing activation. The source selector changes under the shared lock after both expected source fingerprints and parity pass. A pending legacy archive stays with its legacy recovery commands until it finishes. Build a fresh candidate after recovery. If a portable write follows activation, the old preimage cannot be restored directly. Reconciliation fences writes, copies the accepted ledger and terminal receipts into the inactive legacy store, compares the stores again and selects legacy only when they agree.
-
-Keep the durable fence at `openspec/.project-status.lock` while portable authority is selected. It has no process ID and is released by the checked handoff to legacy. A prepared store requires its explicit source selector. If the selector is missing or corrupt, inspect and restore it before resuming writes.
-
-Activation verifies immutable Git bytes for evidence whose legacy paths will be withdrawn. A new evidence file needs an explicit Git locator if its working path will disappear. Rollback reconciliation checks that the legacy reader can resolve the accepted records and their evidence before writing intent.
-
-### Archive and recovery
-
-After the owner approves archive, run `npm run change:archive -- example` from the repository root. The installed OpenSpec CLI must be on PATH; the wrapper uses the current Node runtime and disables CLI telemetry/version network checks. It accepts only a safe change ID and optional `--resume`; external stores, skip-spec/validation flags and lock overrides are unsupported.
-
-Delta-bearing preparation uses the installed CLI's read-only merge builder to retain exact expected main-spec hashes or absence for retirement. The adapter's supported version is pinned in [`proofEngine`](scripts/archive-spec-proof.mjs); unsupported versions fail before preparation or pre-move resume and need a compatibility review and installed-CLI smoke. This calls no sync/archive operation. Inputs are rechecked before receipt writes and before the single full CLI archive.
-
-Preflight checks the resolved local context/list/status roots, schema-tracked artifact/task completion, six retained final reviews, strict validation and reconciled graph/ledger. Every owned defect must be verified; parked findings still assigned to the change block archive. Already synchronized/conflicting deltas require inspection. Do not manually sync before archive. One full CLI archive performs spec synchronization and the move, then the wrapper finalizes matching receipt/ledger/roadmap state and reads the combined list and reconciliation before reporting success.
-
-Use the [compact evidence package](.agents/skills/uplift-review-gates/references/delivery.md#compact-evidence-package) for tracked task and review records.
-
-Before requesting archive approval, retain `final-reviews.yaml` inside the active change with `schema_version: 1`, `change_id`, and exactly six `reviews`. Each review has `dimension`, a distinct nonempty `reviewer`, nonempty `brief`, `disposition: passed`, and `locator` using the tracked, digested file-reference format above. Required dimensions are `adversarial`, `architecture-adherence`, `performance`, `testing`, `logic-integrity` and `design-coherence`, each once. Use change locators for files that move with a change. Review proof must be an immutable snapshot outside the main-spec output tree. The receipt retains these locators so direct repair and reconciliation also validate repository and other-change proof after a move. This record verifies evidence presence/integrity; independent judgment, G1–G6 and owner approval remain the review workflow's responsibility. Do not manufacture passed reviews to satisfy preflight.
-
-The prepared `defect-resolution.yaml` travels with the change; `openspec/archive-transaction.yaml` retains recovery intent. Every new archive needs a finalized receipt, including archives with no defects. All original change files are bound to the receipt’s preimage digests, including the final-review manifest and proof files. Repair, listing and reconciliation reject changed or missing archived originals; restore their retained bytes and use new supplementary files for later evidence. Main specs are excluded from this archived-original check because synchronization intentionally updates them. Actual CLI naming is reconciled against declared roadmap IDs: an original valid date-prefixed ID remains intact, and ambiguous or invalid calendar-prefixed identities are rejected before the move. Never rename a destination manually.
-
-Moved transactions remain pending until their main-spec outputs match the retained sync proof, including finalized receipts whose journal still exists. Direct repair, listing and reconciliation fail closed when the CLI moved the change but rolled back spec outputs. Preserve the transaction and inspect/restore the intended output before recovery; never rearchive the moved change. Recovery uses retained hashes without an installed CLI. Finalized receipts with no journal allow subsequent legitimate main-spec edits.
-
-| Observed state                                       | Explicit action                                                                                                                                                              |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Failed before move; preimages intact                 | `npm run change:archive -- example --resume` refreshes checks and continues the prepared transaction.                                                                        |
-| Cancel before move                                   | `npm run defects -- reconcile --cancel --change example` removes only generated state, preserving original files.                                                            |
-| Moved; cleanup interrupted                           | `npm run defects -- reconcile --repair --change example`, or the wrapper's `--resume`, finishes matching state without running archive again. Repeated repair is idempotent. |
-| Conflicting edits, bypass archive or missing receipt | Preserve evidence and inspect; do not guess a repair, rewrite history or extend legacy exemptions.                                                                           |
-
-Even a nonzero CLI result is checked against actual directories. Pending listings retain affected IDs when ledger cleanup has already happened; successful cleanup requires receipt, roadmap, combined-list and reconciliation readback. Cancellation after the move is refused. The shared lock covers synchronous preflight through finalization; arbitrary editors ignoring it can still race after the last hash check.
+The portable selector and index bind the accepted baseline and retained evidence. Preserve the original receipt bytes. A missing or corrupt selector blocks use of the store. Diagnose conflicts from the accepted revision and receipts before restoring a preimage.

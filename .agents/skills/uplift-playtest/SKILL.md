@@ -28,7 +28,7 @@ Select the narrowest workflow from the owner's intent. Announce the selected mod
 
 “Keep this” retains the selected experiment for iteration. A recorded pick can guide later work within its stated scope. Ask before widening the experiment or promoting a preference to a requirement. Follow the [live delivery controls](../../../README.md#working-and-delivering) for a requested commit.
 
-The playtest architecture checks resolve every matrix file, command, test target and glob, and enforce each active proposal's agent-workflow impact class. Passing them does not demonstrate model routing.
+The playtest architecture checks resolve each maintenance matrix file, command, test target and glob. Review agent-workflow impact through the [delivery procedure](../uplift-review-gates/references/delivery.md#optional-proposals). Assess model routing separately.
 
 ## Diagnostic guides
 

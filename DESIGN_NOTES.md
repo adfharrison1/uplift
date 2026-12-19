@@ -1,6 +1,6 @@
 # Uplift Design Notes
 
-> **How to read this file.** This is the design home, organised by system. It is a direction with room to add and modify, not a frozen spec (P5): read every verb about unshipped behaviour as "will". Each heading carries one status mark: `shipped` (in code, or in force for a rule or a record), `partial` (some shipped, the rest planned) or `planned` (no code yet). Planned behaviour carries a `(planned: <roadmap id>)` mark. A planned section is planned unless a sentence in it is tagged `(shipped)`, which names existing code that planned text builds on. Distant features keep a short summary here and a `Detail:` pointer to a file under `design/`. Change ids live in this file, under `design/` and under `openspec/` only. Cross-references name sections by title, never by number. Root and section guides describe shipped code; planned behaviour remains here. Historical review evidence is retained unchanged under `reviews/`.
+> **How to read this file.** This is the design home, organised by system. It is a direction with room to add and modify, not a frozen spec (P5): read every verb about unshipped behaviour as "will". Each heading carries one status mark: `shipped` (in code, or in force for a rule or a record), `partial` (some shipped, the rest planned) or `planned` (no code yet). Planned behaviour carries a `(planned: <roadmap id>)` mark. A planned section is planned unless a sentence in it is tagged `(shipped)`, which names existing code that planned text builds on. Distant features keep a short summary here and a `Detail:` pointer to a file under `design/`. Use roadmap IDs in planning and design records. Cross-references name sections by title, never by number. Root and section guides describe shipped code; planned behaviour remains here. Historical review evidence is retained unchanged under `reviews/`.
 
 ## Where facts live
 
@@ -10,10 +10,10 @@ One owner per duplicated fact. Other files point at the owner and do not restate
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Epoch ladder (default 7-epoch arc)          | The "Epoch ladder and operative rotation" section of this file (no epoch-ladder blueprint exists in code yet)                                   |
 | Dependency versions                         | `package.json` and `.nvmrc` only                                                                                                                |
-| Verify steps and budget                     | `package.json` scripts and `scripts/verify.mjs`; root `AGENTS.md` Quick Verify; measured delivery evidence under `openspec/`                    |
+| Verify steps and budget                     | `package.json` scripts and `scripts/verify.mjs`; root `AGENTS.md` Quick Verify; retained delivery evidence in Git                    |
 | Layer rules                                 | root `AGENTS.md` plus `tests/architecture`                                                                                                      |
-| Roadmap order and `depends_on`              | `openspec/roadmap.yaml`                                                                                                                         |
-| Review gates                                | the `uplift-review-gates` skill and root README command guide (review gates, roadmap/defect/archive tooling and documentation truth checks shipped)                                            |
+| Roadmap order and `depends_on`              | `project/roadmap.yaml`                                                                                                                         |
+| Review gates                                | the `uplift-review-gates` skill and root README command guide (delivery review, portable records and documentation truth checks)                                            |
 | Implementation numeric facts                | Source constants and documentation truth checks. The seven-epoch default is design content, not an engine constant. |
 | Bridge access policy                        | "Bridge lock" under Engineering rules; operational contracts in `src/interfaces/README.md`                                                      |
 | Session archive/recovery policy             | "Telemetry policy" under Engineering rules; recovery procedure in `src/infrastructure/README.md`                                                |
@@ -71,7 +71,7 @@ Each section is `shipped`, `partial` or `planned`, with the roadmap ids that own
 | Design file: `design/rival-archetypes-and-tells.md`              | planned                                                                                                               | `06-rivals-remote-evidence`, `09a-doomsday-clocks-and-rival-unveiling`                                                                                                                                                                                                                                                                         |
 | Design file: `design/epoch-ladder-skins-and-rotation.md`         | planned                                                                                                               | `10-crew-handoff`, `10-registry-swap-and-legacy`, `11-epoch-ending-and-handoff-hook`                                                                                                                                                                                                                                                           |
 | Design file: `design/look-library.md` | partial (library home, checks and judge tooling shipped; no entries until the owner runs a real round) | none scheduled; owner-initiated |
-| Open, parked and dispositions                                    | partial                                                                                                               | `openspec/roadmap.yaml` parked entries                                                                                                                                                                                                                                                                                                         |
+| Open, parked and dispositions                                    | partial                                                                                                               | `project/roadmap.yaml` parked entries                                                                                                                                                                                                                                                                                                         |
 
 ## Frame and pillars (partial)
 
@@ -143,7 +143,7 @@ Future Sound Lab `PUT /api/audio-patches` (planned: 05a-sound-lab) and Pacing La
 
 #### Verification (shipped)
 
-Delivered by `hx-ops-safety`. The concurrent verification command and serial fallback cover the same quality checks. Commits run staged formatting/linting followed by full verification, with failures blocking the commit. Skill checks validate structure and YAML metadata rather than prose or model recommendations. The authoritative commands and process behavior live in `package.json`, `scripts/verify.mjs` and root `AGENTS.md`; cold/warm measurements and platform limits are in `openspec/changes/archive/2026-11-10-hx-ops-safety/verification.md`. The reference-Mac timing target is distinct from measurements on the development host.
+Delivered by `hx-ops-safety`. The concurrent verification command and serial fallback cover the same quality checks. Delivery verifies the exact combined candidate. Commit hooks guard the prepared intent before and after staged formatting and linting. Skill checks validate structure and YAML metadata rather than prose or model recommendations. The authoritative commands and process behavior live in `package.json`, `scripts/verify.mjs` and root `AGENTS.md`; cold/warm measurements and platform limits remain in the original verification report (read with `git show 20a2404df04b183449162ef8552889ee967f8a31`). The reference-Mac timing target is distinct from measurements on the development host.
 
 #### Determinism, fixed step and phases (partial)
 
@@ -622,7 +622,7 @@ Detail: `design/travel-vignettes.md`.
 
 ### Open, deferred and parked (partial)
 
-Explicit open items, one line each. No content is written for them yet. `openspec/roadmap.yaml` holds every parked entry with its revisit trigger.
+Explicit open items, one line each. No content is written for them yet. `project/roadmap.yaml` holds every parked entry with its revisit trigger.
 
 - **Onboarding / first-10-minutes design**: deferred by the owner. "Owner isn't ready for this yet. Revisit later."
 - **Epoch 1 as the definition of done, with its own ending (spine rule R8)**: open. "Open; owner didn't address it." Parked entry `epoch1-definition-of-done`.

@@ -12,4 +12,4 @@ npm run verify
 
 The runner starts format, lint, typecheck and one architecture/unit Vitest process concurrently and reports all four results. Report failures and explain checks that could not run. HTTP tests need loopback sockets and process tests need process inspection. The suite uses fakes for browser and media tools.
 
-For a live OpenSpec task, verify before the owner-approved task commit. Preserve architecture and lint assertions when fixing a failure.
+Before a requested commit, verify the exact combined candidate. Preserve architecture and lint assertions when fixing a failure.
