@@ -374,6 +374,7 @@ async function fixture() {
       capture: async () => undefined,
       stop: async () => undefined,
     }),
+    browserLaunch: async () => ({ command: 'playwright', prefix: ['cli'], config: {} }),
     run: async (command: string, args: string[]) => {
       if (command !== 'playwright') throw new Error(`unexpected ${command}`);
       const rest = args.slice(2);

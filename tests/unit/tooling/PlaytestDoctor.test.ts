@@ -62,25 +62,47 @@ async function fixture() {
     join(cwd, 'src/interfaces/composition/agentPlaytestContract.ts'),
     'export const AGENT_PLAYTEST_CONTRACT_VERSION = 1;',
   );
+  const localSkill = join(cwd, '.playtest/tools/playwright-cli');
+  const executable = join(cwd, 'Google Chrome for Testing');
+  const codexHome = join(home, '.codex');
+  await put(join(localSkill, 'SKILL.md'));
+  await put(executable);
   await put(
-    join(
-      home,
-      'Library/Caches/ms-playwright/chromium-1/chrome-mac/Chromium.app/Contents/MacOS/Chromium',
-    ),
+    join(localSkill, 'references/local-browser.json'),
+    JSON.stringify({
+      browser: { browserName: 'chromium', launchOptions: { executablePath: executable } },
+    }),
   );
-  for (const skill of matrix.external_skills) {
+  for (const skill of matrix.external_skills.filter((row) => row.name !== 'playwright-cli')) {
     const shared = join(home, '.agents/skills', skill.name);
+    await put(join(codexHome, 'skills', skill.name, 'SKILL.md'));
     await put(join(shared, 'SKILL.md'));
     await fs.mkdir(join(home, '.claude/skills'), { recursive: true });
     await fs.symlink(shared, join(home, '.claude/skills', skill.name));
   }
+  const { browserLaunch } = (await import(
+    pathToFileURL(join(root, 'scripts/playtest/browser.mjs')).href
+  )) as { browserLaunch: (host: unknown) => Promise<unknown> };
   const help = await fs.readFile(join(root, 'tests/fixtures/playtest/cli-help.txt'), 'utf8');
   const missing = new Set<string>(),
     calls: { command: string; args: string[] }[] = [];
   const host = {
     cwd,
     home,
-    fs,
+    codexHome,
+    browserLaunch,
+    platform: 'darwin',
+    node: 'nvm-node',
+    fs: {
+      ...fs,
+      access: async (path: string) => {
+        if (path.startsWith('/opt/homebrew/bin/') || path.startsWith('/usr/local/bin/')) {
+          if (missing.has(path.split('/').at(-1) ?? '')) throw new Error(`missing ${path}`);
+          return;
+        }
+        await fs.access(path);
+      },
+    },
     signals: new EventEmitter(),
     out: () => undefined,
     err: () => undefined,
@@ -94,11 +116,13 @@ async function fixture() {
     },
     run: async (command: string, args: string[]) => {
       calls.push({ command, args });
-      if (missing.has(command)) throw new Error(`${command} missing`);
-      if (command === 'playwright')
-        return args[0] === '--version' ? 'Version 1.65.1' : JSON.stringify({ help });
+      if (missing.has(command.split('/').at(-1) ?? '')) throw new Error(`${command} missing`);
+      if (command === executable) return 'Google Chrome for Testing 145.0.7632.6';
+      if (command === 'nvm-node')
+        return args[1] === '--version' ? '0.1.27' : JSON.stringify({ help });
       if (command === 'git') return matrix.external_skills[0]?.commit ?? '';
-      if (command === 'ffmpeg' && args[0] === '-filters') return ' T.C drawtext V->V Draw text';
+      if (command.endsWith('/ffmpeg') && args[0] === '-filters')
+        return ' T.C drawtext V->V Draw text';
       return `${command} version fixture`;
     },
   };
@@ -107,12 +131,15 @@ async function fixture() {
     home,
     matrix,
     matrixPath,
+    codexHome,
+    localSkill,
+    executable,
     canonical,
     put,
     missing,
     calls,
     host,
-    run: () => doctor.runDoctor([], host),
+    run: (args: string[] = []) => doctor.runDoctor(args, host),
   };
 }
 describe('PlaytestDoctor', () => {
@@ -122,7 +149,10 @@ describe('PlaytestDoctor', () => {
     expect(result.exitCode).toBe(0);
     expect(result.state).toBe('compatible');
     expect(result.components.every((c) => c.state === 'compatible')).toBe(true);
-    expect(f.calls).toContainEqual({ command: 'playwright', args: ['cli', '--help', '--json'] });
+    expect(f.calls).toContainEqual({
+      command: 'nvm-node',
+      args: ['/opt/homebrew/bin/playwright-cli', '--help', '--json'],
+    });
   });
   it('makes missing FFmpeg a media failure and overall degraded', async () => {
     const f = await fixture();
@@ -133,7 +163,7 @@ describe('PlaytestDoctor', () => {
   });
   it('degrades an optional missing skill', async () => {
     const f = await fixture();
-    await fs.rm(join(f.home, '.agents/skills/threejs-materials'), { recursive: true });
+    await fs.rm(join(f.codexHome, 'skills/threejs-materials'), { recursive: true });
     expect((await f.run()).state).toBe('degraded');
   });
   it.each(['missing', 'dangling', 'wrong', 'folder'])(
@@ -145,7 +175,7 @@ describe('PlaytestDoctor', () => {
       if (kind === 'dangling') await fs.symlink(join(f.home, 'absent'), link);
       if (kind === 'wrong') await fs.symlink(f.canonical, link);
       if (kind === 'folder') await fs.mkdir(link);
-      const result = await f.run();
+      const result = await f.run(['--harness=claude']);
       expect(result.state).toBe('degraded');
       expect(
         result.components.find((c) => c.name === 'harness ~/.claude/skills/threejs-materials')
@@ -153,23 +183,25 @@ describe('PlaytestDoctor', () => {
       ).toContain(link);
     },
   );
-  it('accepts shared-only harness readers without links', async () => {
+  it('finds six real Codex skills and local Playwright without any Claude links or global Playwright skill', async () => {
     const f = await fixture();
-    for (const skill of f.matrix.external_skills) skill.harness_locations = ['~/.agents/skills'];
-    await f.put(join(f.cwd, f.matrixPath), stringify(f.matrix));
     await fs.rm(join(f.home, '.claude'), { recursive: true });
-    expect((await f.run()).exitCode).toBe(0);
+    await fs.rm(join(f.cwd, '.claude'), { recursive: true });
+    const result = await f.run();
+    expect(result.exitCode).toBe(0);
+    expect(
+      result.components.filter((component) => component.name.startsWith('skill threejs-')),
+    ).toHaveLength(6);
+    expect(
+      result.components.find((component) => component.name === 'skill playwright-cli')?.reason,
+    ).toContain(f.localSkill);
   });
   it.each(['playwright', 'browser', 'repository', 'matrix', 'version'])(
     'fails missing or incompatible core %s',
     async (kind) => {
       const f = await fixture();
-      if (kind === 'playwright') f.missing.add('playwright');
-      if (kind === 'browser')
-        f.host.exists = async (path) =>
-          !path.includes('Chromium') &&
-          !path.includes('Google Chrome') &&
-          (await fs.lstat(path).catch(() => null)) !== null;
+      if (kind === 'playwright') f.missing.add('playwright-cli');
+      if (kind === 'browser') await fs.unlink(f.executable);
       if (kind === 'repository') await fs.unlink(join(f.canonical, 'references/judge.md'));
       if (kind === 'matrix') await fs.unlink(join(f.cwd, f.matrixPath));
       if (kind === 'version')
@@ -182,16 +214,50 @@ describe('PlaytestDoctor', () => {
   );
   it('compares an available source stamp and refuses a required mismatch', async () => {
     const f = await fixture();
-    await f.put(
-      join(f.home, '.agents/skills/playwright-cli/.uplift-source-commit'),
-      '0'.repeat(40),
-    );
+    await f.put(join(f.localSkill, '.uplift-source-commit'), '0'.repeat(40));
     expect((await f.run()).exitCode).toBe(1);
   });
+  it('tries the real Codex skill directory when checkout-local Playwright is absent', async () => {
+    const f = await fixture();
+    const codexSkill = join(f.codexHome, 'skills/playwright');
+    await fs.rename(f.localSkill, codexSkill);
+    const result = await f.run();
+    expect(result.exitCode).toBe(0);
+    expect(result.components.find((c) => c.name === 'skill playwright-cli')?.reason).toContain(
+      codexSkill,
+    );
+  });
+  it.each(['version', 'remoteEndpoint', 'cdpEndpoint', 'viewport'])(
+    'refuses an incompatible %s',
+    async (kind) => {
+      const f = await fixture();
+      if (kind === 'version') {
+        const run = f.host.run;
+        f.host.run = (command, args) =>
+          command === f.executable
+            ? Promise.resolve('Google Chrome for Testing 156.0.1.0')
+            : run(command, args);
+      } else {
+        await f.put(
+          join(f.localSkill, 'references/local-browser.json'),
+          JSON.stringify({
+            browser: {
+              browserName: 'chromium',
+              launchOptions: { executablePath: f.executable },
+              ...(kind === 'viewport'
+                ? { contextOptions: { viewport: null } }
+                : { [kind]: 'http://127.0.0.1:9000' }),
+            },
+          }),
+        );
+      }
+      expect((await f.run(['--probe'])).exitCode).toBe(1);
+      expect(f.calls.some((call) => call.args.includes('open'))).toBe(false);
+    },
+  );
   it('detects unsupported CLI help rather than accepting a version string alone', async () => {
     const f = await fixture();
-    f.host.run = async (_command, args) =>
-      args[0] === '--version' ? 'Version 1.65.1' : '{"help":"open"}';
+    f.host.run = async (_command, args) => (args[1] === '--version' ? '0.1.27' : '{"help":"open"}');
     expect((await f.run()).components.find((c) => c.name === 'Playwright')?.state).toBe(
       'incompatible',
     );
@@ -218,7 +284,7 @@ describe('PlaytestDoctor', () => {
     const f = await fixture(),
       original = f.host.run;
     f.host.run = (command, args) =>
-      command === 'ffmpeg' && args[0] === '-filters'
+      command.endsWith('/ffmpeg') && args[0] === '-filters'
         ? Promise.resolve('filters without text')
         : original(command, args);
     const result = await f.run();

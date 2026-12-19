@@ -29,6 +29,7 @@ interface ProcessRow {
 interface Ownership {
   before(): Promise<void>;
   capture(): Promise<void>;
+  assertBrowser(executable: string): Promise<void>;
   stop(): Promise<void>;
 }
 interface Smoke {
@@ -77,6 +78,7 @@ async function fixture() {
     profileOpen: false,
     openFailure: false,
     captureFailure: false,
+    product: 'Chrome/145.0.7632.6',
   };
   let tick = 0,
     sequence = 0,
@@ -120,7 +122,7 @@ async function fixture() {
       if (state.interrupt && ms === 1000) signals.emit('SIGINT');
       signal.throwIfAborted();
     },
-    ownership: () => ({
+    ownership: (): Ownership => ({
       before: async () => {
         phases.push('before');
       },
@@ -128,6 +130,9 @@ async function fixture() {
         phases.push('capture');
         if (state.captureFailure)
           throw new Error('browser ownership: expected isolated process group');
+      },
+      assertBrowser: async () => {
+        phases.push('assert-browser');
       },
       stop: async () => {
         phases.push('owned-stop');
@@ -137,6 +142,13 @@ async function fixture() {
         state.profileOpen = false;
       },
     }),
+    browserLaunch: async (): Promise<{
+      command: string;
+      prefix: string[];
+      config: object;
+      version?: string;
+      executable?: string;
+    }> => ({ command: 'playwright', prefix: ['cli'], config: {} }),
     run: async (command: string, args: string[], options: RunOptions = {}) => {
       calls.push({ command, args, timeoutMs: options.timeoutMs, cwd: options.cwd });
       options.signal?.throwIfAborted();
@@ -160,6 +172,8 @@ async function fixture() {
         sessions.delete(session);
         return '';
       }
+      if (args.includes('run-code') && args.at(-1)?.includes('Browser.getVersion'))
+        return JSON.stringify(state.product);
       if (args.includes('eval')) {
         const expression = args[args.indexOf('eval') + 1] ?? '';
         if (expression.includes('!!globalThis')) return JSON.stringify(state.contract);
@@ -198,6 +212,38 @@ async function fixture() {
   };
 }
 describe('PlaytestSmoke', () => {
+  it.each([true, false])(
+    'merges Mac settings and closes the owned session (valid=%s)',
+    async (valid) => {
+      const f = await fixture();
+      const executable = '/fixture/Google Chrome for Testing';
+      f.host.browserLaunch = async () => ({
+        command: 'playwright',
+        prefix: ['cli'],
+        config: {
+          browser: {
+            browserName: 'chromium',
+            launchOptions: { executablePath: executable },
+            contextOptions: { viewport: { width: 950, height: 680 }, deviceScaleFactor: 1.25 },
+          },
+        },
+        executable,
+        version: '145.0.7632.6',
+      });
+      if (!valid) f.state.product = 'Chrome/158.0.8127.88';
+      const result = await f.run();
+      expect(result.exitCode).toBe(valid ? 0 : 1);
+      const cfg = await fs.readFile(join(result.directory, 'cli.config.json'), 'utf8');
+      expect(JSON.parse(cfg).browser).toMatchObject({
+        launchOptions: { executablePath: executable },
+        contextOptions: { viewport: { width: 950, height: 680 }, deviceScaleFactor: 1.25 },
+      });
+      expect(f.phases).toContain('assert-browser');
+      expect(f.phases).toContain('owned-stop');
+      expect(f.calls.some((call) => call.args.includes('goto'))).toBe(valid);
+      expect([...f.sessions]).toEqual(['unrelated']);
+    },
+  );
   it('orders headed open, pre-navigation block, real movement, canvas analysis, bounded pages and owned cleanup', async () => {
     const f = await fixture();
     const result = await f.run();
