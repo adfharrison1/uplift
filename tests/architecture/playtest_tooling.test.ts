@@ -464,13 +464,28 @@ describe('owner look library', () => {
 const SKILL_HOME = '.agents/skills/uplift-playtest';
 const workflow = z.enum(['study', 'play', 'prototype', 'judge']);
 const selectedWorkflow = z.enum(['study', 'play', 'prototype', 'judge', 'none']);
+const governanceRoutes = {
+  'clear-fix': 'edit-and-show',
+  'study-only': 'inspect-and-explain',
+  'bounded-prototype': 'compare-reversible-variant',
+  'retain-and-continue': 'retain-and-iterate',
+  'optional-proposal': 'draft-and-wait-for-approval',
+  'authorized-commit': 'verify-and-commit-scope',
+} as const;
+const governanceAction = z.enum(governanceRoutes);
 const routingSchema = z
   .object({
     schema_version: z.literal(1),
     cases: z
       .array(
         z
-          .object({ id: identifier, prompt: text, workflow: selectedWorkflow, reason: text })
+          .object({
+            id: identifier,
+            prompt: text,
+            workflow: selectedWorkflow,
+            reason: text,
+            action: governanceAction.optional(),
+          })
           .strict(),
       )
       .min(1),
@@ -551,6 +566,9 @@ function routingIssues(raw: unknown): string[] {
   for (const value of [...workflow.options, 'none'] as const)
     if (!data.cases.some((row) => row.workflow === value))
       issues.push(`missing routing evidence for ${value}`);
+  for (const [id, action] of Object.entries(governanceRoutes))
+    if (data.cases.find((row) => row.id === id)?.action !== action)
+      issues.push(`missing or stale governance routing for ${id}`);
   return issues;
 }
 
@@ -573,8 +591,12 @@ function matrixIssues(
   for (const id of requiredSurfaces)
     if (!data.surfaces.some((row) => row.id === id)) issues.push(`missing matrix surface ${id}`);
   for (const skill of data.external_skills) {
-    if (skill.harness_locations[0] !== '~/.agents/skills')
-      issues.push(`${skill.name}: shared folder must be first`);
+    const locations =
+      skill.name === 'playwright-cli'
+        ? ['.playtest/tools/playwright-cli', '~/.codex/skills/playwright']
+        : ['~/.codex/skills', '~/.agents/skills', '~/.claude/skills'];
+    if (JSON.stringify(skill.harness_locations) !== JSON.stringify(locations))
+      issues.push(`${skill.name}: stale discovery locations`);
     if (new Set(skill.harness_locations).size !== skill.harness_locations.length)
       issues.push(`${skill.name}: duplicate harness location`);
   }
@@ -759,6 +781,20 @@ describe('playtest workflow configuration', () => {
     const data = routing();
     expect(routingIssues(data)).toEqual([]);
   });
+  it('rejects missing and stale governance routing while keeping cold routing separate', () => {
+    const data = routing();
+    expect(
+      routingIssues({ ...data, cases: data.cases.filter((row) => row.id !== 'clear-fix') }),
+    ).toContain('missing or stale governance routing for clear-fix');
+    expect(
+      routingIssues({
+        ...data,
+        cases: data.cases.map((row) =>
+          row.id === 'authorized-commit' ? { ...row, action: 'draft-and-wait-for-approval' } : row,
+        ),
+      }),
+    ).toContain('missing or stale governance routing for authorized-commit');
+  });
   it('rejects unknown workflows, empty prompts and duplicate routing identities', () => {
     const data = routing();
     expect(
@@ -852,21 +888,8 @@ describe('playtest workflow configuration', () => {
       ).toContain('repository-relative reference');
     }
   });
-  it('requires real pins and shared-first unique harness locations, including shared-only readers', () => {
+  it('requires real pins and the current harness discovery paths', () => {
     const data = matrix();
-    expect(
-      matrixIssues(
-        {
-          ...data,
-          external_skills: data.external_skills.map((row) => ({
-            ...row,
-            harness_locations: ['~/.agents/skills'],
-          })),
-        },
-        version,
-        DEFAULT_ACTION_TABLE,
-      ),
-    ).toEqual([]);
     expect(
       matrixIssues(
         {
@@ -889,7 +912,7 @@ describe('playtest workflow configuration', () => {
         version,
         DEFAULT_ACTION_TABLE,
       ).join(),
-    ).toContain('shared folder must be first');
+    ).toContain('stale discovery locations');
     expect(
       matrixIssues(
         { ...data, external_skills: [...data.external_skills, data.external_skills[0]] },

@@ -974,6 +974,7 @@ describe('live documentation truth', () => {
       ...inventory.tests,
       ...inventory.scripts,
       ...inventory.design,
+      ...inventory.agent,
       // These names are optional local paths: docs must remain valid even on
       // developer machines that have never created .playtest/.
       '.playtest',
