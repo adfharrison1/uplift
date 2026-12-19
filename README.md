@@ -225,6 +225,30 @@ Verified ownership, summary and core evidence changes require a transition out o
 
 Reconciliation detects missing nonlegacy receipts, bypass archives and pending cleanup even after active rows disappear. For an existing supported transaction, `npm run defects -- reconcile --repair --change example` finishes only matching before/after states; `--cancel --change example` removes generated state only before the move with intact preimages. Conflicts preserve files for inspection. All writers share an exclusive project lock, hash rechecks and atomic replacement. A stale lock is never stolen: inspect its reported PID and remove it only after confirming no writer remains. Direct editors ignoring the lock remain outside its serialization guarantee.
 
+Resolve a verified defect independently of an archive with the command below. The operation keeps its owner and evidence, creates one terminal receipt and advances the ledger once. Use the same operation ID and arguments to retry. A different request with that ID is rejected.
+
+```sh
+npm run defects -- resolve EXAMPLE --expect-revision 3 --expect-ledger-revision 12 --operation-id example-resolution --reason 'Independent verification passed'
+npm run defects -- reconcile --repair --operation-id example-resolution
+```
+
+A prepared resolution blocks defect reads and further writes until repair verifies the preimages and finishes the operation. The repair command above selects a resolution by operation ID. The preceding archive command selects by change ID. Test and review evidence can name a reachable Git commit, repository path and SHA-256 digest when the working file has moved.
+
+### Rehearse portable project records
+
+The legacy source owns writes in the current checkout. Rehearse the portable source in a disposable full clone with history and dependencies available. In that clone, build and compare the candidate from the current committed baseline.
+
+```sh
+node --input-type=module -e 'import {prepareRecordCandidate} from "./scripts/project-records.mjs"; prepareRecordCandidate(process.cwd(), process.argv[1]);' "$(git rev-parse HEAD)"
+node scripts/project-records.mjs compare --legacy --candidate
+```
+
+Comparison checks the declared order, stable archive identities, full defect history and verified receipt bytes. It reports differing fields and exits nonzero on a mismatch. Keep both stores while rehearsing activation. The source selector changes under the shared lock after both expected source fingerprints and parity pass. A pending legacy archive stays with its legacy recovery commands until it finishes. Build a fresh candidate after recovery. If a portable write follows activation, the old preimage cannot be restored directly. Reconciliation fences writes, copies the accepted ledger and terminal receipts into the inactive legacy store, compares the stores again and selects legacy only when they agree.
+
+Keep the durable fence at `openspec/.project-status.lock` while portable authority is selected. It has no process ID and is released by the checked handoff to legacy. A prepared store requires its explicit source selector. If the selector is missing or corrupt, inspect and restore it before resuming writes.
+
+Activation verifies immutable Git bytes for evidence whose legacy paths will be withdrawn. A new evidence file needs an explicit Git locator if its working path will disappear. Rollback reconciliation checks that the legacy reader can resolve the accepted records and their evidence before writing intent.
+
 ### Archive and recovery
 
 After the owner approves archive, run `npm run change:archive -- example` from the repository root. The installed OpenSpec CLI must be on PATH; the wrapper uses the current Node runtime and disables CLI telemetry/version network checks. It accepts only a safe change ID and optional `--resume`; external stores, skip-spec/validation flags and lock overrides are unsupported.
