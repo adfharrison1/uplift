@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import {
   closeSync,
@@ -8,28 +7,33 @@ import {
   openSync,
   readFileSync,
   readdirSync,
-  realpathSync,
   renameSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { isAbsolute, join, resolve, sep } from 'node:path';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import process from 'node:process';
 import { parseDocument, stringify as yamlStringify } from 'yaml';
 import { z } from 'zod';
 import { buildSpecProof, proofEngine, supportedProofEngines } from './archive-spec-proof.mjs';
+import {
+  check,
+  digest,
+  fail,
+  gitEnvironment,
+  isSafeRepoPath,
+  safePath,
+} from './project-record-io.mjs';
+
+export { digest, fail, gitEnvironment, safePath } from './project-record-io.mjs';
 
 const stringify = (value) => yamlStringify(value, { aliasDuplicateObjects: false });
 const ID = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/, 'unsafe ID');
 const text = z.string().trim().min(1);
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const integer = z.number().int().nonnegative();
-const pathSchema = text.refine(
-  (v) =>
-    !isAbsolute(v) && !v.includes('\\') && v.split('/').every((p) => p && p !== '.' && p !== '..'),
-  'unsafe path',
-);
+const pathSchema = text.refine(isSafeRepoPath, 'unsafe path');
 const locatorSchema = z.discriminatedUnion('kind', [
   z
     .object({
@@ -172,21 +176,6 @@ const LEDGER = 'openspec/defect-ledger.yaml';
 const ROADMAP = 'openspec/roadmap.yaml';
 const JOURNAL = 'openspec/archive-transaction.yaml';
 const LOCK = 'openspec/.project-status.lock';
-export function fail(code, message) {
-  throw new Error(`${code}: ${message}`);
-}
-function check(schema, value, label) {
-  const result = schema.safeParse(value);
-  if (!result.success)
-    fail(
-      'INVALID',
-      `${label}: ${result.error.issues.map((i) => `${i.path.join('.')}: ${i.code === 'unrecognized_keys' ? 'unknown fields ' + i.keys.join(', ') : i.message}`).join('; ')}`,
-    );
-  return result.data;
-}
-export function digest(bytes) {
-  return createHash('sha256').update(bytes).digest('hex');
-}
 export function canonical(value) {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (value && typeof value === 'object')
@@ -567,31 +556,6 @@ function addEntry(input, reason = 'Accepted finding', recurrence) {
   });
 }
 
-// All repository paths, including reads, reject symlink components. No shell is used.
-export function safePath(root, path) {
-  check(pathSchema, path, 'path');
-  const base = realpathSync(root);
-  const target = resolve(base, path);
-  if (!target.startsWith(base + sep)) fail('PATH', `outside repository: ${path}`);
-  let current = base;
-  for (const part of path.split('/')) {
-    current = join(current, part);
-    if (
-      existsSync(current) ||
-      (() => {
-        try {
-          lstatSync(current);
-          return true;
-        } catch {
-          return false;
-        }
-      })()
-    ) {
-      if (lstatSync(current).isSymbolicLink()) fail('PATH', `symlink: ${path}`);
-    }
-  }
-  return target;
-}
 function bytes(root, path) {
   return readFileSync(safePath(root, path), 'utf8');
 }
@@ -645,9 +609,6 @@ export function withProjectLock(root, action) {
     closeSync(fd);
     unlinkSync(target);
   }
-}
-export function gitEnvironment() {
-  return Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
 }
 function git(root, args) {
   try {
