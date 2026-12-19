@@ -1,5 +1,9 @@
 {
   "version": 1,
-  "source": "legacy",
-  "activation": null
+  "source": "candidate",
+  "activation": {
+    "legacy": "9635b9c99b2adbe5af6bac6395250d1148227dccec16049b166791b145ff8a62",
+    "candidate": "904555c37f1cf8d44ad83554e655af55d2291fff68259caedb9dee93dc1e0b98",
+    "index": "2e6c664ce50f857821a98d85a764cc56e2de9a8a3f08fdc384b14df78150ca67"
+  }
 }

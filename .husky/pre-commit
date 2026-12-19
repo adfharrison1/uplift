@@ -1,1 +1,5 @@
-npx lint-staged || exit $?
+#!/bin/sh
+set -eu
+node scripts/delivery.mjs check --pre
+npx lint-staged
+node scripts/delivery.mjs check --post

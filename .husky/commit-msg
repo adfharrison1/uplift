@@ -1,1 +1,2 @@
-node scripts/openspec-task-commit-check.mjs "$1" || exit $?
+#!/bin/sh
+exec node scripts/delivery.mjs check --message "$1"
