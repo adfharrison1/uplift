@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import { createConnection } from 'node:net';
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { clearTimeout, setTimeout } from 'node:timers';
@@ -10,6 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
 import { terminateProcessTree } from '../verify.mjs';
+import { browserEnvironment, browserLaunch, verifyBrowser } from './browser.mjs';
 
 export const ORIGIN = 'http://127.0.0.1:5173';
 export const MATRIX = '.agents/skills/uplift-playtest/references/maintenance-matrix.yaml';
@@ -166,6 +168,20 @@ export function browserOwnership(session, profile, host) {
       if (rows.some((row) => matches(row) && !groups.has(row.group)))
         throw new Error('browser ownership: expected isolated process group');
     },
+    async assertBrowser(executable) {
+      const rows = await snapshot();
+      if (
+        !rows.some(
+          (row) =>
+            row.command.startsWith(`${executable} `) &&
+            row.command.includes(`--user-data-dir=${profile}`) &&
+            groups.has(row.group),
+        )
+      )
+        throw new Error(
+          'browser ownership: verified executable is not running with the owned profile',
+        );
+    },
     async stop() {
       const rows = await snapshot();
       for (const [group, owned] of groups) {
@@ -189,6 +205,11 @@ export function browserOwnership(session, profile, host) {
 export function defaultHost() {
   return {
     cwd: process.cwd(),
+    platform: process.platform,
+    node: process.execPath,
+    home: homedir(),
+    codexHome: process.env.CODEX_HOME || join(homedir(), '.codex'),
+    browserLaunch,
     fs,
     run: runProcess,
     port: portOccupied,
@@ -244,13 +265,15 @@ export function defaultHost() {
 
 /** A named blank-page launch; its route guard is installed before any game navigation. */
 export async function withBrowser(host, directory, signal, action) {
+  const launch = await host.browserLaunch(host);
   const session = `uplift-smoke-${host.id()}`,
     profile = join(directory, 'browser-profile');
   const owner = host.ownership(session, profile, host);
   const cli = (args, options = {}) =>
-    host.run('playwright', ['cli', `-s=${session}`, ...args], {
+    host.run(launch.command, [...launch.prefix, `-s=${session}`, ...args], {
       cwd: directory,
       signal,
+      env: browserEnvironment(directory),
       ...options,
     });
   await owner.before();
@@ -265,10 +288,17 @@ export async function withBrowser(host, directory, signal, action) {
     await host.fs.writeFile(
       config,
       JSON.stringify({
+        ...launch.config,
         browser: {
+          ...launch.config.browser,
           contextOptions: {
-            viewport: { width: 1000, height: 700 },
-            deviceScaleFactor: host.browserScale ?? 1,
+            ...launch.config.browser?.contextOptions,
+            viewport: launch.config.browser?.contextOptions?.viewport ?? {
+              width: 1000,
+              height: 700,
+            },
+            deviceScaleFactor:
+              host.browserScale ?? launch.config.browser?.contextOptions?.deviceScaleFactor ?? 1,
           },
         },
       }),
@@ -287,6 +317,8 @@ export async function withBrowser(host, directory, signal, action) {
       openFailure ??= error;
     }
     if (openFailure !== undefined) throw openFailure;
+    if (launch.executable) await owner.assertBrowser(launch.executable);
+    await verifyBrowser(cli, launch.version);
     result = await action(cli);
   } catch (error) {
     failure = error;

@@ -1,18 +1,17 @@
 /** Offline readiness report. External tools are observed, never installed or upgraded. */
-import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { clearTimeout, setTimeout } from 'node:timers';
 import { pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
 import { z } from 'zod';
+import { playtestTool } from './browser.mjs';
 import { defaultHost, MATRIX, REQUIRED_COMMANDS, withBrowser } from './smoke.mjs';
 
 export function doctorHost() {
   const host = defaultHost();
   return {
     ...host,
-    home: homedir(),
     async exists(path) {
       try {
         await host.fs.lstat(path);
@@ -34,13 +33,26 @@ export async function runDoctor(argv = [], host = doctorHost()) {
       record(name, core, 'incompatible', error.message);
     }
   };
-  if (argv.some((arg) => arg !== '--probe') || argv.length > 1) {
-    host.err('usage: npm run playtest:doctor -- [--probe]\n');
+  const harnessArgs = argv.filter((arg) => arg.startsWith('--harness='));
+  if (
+    argv.some((arg) => !['--probe', '--harness=codex', '--harness=claude'].includes(arg)) ||
+    new Set(argv).size !== argv.length ||
+    harnessArgs.length > 1
+  ) {
+    host.err('usage: npm run playtest:doctor -- [--probe] [--harness=codex|claude]\n');
     return { exitCode: 1 };
   }
+  const harness = harnessArgs[0]?.slice('--harness='.length) ?? 'codex';
   const run = (command, args) => host.run(command, args, { cwd: host.cwd, timeoutMs: 5000 });
   const requireFile = async (path) => {
     if (!(await host.exists(path))) throw new Error(`missing ${path}`);
+  };
+  const requireLink = async (link, target) => {
+    if (
+      !(await host.fs.lstat(link)).isSymbolicLink() ||
+      (await host.fs.realpath(link)) !== (await host.fs.realpath(target))
+    )
+      throw new Error(`${link}: missing or wrong harness link`);
   };
   let matrix;
   await check('maintenance matrix', true, async () => {
@@ -57,7 +69,7 @@ export async function runDoctor(argv = [], host = doctorHost()) {
                 .array(
                   z
                     .string()
-                    .regex(/^~\/[^\\]+$/)
+                    .regex(/^(?:~\/|\.playtest\/)[^\\]+$/)
                     .refine((value) => !value.split('/').includes('..')),
                 )
                 .min(1),
@@ -75,11 +87,21 @@ export async function runDoctor(argv = [], host = doctorHost()) {
     matrix = candidate;
     return 'initial configuration loaded; full reference resolution is separate';
   });
+  let launch;
+  await check('browser', true, async () => {
+    launch = await host.browserLaunch(host);
+    return launch.version
+      ? `Chrome for Testing ${launch.version} executable verified via ${launch.configPath}; launch checked with --probe`
+      : 'Playwright platform browser; launch checked with --probe';
+  });
   await check('Playwright', true, async () => {
-    const version = (await run('playwright', ['--version'])).trim();
-    if (!/^Version \d+\.\d+\.\d+/.test(version))
+    const tool = await playtestTool(host, 'playwright-cli');
+    const cli = (args) =>
+      host.platform === 'darwin' ? run(host.node, [tool, ...args]) : run(tool, args);
+    const version = (await cli(['--version'])).trim();
+    if (!/^(?:Version )?\d+\.\d+\.\d+/.test(version))
       throw new Error(`unrecognized version: ${version}`);
-    const raw = await run('playwright', ['cli', '--help', '--json']);
+    const raw = await cli(['--help', '--json']);
     let help;
     try {
       help = JSON.parse(raw).help;
@@ -90,26 +112,7 @@ export async function runDoctor(argv = [], host = doctorHost()) {
     for (const command of REQUIRED_COMMANDS)
       if (!new RegExp(`^\\s*${command}(?:\\s|$)`, 'm').test(help))
         throw new Error(`unsupported CLI: missing ${command}`);
-    return `${version}; smoke commands present (not a local-byte source-pin attestation)`;
-  });
-  await check('browser', true, async () => {
-    const cache = join(host.home, 'Library/Caches/ms-playwright');
-    const names = await host.fs.readdir(cache).catch((error) => {
-      if (error.code === 'ENOENT') return [];
-      throw error;
-    });
-    const candidates = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
-    for (const name of names.filter((n) => /^chromium-\d+$/.test(n))) {
-      for (const suffix of [
-        'chrome-mac/Chromium.app/Contents/MacOS/Chromium',
-        'chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
-        'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
-      ])
-        candidates.push(join(cache, name, suffix));
-    }
-    for (const path of candidates)
-      if (await host.exists(path)) return `found ${path}; launch checked only with --probe`;
-    throw new Error('headed Chromium/Chrome missing; see README.md#agent-playtesting-tools');
+    return `${tool} ${version}; CLI commands present`;
   });
   await check('repository skill', true, async () => {
     const canonical = join(host.cwd, '.agents/skills/uplift-playtest');
@@ -121,13 +124,9 @@ export async function runDoctor(argv = [], host = doctorHost()) {
       'references/judge.md',
     ])
       await requireFile(join(canonical, file));
-    const link = join(host.cwd, '.claude/skills/uplift-playtest');
-    if (
-      !(await host.fs.lstat(link)).isSymbolicLink() ||
-      (await host.fs.realpath(link)) !== (await host.fs.realpath(canonical))
-    )
-      throw new Error('repository skill link is missing or wrong');
-    return 'canonical skill and repository harness link present';
+    if (harness === 'claude')
+      await requireLink(join(host.cwd, '.claude/skills/uplift-playtest'), canonical);
+    return `canonical skill available for ${harness}`;
   });
   await check('contract version', true, async () => {
     const text = await host.fs.readFile(
@@ -142,9 +141,12 @@ export async function runDoctor(argv = [], host = doctorHost()) {
     return `version ${version}`;
   });
   for (const tool of ['ffmpeg', 'ffprobe'])
-    await check(tool, false, async () => (await run(tool, ['-version'])).split('\n')[0]);
+    await check(tool, false, async () => {
+      const path = await playtestTool(host, tool);
+      return `${path}: ${(await run(path, ['-version'])).split('\n')[0]}`;
+    });
   await check('timestamp overlays (drawtext)', false, async () => {
-    const filters = await run('ffmpeg', ['-filters']);
+    const filters = await run(await playtestTool(host, 'ffmpeg'), ['-filters']);
     if (!/^\s*\S+\s+drawtext\s/m.test(filters))
       throw new Error(
         'drawtext unavailable: stamped overlays disabled; frame extraction and excerpts can still work',
@@ -158,44 +160,42 @@ export async function runDoctor(argv = [], host = doctorHost()) {
     return 'script and tools present';
   });
   for (const skill of matrix?.external_skills ?? []) {
-    const shared = join(host.home, '.agents/skills', skill.name);
+    const playwright = skill.name === 'playwright-cli';
+    const selected = playwright
+      ? launch?.skill
+      : join(
+          harness === 'codex' ? join(host.codexHome, 'skills') : join(host.home, '.agents/skills'),
+          skill.name,
+        );
     await check(`skill ${skill.name}`, skill.required, async () => {
-      await requireFile(join(shared, 'SKILL.md'));
-      if ((await host.fs.lstat(shared)).isSymbolicLink())
-        throw new Error('shared skill must be a real folder');
+      if (!selected) {
+        if (host.platform === 'darwin') throw new Error('Playwright skill config unavailable');
+        return `platform CLI available; skill installation unknown, declared source ${skill.commit}`;
+      }
+      await requireFile(join(selected, 'SKILL.md'));
+      if (!playwright && (await host.fs.lstat(selected)).isSymbolicLink())
+        throw new Error('Three.js skill must be a real folder');
       let actual;
-      if (await host.exists(join(shared, '.git')))
-        actual = (await run('git', ['-C', shared, 'rev-parse', 'HEAD'])).trim();
-      else if (await host.exists(join(shared, '.uplift-source-commit')))
-        actual = (await host.fs.readFile(join(shared, '.uplift-source-commit'), 'utf8')).trim();
+      let provenance;
+      if (await host.exists(join(selected, '.git'))) {
+        actual = (await run('git', ['-C', selected, 'rev-parse', 'HEAD'])).trim();
+        provenance = 'Git HEAD';
+      } else if (await host.exists(join(selected, '.uplift-source-commit'))) {
+        actual = (await host.fs.readFile(join(selected, '.uplift-source-commit'), 'utf8')).trim();
+        provenance = 'local provenance stamp';
+      }
       if (actual !== undefined && actual !== skill.commit)
         throw new Error(`source pin mismatch: expected ${skill.commit}, got ${actual}`);
-      return actual ? `source commit ${actual}` : 'present; no Git/stamp, source pin unattested';
+      return actual
+        ? `${selected}: ${provenance} matches declared source commit ${actual}`
+        : `${selected}: source pin unattested, declared ${skill.commit}`;
     });
-    for (const location of skill.harness_locations ?? []) {
-      if (location === '~/.agents/skills') continue;
-      const folder = location.startsWith('~/') ? join(host.home, location.slice(2)) : location;
-      const link = join(folder, skill.name);
-      try {
-        if (
-          !(await host.fs.lstat(link)).isSymbolicLink() ||
-          (await host.fs.realpath(link)) !== (await host.fs.realpath(shared))
-        )
-          throw new Error('must link to shared skill');
-        record(
-          `harness ${location}/${skill.name}`,
-          false,
-          'compatible',
-          'link resolves to shared skill',
-        );
-      } catch (error) {
-        record(
-          `harness ${location}/${skill.name}`,
-          false,
-          'degraded',
-          `${link}: missing, dangling or wrong link (${error.message})`,
-        );
-      }
+    if (harness === 'claude' && !playwright) {
+      const link = join(host.home, '.claude/skills', skill.name);
+      await check(`harness ~/.claude/skills/${skill.name}`, false, async () => {
+        await requireLink(link, selected);
+        return 'link resolves to shared skill';
+      });
     }
   }
   if (argv.includes('--probe') && !components.some((c) => c.core && c.state !== 'compatible')) {
@@ -222,7 +222,7 @@ export async function runDoctor(argv = [], host = doctorHost()) {
         host.signals.off('SIGINT', interrupt);
         host.signals.off('SIGTERM', interrupt);
       }
-      return 'headed open/close and context deviceScaleFactor honoured';
+      return `headed open/close and context deviceScaleFactor honoured${launch?.version ? `; Chrome/${launch.version} verified` : ''}`;
     });
   }
   const state = components.some((c) => c.core && c.state !== 'compatible')
