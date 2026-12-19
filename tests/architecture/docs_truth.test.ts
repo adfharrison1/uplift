@@ -31,16 +31,9 @@ function files(directory: string, discoveredDirectories: string[]): string[] {
   });
 }
 
-function budgetIssues(agents: string, context: string): Problem[] {
-  const count = (value: string): number => value.trim().split(/\s+/).length;
-  return [
-    ...(count(agents) > 1050
-      ? [{ file: 'AGENTS.md', reference: String(count(agents)), rule: 'budget' }]
-      : []),
-    ...(count(context) >= 1500
-      ? [{ file: 'openspec/config.yaml', reference: String(count(context)), rule: 'budget' }]
-      : []),
-  ];
+function budgetIssues(agents: string): Problem[] {
+  const count = agents.trim().split(/\s+/).length;
+  return count > 1050 ? [{ file: 'AGENTS.md', reference: String(count), rule: 'budget' }] : [];
 }
 
 function indexIssues(
@@ -276,17 +269,6 @@ function sourceIndex(sources: readonly string[]): SourceIndex {
         if (flags.size) index.commands.set(node.expression.right.text, flags);
       }
       if (
-        ts.isBinaryExpression(node) &&
-        ts.isIdentifier(node.left) &&
-        node.left.text === 'mode' &&
-        ts.isStringLiteral(node.right) &&
-        node.right.text.startsWith('--')
-      ) {
-        const flags = index.commands.get('change:archive') ?? new Set<string>();
-        flags.add(node.right.text);
-        index.commands.set('change:archive', flags);
-      }
-      if (
         ts.isVariableDeclaration(node) &&
         ts.isIdentifier(node.name) &&
         ['locatorSchema', 'fixSchema'].includes(node.name.text) &&
@@ -446,8 +428,7 @@ function referenceIssues(
     }
     for (const match of text.matchAll(/`([^`\n]+)`/g)) {
       const value = (match[1] ?? '').trim();
-      if (builtins.has(value) || value.startsWith('/opsx-') || value === '/root-and-branch-review')
-        continue;
+      if (builtins.has(value) || value === '/root-and-branch-review') continue;
       if (value.startsWith('npm run ')) {
         const parts = value.split(/\s+/);
         const script = parts[2] ?? '';
@@ -464,13 +445,6 @@ function referenceIssues(
             file,
             value,
             'roadmap',
-            parts.slice(3).filter((part) => part.startsWith('--') && part !== '--'),
-          );
-        else if (script === 'change:archive' && parts.length > 3)
-          checkCommand(
-            file,
-            value,
-            'change:archive',
             parts.slice(3).filter((part) => part.startsWith('--') && part !== '--'),
           );
         continue;
@@ -526,10 +500,8 @@ function referenceIssues(
         const start = text.lastIndexOf('\n\n', match.index);
         const end = text.indexOf('\n\n', match.index);
         const paragraph = text.slice(start < 0 ? 0 : start + 2, end < 0 ? text.length : end);
-        const commands = [...index.commands.keys()].filter(
-          (command) =>
-            paragraph.includes(command) ||
-            (command === 'change:archive' && /archive/i.test(paragraph)),
+        const commands = [...index.commands.keys()].filter((command) =>
+          paragraph.includes(command),
         );
         if (!commands.some((command) => index.commands.get(command)?.has(flag)))
           issues.push({ file, reference: value, rule: 'option' });
@@ -615,8 +587,6 @@ interface Project {
   };
 }
 interface StatusModule {
-  readProject(path: string): Project;
-  readReceipts(path: string, inventory: Project['inventory']): unknown[];
   createReferenceChecker(
     path: string,
     inventory: Project['inventory'],
@@ -801,8 +771,8 @@ describe('documentation truth helpers', () => {
     ).toEqual([]);
   });
   it('checks budgets at the boundary', () => {
-    expect(budgetIssues('x '.repeat(1050), 'x '.repeat(1499))).toEqual([]);
-    expect(budgetIssues('x '.repeat(1051), 'x '.repeat(1500))).toHaveLength(2);
+    expect(budgetIssues('x '.repeat(1050))).toEqual([]);
+    expect(budgetIssues('x '.repeat(1051))).toHaveLength(1);
   });
   it('checks planned references and feature index rows while exempting navigation', () => {
     const roadmap = new Set(['example-plan']);
@@ -830,7 +800,7 @@ describe('documentation truth helpers', () => {
     const ids = new Set(['synthetic-plan']);
     expect(
       citationIssues(
-        [{ file: 'README.md', text: 'Change the flow; `/opsx-propose`; onboarding.' }],
+        [{ file: 'README.md', text: 'Change the flow; `/root-and-branch-review`; onboarding.' }],
         new Set([...ids, 'onboarding']),
       ),
     ).toEqual([]);
@@ -961,7 +931,7 @@ describe('live documentation truth', () => {
     devDependencies: Record<string, string>;
     engines: { node: string };
   };
-  const roadmap = parse(read('openspec/roadmap.yaml')) as { entries: { id: string }[] };
+  const roadmap = parse(read('project/roadmap.yaml')) as { entries: { id: string }[] };
   const ids = new Set(roadmap.entries.map((entry) => entry.id));
   it('resolves root references and npm scripts', () => {
     const paths = new Set([
@@ -990,18 +960,7 @@ describe('live documentation truth', () => {
       'src/content',
       'tests',
     ]);
-    for (const guide of guides) {
-      for (const match of guide.text.matchAll(/(?:`|\]\()(openspec\/[^`)\s#]+)/g)) {
-        const path = match[1] ?? '';
-        const absolute = join(root, path);
-        if (
-          existsSync(absolute) &&
-          lstatSync(absolute).isFile() &&
-          realpathSync(absolute) === join(realpathSync(root), path)
-        )
-          paths.add(path);
-      }
-    }
+    for (const path of files('project', [])) paths.add(path);
     expect(
       referenceIssues(
         guides,
@@ -1013,8 +972,7 @@ describe('live documentation truth', () => {
     ).toEqual([]);
   });
   it('enforces budgets, current versions and runner limits', () => {
-    const config = parse(read('openspec/config.yaml')) as { context: string };
-    expect(budgetIssues(read('AGENTS.md'), config.context)).toEqual([]);
+    expect(budgetIssues(read('AGENTS.md'))).toEqual([]);
     expect(
       versionIssues(
         read('README.md'),
@@ -1078,14 +1036,6 @@ describe('live documentation truth', () => {
     expect(skillIssues(skills, read('AGENTS.md'), existing, target)).toEqual([]);
     expect(existsSync(join(root, '.cursor/skills'))).toBe(false);
   });
-  it('runs the shared graph, ledger and reconciliation validators in process', async () => {
-    const status = await loadProjectStatus();
-    const project = status.readProject(root);
-    const receipts = status.readReceipts(root, project.inventory);
-    const journalPath = 'openspec/archive-transaction.yaml';
-    const journal: unknown = existsSync(join(root, journalPath)) ? parse(read(journalPath)) : null;
-    expect(projectIssues(status, project, receipts, journal)).toEqual([]);
-  }, 15_000);
   it('rejects invalid synthetic graph, owners and prepared receipt without live records', async () => {
     const status = await loadProjectStatus();
     const syntheticRow = {

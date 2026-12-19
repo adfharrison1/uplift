@@ -67,7 +67,7 @@ describe('base delivery policy', () => {
       'src/infrastructure/persistence/safeLocalFiles.ts',
       'src/interfaces/vite/localDiskBridgePlugin.ts',
       'src/infrastructure/telemetry/RollingLogCompactor.ts',
-      'scripts/openspec-task-commit-check.mjs',
+      'scripts/delivery/guard.mjs',
       'vitest.config.ts',
       'src/.prettierrc.json',
       'src/prettier.config.mjs',

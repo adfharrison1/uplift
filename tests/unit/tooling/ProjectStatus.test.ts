@@ -6,7 +6,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -32,10 +31,6 @@ interface StatusModule {
   digest(bytes: string): string;
   atomicWrite(root: string, path: string, bytes: string, expected: string | null): void;
   withProjectLock<T>(root: string, action: () => T): T;
-  prepareArchive(root: string, id: string): unknown;
-  repairArchive(root: string, id: string): unknown;
-  cancelArchive(root: string, id: string, options?: { onStep?: (step: string) => void }): unknown;
-  resumeArchive(root: string, id: string): unknown;
 }
 const modulePath = resolve('scripts/project-status.mjs');
 async function api(): Promise<StatusModule> {
@@ -453,38 +448,6 @@ describe('evidence and serialized filesystem writes', () => {
       'tracked',
     );
   });
-  it('retains change-local evidence across archive relocation', async () => {
-    const m = await api();
-    const root = fixture();
-    add(m, root);
-    transition(m, root, 'in_progress', 1);
-    const proof = evidence(root);
-    proof['tests'] = [
-      {
-        command: 'test',
-        outcome: 'passed',
-        locator: {
-          kind: 'change',
-          change_id: 'alpha',
-          relative_path: 'evidence.md',
-          sha256: locator(root, 'openspec/changes/alpha/evidence.md')['sha256'],
-        },
-      },
-    ];
-    put(root, 'evidence.json', JSON.stringify(proof));
-    transition(m, root, 'verified', 2, ['--evidence', 'evidence.json']);
-    m.prepareArchive(root, 'alpha');
-    mkdirSync(join(root, 'openspec/changes/archive'), { recursive: true });
-    renameSync(
-      join(root, 'openspec/changes/alpha'),
-      join(root, 'openspec/changes/archive/2026-01-01-alpha'),
-    );
-    m.repairArchive(root, 'alpha');
-    expect(command(m, root, ['defects', 'list', '--include-resolved', '--json'])).toMatchObject({
-      entries: [{ id: 'D-1', status: 'resolved' }],
-      pending: [],
-    });
-  });
   it('rejects symlinks, traversal, held locks and stale hashes preserving sentinels', async () => {
     const m = await api();
     const root = fixture();
@@ -503,191 +466,7 @@ describe('evidence and serialized filesystem writes', () => {
   });
 });
 
-describe('archive receipts and explicit recovery primitives', () => {
-  function move(root: string): void {
-    mkdirSync(join(root, 'openspec/changes/archive'), { recursive: true });
-    renameSync(
-      join(root, 'openspec/changes/alpha'),
-      join(root, 'openspec/changes/archive/2026-01-01-alpha'),
-    );
-  }
-  it('blocks unverified owners and pending mutations; cancel preserves original ledger and permits later edits', async () => {
-    const m = await api();
-    const root = fixture();
-    add(m, root);
-    expect(() => m.prepareArchive(root, 'alpha')).toThrow('verified');
-    verify(m, root);
-    const before = readFileSync(join(root, 'openspec/defect-ledger.yaml'), 'utf8');
-    m.prepareArchive(root, 'alpha');
-    expect(() => command(m, root, ['defects', 'reconcile', '--check'])).toThrow('pending');
-    expect(() => add(m, root, record('D-2'), 3)).toThrow('pending');
-    expect(m.resumeArchive(root, 'alpha')).toMatchObject({ state: 'prepared' });
-    m.cancelArchive(root, 'alpha');
-    expect(readFileSync(join(root, 'openspec/defect-ledger.yaml'), 'utf8')).toBe(before);
-    add(m, root, record('D-2'), 3);
-    expect(entries(root)).toHaveLength(2);
-  });
-  it('preserves conflicts and refuses cancellation after a move', async () => {
-    const m = await api();
-    const root = fixture();
-    add(m, root);
-    verify(m, root);
-    m.prepareArchive(root, 'alpha');
-    put(root, 'openspec/specs/changed/spec.md', 'external CLI edit');
-    expect(() => m.cancelArchive(root, 'alpha')).toThrow('conflict');
-    expect(readFileSync(join(root, 'openspec/specs/changed/spec.md'), 'utf8')).toBe(
-      'external CLI edit',
-    );
-    move(root);
-    expect(() => m.cancelArchive(root, 'alpha')).toThrow('archive');
-  });
-  it('lists pending IDs when ledger cleanup already happened, repairs idempotently, and reopens a successor', async () => {
-    const m = await api();
-    const root = fixture();
-    add(m, root);
-    verify(m, root);
-    m.prepareArchive(root, 'alpha');
-    move(root);
-    const receipt = parse(
-      readFileSync(
-        join(root, 'openspec/changes/archive/2026-01-01-alpha/defect-resolution.yaml'),
-        'utf8',
-      ),
-    ) as Data;
-    put(root, 'openspec/defect-ledger.yaml', (receipt['targets'] as Data)['ledger'] as string);
-    expect(command(m, root, ['defects', 'list', '--include-resolved', '--json'])).toMatchObject({
-      entries: [],
-      pending: [{ change_id: 'alpha', ids: ['D-1'] }],
-    });
-    m.repairArchive(root, 'alpha');
-    const finalized = readFileSync(
-      join(root, 'openspec/changes/archive/2026-01-01-alpha/defect-resolution.yaml'),
-      'utf8',
-    );
-    m.repairArchive(root, 'alpha');
-    expect(
-      readFileSync(
-        join(root, 'openspec/changes/archive/2026-01-01-alpha/defect-resolution.yaml'),
-        'utf8',
-      ),
-    ).toBe(finalized);
-    command(m, root, [
-      'defects',
-      'reopen',
-      'D-1',
-      '--new-id',
-      'D-2',
-      '--owner',
-      'beta',
-      '--reason',
-      'Recurrence reproduced',
-      '--expect-ledger-revision',
-      '4',
-    ]);
-    expect(entries(root)[0]).toMatchObject({
-      id: 'D-2',
-      status: 'open',
-      reopened_from: { id: 'D-1', change_id: 'alpha' },
-    });
-    expect(command(m, root, ['defects', 'reconcile', '--check'])).toMatchObject({ ok: true });
-    rmSync(join(root, 'openspec/changes/archive/2026-01-01-alpha/defect-resolution.yaml'));
-    expect(() => command(m, root, ['defects', 'reconcile', '--check'])).toThrow('receipt');
-  });
-  it('detects bypass archives, forged snapshots and closed pending journals', async () => {
-    const m = await api();
-    const bypass = fixture();
-    move(bypass);
-    expect(() => command(m, bypass, ['defects', 'reconcile', '--check'])).toThrow();
-    const root = fixture();
-    add(m, root);
-    verify(m, root);
-    m.prepareArchive(root, 'alpha');
-    const journal = readFileSync(join(root, 'openspec/archive-transaction.yaml'), 'utf8');
-    move(root);
-    m.repairArchive(root, 'alpha');
-    put(root, 'openspec/archive-transaction.yaml', journal);
-    expect(() => command(m, root, ['defects', 'reconcile', '--check'])).toThrow('pending');
-    m.repairArchive(root, 'alpha');
-    const file = 'openspec/changes/archive/2026-01-01-alpha/defect-resolution.yaml';
-    const receipt = parse(readFileSync(join(root, file), 'utf8')) as Data;
-    (receipt['records'] as Data[]).push(record('fake'));
-    put(root, file, stringify(receipt));
-    expect(() => command(m, root, ['defects', 'list', '--include-resolved'])).toThrow();
-  });
-  it('supports orphan prepared receipts and zero-defect archives without extending legacy exemptions', async () => {
-    const m = await api();
-    const root = fixture();
-    m.prepareArchive(root, 'alpha');
-    rmSync(join(root, 'openspec/archive-transaction.yaml'));
-    expect(() => add(m, root)).toThrow('pending');
-    expect(m.resumeArchive(root, 'alpha')).toMatchObject({ state: 'prepared' });
-    m.cancelArchive(root, 'alpha');
-    m.prepareArchive(root, 'alpha');
-    move(root);
-    m.repairArchive(root, 'alpha');
-    expect(ledger(root)).toMatchObject({ revision: 1, legacy_archives: [], entries: [] });
-    expect(command(m, root, ['defects', 'reconcile', '--check'])).toMatchObject({ ok: true });
-  });
-});
-
-describe('recovery conflict and replay regressions', () => {
-  it('treats completed repair as a no-op after later unrelated mutations', async () => {
-    const m = await api();
-    const root = fixture();
-    m.prepareArchive(root, 'alpha');
-    mkdirSync(join(root, 'openspec/changes/archive'), { recursive: true });
-    renameSync(
-      join(root, 'openspec/changes/alpha'),
-      join(root, 'openspec/changes/archive/2026-01-01-alpha'),
-    );
-    m.repairArchive(root, 'alpha');
-    add(m, root, record('D-2', { fixing_change: 'beta' }), 1);
-    const before = readFileSync(join(root, 'openspec/defect-ledger.yaml'), 'utf8');
-    expect(m.repairArchive(root, 'alpha')).toMatchObject({ state: 'finalized' });
-    expect(readFileSync(join(root, 'openspec/defect-ledger.yaml'), 'utf8')).toBe(before);
-  });
-  it('recovers a failed roadmap write while preserving pending consumer visibility', async () => {
-    const m = await api();
-    const root = fixture();
-    add(m, root);
-    verify(m, root);
-    m.prepareArchive(root, 'alpha');
-    mkdirSync(join(root, 'openspec/changes/archive'), { recursive: true });
-    renameSync(
-      join(root, 'openspec/changes/alpha'),
-      join(root, 'openspec/changes/archive/2026-01-01-alpha'),
-    );
-    put(root, 'openspec/roadmap.yaml.project-status.tmp', 'occupied sentinel');
-    expect(() => m.repairArchive(root, 'alpha')).toThrow();
-    expect(entries(root)).toEqual([]);
-    expect(command(m, root, ['defects', 'list', '--include-resolved'])).toMatchObject({
-      pending: [{ ids: ['D-1'] }],
-    });
-    expect(readFileSync(join(root, 'openspec/roadmap.yaml.project-status.tmp'), 'utf8')).toBe(
-      'occupied sentinel',
-    );
-    rmSync(join(root, 'openspec/roadmap.yaml.project-status.tmp'));
-    m.repairArchive(root, 'alpha');
-    expect(command(m, root, ['defects', 'reconcile', '--check'])).toMatchObject({ ok: true });
-  });
-  it('refuses conflicting cleanup rather than discarding a changed active record', async () => {
-    const m = await api();
-    const root = fixture();
-    add(m, root);
-    verify(m, root);
-    m.prepareArchive(root, 'alpha');
-    mkdirSync(join(root, 'openspec/changes/archive'), { recursive: true });
-    renameSync(
-      join(root, 'openspec/changes/alpha'),
-      join(root, 'openspec/changes/archive/2026-01-01-alpha'),
-    );
-    const original = readFileSync(join(root, 'openspec/defect-ledger.yaml'), 'utf8');
-    put(root, 'openspec/defect-ledger.yaml', original + '# external edit\n');
-    expect(() => m.repairArchive(root, 'alpha')).toThrow('conflict');
-    expect(readFileSync(join(root, 'openspec/defect-ledger.yaml'), 'utf8')).toBe(
-      original + '# external edit\n',
-    );
-  });
+describe('history and evidence regressions', () => {
   it('rejects forged historical transitions even when current fields and revisions agree', async () => {
     const m = await api();
     const root = fixture();
@@ -760,43 +539,6 @@ describe('immutable provenance in replay', () => {
 });
 
 describe('independent review regressions', () => {
-  it('recovers cancellation interrupted between journal and receipt removal', async () => {
-    const m = await api();
-    const root = fixture();
-    add(m, root);
-    verify(m, root);
-    m.prepareArchive(root, 'alpha');
-    expect(() =>
-      m.cancelArchive(root, 'alpha', {
-        onStep: (step) => {
-          if (step === 'journal-removed') throw new Error('Injected interruption');
-        },
-      }),
-    ).toThrow('Injected interruption');
-    expect(existsSync(join(root, 'openspec/archive-transaction.yaml'))).toBe(false);
-    expect(existsSync(join(root, 'openspec/changes/alpha/defect-resolution.yaml'))).toBe(true);
-    expect(() => add(m, root, record('D-2'), 3)).toThrow('pending');
-    m.cancelArchive(root, 'alpha');
-    add(m, root, record('D-2'), 3);
-    expect(entries(root)).toHaveLength(2);
-  });
-  it('rejects a finalized zero-defect receipt relocated into a different change', async () => {
-    const m = await api();
-    const root = fixture();
-    m.prepareArchive(root, 'alpha');
-    mkdirSync(join(root, 'openspec/changes/archive'), { recursive: true });
-    renameSync(
-      join(root, 'openspec/changes/alpha'),
-      join(root, 'openspec/changes/archive/2026-01-01-alpha'),
-    );
-    m.repairArchive(root, 'alpha');
-    put(root, 'openspec/changes/beta/proposal.md', 'beta');
-    renameSync(
-      join(root, 'openspec/changes/archive/2026-01-01-alpha/defect-resolution.yaml'),
-      join(root, 'openspec/changes/beta/defect-resolution.yaml'),
-    );
-    expect(() => command(m, root, ['defects', 'reconcile', '--check'])).toThrow('receipt');
-  });
   it('rejects repository locators under movable change directories before verification', async () => {
     const m = await api();
     const root = fixture();
@@ -874,34 +616,6 @@ describe('independent review regressions', () => {
 });
 
 describe('review boundary completeness', () => {
-  it('preserves an external receipt edit between cancellation removals', async () => {
-    const m = await api();
-    const root = fixture();
-    m.prepareArchive(root, 'alpha');
-    const path = 'openspec/changes/alpha/defect-resolution.yaml';
-    const changed = readFileSync(join(root, path), 'utf8') + '# outside edit\n';
-    expect(() =>
-      m.cancelArchive(root, 'alpha', {
-        onStep: (step) => {
-          if (step === 'journal-removed') put(root, path, changed);
-        },
-      }),
-    ).toThrow('conflict');
-    expect(readFileSync(join(root, path), 'utf8')).toBe(changed);
-  });
-  it('rejects misplaced prepared receipts without deleting either change', async () => {
-    const m = await api();
-    const root = fixture();
-    m.prepareArchive(root, 'alpha');
-    put(root, 'openspec/changes/beta/proposal.md', 'beta');
-    const from = 'openspec/changes/alpha/defect-resolution.yaml';
-    const to = 'openspec/changes/beta/defect-resolution.yaml';
-    renameSync(join(root, from), join(root, to));
-    const before = readFileSync(join(root, to), 'utf8');
-    expect(() => m.cancelArchive(root, 'alpha')).toThrow('receipt');
-    expect(readFileSync(join(root, to), 'utf8')).toBe(before);
-    expect(existsSync(join(root, 'openspec/archive-transaction.yaml'))).toBe(true);
-  });
   it.each(['fix_ref', 'reviews', 'supplementary'])(
     'rejects unstable %s evidence at the shared locator boundary',
     async (field) => {

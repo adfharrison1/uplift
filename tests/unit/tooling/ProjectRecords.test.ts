@@ -301,7 +301,9 @@ it('keeps legacy selected after interruption before activation and candidate sel
     api.switchRecordSource(root, { ...request, onStep: crashAt('after-selection') }),
   ).toThrow('after-selection');
   expect(status.execute(root, ['roadmap'])).toMatchObject({ next: 'next' });
-  expect(() => status.prepareArchive(root, 'next')).toThrow(/legacy.*inactive/i);
+  expect(() =>
+    status.execute(root, ['defects', 'reconcile', '--cancel', '--change', 'next']),
+  ).toThrow(/unknown or duplicate option --cancel/i);
   expect(() =>
     status.withProjectLock(root, () => api.switchRecordSource(root, reversal(api, root))),
   ).toThrow(/lock/i);
@@ -556,11 +558,12 @@ it('leaves a pre-move pending archive with legacy and identifies resume and canc
   const status = await projectStatus();
   const { root, commit } = fixture(true);
   verified(status, root, commit, true);
-  status.prepareArchive(root, 'next');
+  const legacyWriter = await oldStatus(root, migrationBase);
+  legacyWriter.prepareArchive(root, 'next');
   const request = activation(api, root, commit);
   const legacy = api.fingerprintRecordSource(root, 'legacy');
   const candidate = api.fingerprintRecordSource(root, 'candidate');
-  expect(() => api.switchRecordSource(root, request)).toThrow(/next.*--resume.*--cancel/);
+  expect(() => api.switchRecordSource(root, request)).toThrow(/next.*prepared before the move/);
   expect(api.fingerprintRecordSource(root, 'legacy')).toBe(legacy);
   expect(api.fingerprintRecordSource(root, 'candidate')).toBe(candidate);
   expect(JSON.parse(readFileSync(join(root, 'project/record-source.json'), 'utf8'))).toMatchObject({
@@ -573,11 +576,14 @@ it('rejects a moved pending archive, retains bad evidence, and activates only af
   const status = await projectStatus();
   const { root, commit, git } = fixture(true);
   verified(status, root, commit, true);
-  status.prepareArchive(root, 'next');
+  const legacyWriter = await oldStatus(root, migrationBase);
+  legacyWriter.prepareArchive(root, 'next');
   const moved = 'openspec/changes/archive/2026-01-02-next';
   renameSync(join(root, 'openspec/changes/next'), join(root, moved));
   const request = activation(api, root, commit);
-  expect(() => api.switchRecordSource(root, request)).toThrow(/next.*--repair --change next/);
+  expect(() => api.switchRecordSource(root, request)).toThrow(
+    /next.*moved and still needs finalization/,
+  );
   put(root, `${moved}/proposal.md`, 'Mismatched archive proof\n');
   expect(() => api.switchRecordSource(root, request)).toThrow(
     /preimage.*changed.*next\/proposal\.md/,
@@ -588,7 +594,7 @@ it('rejects a moved pending archive, retains bad evidence, and activates only af
   });
   put(root, `${moved}/proposal.md`, 'Active original\n');
   expect(
-    status.execute(root, ['defects', 'reconcile', '--repair', '--change', 'next']),
+    legacyWriter.execute(root, ['defects', 'reconcile', '--repair', '--change', 'next']),
   ).toMatchObject({ state: 'finalized' });
   expect(() => api.switchRecordSource(root, request)).toThrow(/source records changed/);
   renameSync(join(root, 'project'), join(root, 'pre-recovery-candidate'));
@@ -669,11 +675,17 @@ function readStores(root: string): string[] {
   );
 }
 
-async function oldStatus(root: string): Promise<ProjectStatus> {
-  const base = '8775c4722a5f0ade0f6b9eac019155b68b065d92';
+const migrationBase = 'e084f192af4b9891eb216f823519a024bae7dfd8';
+
+async function oldStatus(
+  root: string,
+  base = '8775c4722a5f0ade0f6b9eac019155b68b065d92',
+): Promise<ProjectStatus> {
   const repositoryRoot = fileURLToPath(new URL('../../../', import.meta.url));
   const env = gitEnvironment();
-  for (const module of ['project-status.mjs', 'project-record-io.mjs', 'archive-spec-proof.mjs']) {
+  const modules = ['project-status.mjs', 'project-record-io.mjs', 'archive-spec-proof.mjs'];
+  if (base === migrationBase) modules.push('project-records.mjs', 'retained-evidence.mjs');
+  for (const module of modules) {
     const source = execFileSync(
       'git',
       ['-C', repositoryRoot, '--no-replace-objects', 'show', `${base}:scripts/${module}`],

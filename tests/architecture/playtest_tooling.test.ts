@@ -4,7 +4,6 @@ import {
   globSync,
   lstatSync,
   mkdirSync,
-  statSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -703,45 +702,6 @@ function readmeIssues(readme: string): string[] {
     : ['README.md: missing #agent-playtesting-tools section'];
 }
 
-const IMPACT_CLASSES = ['not affected', 'compatible', 'modified', 'unverified'] as const;
-
-/**
- * Every active change classifies its agent-workflow impact, with a reason for every class
- * but `unverified`, and an `unverified` change has no completed task.
- */
-function proposalImpactIssues(changes: string): string[] {
-  const issues: string[] = [];
-  for (const id of readdirSync(changes).sort()) {
-    const directory = join(changes, id);
-    if (id === 'archive' || !statSync(directory).isDirectory()) continue;
-    const proposal = join(directory, 'proposal.md');
-    const body = existsSync(proposal) ? readFileSync(proposal, 'utf8').replace(/\r\n/g, '\n') : '';
-    const line =
-      /^## Agent workflow impact[ \t]*\n(?:[ \t]*\n)*([^\n]*)/m.exec(body)?.[1]?.trim() ?? '';
-    // A whole class word: `modifiedish` is not `modified`.
-    const impact = IMPACT_CLASSES.find((name) => new RegExp(`^${name}(?![\\w-])`, 'i').test(line));
-    if (impact === undefined) {
-      issues.push(`${id}: proposal has no Agent workflow impact class`);
-      continue;
-    }
-    const reason = line
-      .slice(impact.length)
-      .replace(/^[:\s—-]+/, '')
-      .trim();
-    if (impact !== 'unverified' && reason.length === 0)
-      issues.push(`${id}: ${impact} impact needs a reason or evidence`);
-    const tasks = join(directory, 'tasks.md');
-    if (
-      impact === 'unverified' &&
-      existsSync(tasks) &&
-      // A checkbox quoted inside a code fence is not a task.
-      /^\s*- \[[xX]\]/m.test(readFileSync(tasks, 'utf8').replace(/^```[\s\S]*?^```/gm, ''))
-    )
-      issues.push(`${id}: unverified impact with a completed task`);
-  }
-  return issues;
-}
-
 /** Every project skill is canonical in .agents and linked once for Claude; do not accept copied folders. */
 function projectSkillLinkIssues(repo: string): string[] {
   const issues: string[] = [];
@@ -1039,42 +999,6 @@ describe('playtest reference governance', () => {
     expect(readmeIssues(readFileSync(join(root, 'README.md'), 'utf8'))).toEqual([]);
     expect(readmeIssues('# Uplift\n\n## Tools\n')).toEqual([
       'README.md: missing #agent-playtesting-tools section',
-    ]);
-  });
-
-  it('classifies every active proposal and blocks a completed task in an unverified change', () => {
-    expect(proposalImpactIssues(join(root, 'openspec/changes'))).toEqual([]);
-    const repo = fixture();
-    const proposal = (id: string, impact: string | null, tasks = '- [ ] 1.1 Task\n') => {
-      write(
-        repo,
-        `changes/${id}/proposal.md`,
-        impact === null ? '# Proposal\n' : `# Proposal\n\n## Agent workflow impact\n\n${impact}\n`,
-      );
-      write(repo, `changes/${id}/tasks.md`, tasks);
-    };
-    proposal('missing', null);
-    proposal('bare', 'not affected');
-    proposal('blocked', 'unverified', '- [x] 1.1 Task\n');
-    proposal('pending', 'unverified');
-    proposal('fine', 'compatible: the contract fields are unchanged; smoke passes');
-    proposal('unreasoned', 'modified');
-    proposal('wordy', 'modifiedish: not a class');
-    proposal('windows', 'modified: adds a surface');
-    write(
-      repo,
-      'changes/windows/proposal.md',
-      '# Proposal\r\n\r\n## Agent workflow impact\r\n  \r\nmodified: adds a surface\r\n',
-    );
-    proposal('quoted', 'unverified', '```md\n- [x] example\n```\n- [ ] 1.1 Task\n');
-    write(repo, 'changes/stray.md', '# Not a change\n');
-    write(repo, 'changes/archive/old/proposal.md', '# Archived without a section\n');
-    expect(proposalImpactIssues(join(repo, 'changes'))).toEqual([
-      'bare: not affected impact needs a reason or evidence',
-      'blocked: unverified impact with a completed task',
-      'missing: proposal has no Agent workflow impact class',
-      'unreasoned: modified impact needs a reason or evidence',
-      'wordy: proposal has no Agent workflow impact class',
     ]);
   });
 });
