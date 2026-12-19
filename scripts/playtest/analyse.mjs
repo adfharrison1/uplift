@@ -10,11 +10,12 @@
 import { Buffer } from 'node:buffer';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { lstat, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { access, lstat, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { clearTimeout, setTimeout } from 'node:timers';
 import { pathToFileURL } from 'node:url';
+import { playtestTool } from './browser.mjs';
 import {
   AnalysisInputSchema,
   MAX_FRAME_PIXELS,
@@ -97,7 +98,15 @@ export class MissingToolError extends Error {}
  * Runs a tool without a shell, writing `input` to its stdin and collecting at most `maxBytes`
  * of stdout. Kills it after `timeoutMs`. Rejects with a `MissingToolError` when absent.
  */
-export function runTool(command, args, { maxBytes, input, timeoutMs = TOOL_TIMEOUT_MS }) {
+export async function runTool(command, args, { maxBytes, input, timeoutMs = TOOL_TIMEOUT_MS }) {
+  const requested = command;
+  if (process.platform === 'darwin' && (command === 'ffmpeg' || command === 'ffprobe')) {
+    try {
+      command = await playtestTool({ platform: process.platform, fs: { access } }, command);
+    } catch {
+      throw new MissingToolError(`${requested} is unavailable; ${SETUP_POINTER}`);
+    }
+  }
   return new Promise((resolvePromise, reject) => {
     const child = spawn(command, args, { shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
     const chunks = [];
@@ -290,8 +299,8 @@ export async function probe(deps, name, bytes) {
   return { width, height, pixelFormat };
 }
 
-export async function decode(deps, name, bytes, width, height) {
-  const expected = width * height * 3;
+export async function decode(deps, name, bytes, width, height, { requireOpaque = false } = {}) {
+  const expected = width * height * (requireOpaque ? 4 : 3);
   const result = await deps.run(
     'ffmpeg',
     [
@@ -310,7 +319,7 @@ export async function decode(deps, name, bytes, width, height) {
       '-f',
       'rawvideo',
       '-pix_fmt',
-      'rgb24',
+      requireOpaque ? 'rgba' : 'rgb24',
       'pipe:1',
     ],
     { maxBytes: expected, input: bytes },
@@ -320,7 +329,18 @@ export async function decode(deps, name, bytes, width, height) {
       `undecodable image ${name}: no single ${width}x${height} frame${stderrTail(result)}`,
     );
   }
-  return new Uint8Array(result.stdout.buffer, result.stdout.byteOffset, result.stdout.length);
+  const raw = new Uint8Array(result.stdout.buffer, result.stdout.byteOffset, result.stdout.length);
+  if (!requireOpaque) return raw;
+  const rgb = new Uint8Array(width * height * 3);
+  for (let pixel = 0; pixel < width * height; pixel += 1) {
+    const start = pixel * 4;
+    if (raw[start + 3] !== 255)
+      throw new UsageError(`${name}: capture contains transparent pixels`);
+    rgb[pixel * 3] = raw[start];
+    rgb[pixel * 3 + 1] = raw[start + 1];
+    rgb[pixel * 3 + 2] = raw[start + 2];
+  }
+  return rgb;
 }
 
 /** Runs the command; returns the exit code. */

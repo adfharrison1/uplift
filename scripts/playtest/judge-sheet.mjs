@@ -6,7 +6,7 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { z } from 'zod';
-import { greyscale, simulateCvd } from './analysis-core.mjs';
+import { BLANK_L_THRESHOLD, greyscale, simulateCvd, srgbToOklab } from './analysis-core.mjs';
 import {
   defaultDeps as analyseDeps,
   checkInputPath,
@@ -55,7 +55,7 @@ const variant = z.object({
   tuning_pass: z.string().min(1).optional(),
   explanation: z.string().min(1).optional(),
 });
-export const RoundSchema = z.object({
+const roundFields = {
   id: z.string().regex(/^[a-z0-9-]{1,64}$/),
   scenario: z.string().min(1),
   build_commit: z.string().regex(/^[0-9a-f]{40}$/),
@@ -65,11 +65,34 @@ export const RoundSchema = z.object({
   screen: size,
   capture_params: params,
   pose,
-  tolerance: number.min(0).max(1).default(0.05),
-  tuning_target: z.enum(['incumbent', 'reference']).default('incumbent'),
-  targets: z.object({ reference: z.string(), lightness }).optional(),
   variants: z.array(variant).min(2).max(4),
+};
+const tolerance = number.min(0).max(1);
+const targets = z.strictObject({
+  reference: z.string().trim().min(1),
+  lightness: lightness.refine(({ p10, median, p90 }) => p10 <= median && median <= p90),
 });
+const legacyRoundSchema = z
+  .strictObject({
+    ...roundFields,
+    tolerance,
+    tuning_target: z.enum(['incumbent', 'reference']),
+    targets: z.object({ reference: z.string(), lightness }).optional(),
+  })
+  .refine((round) => round.tuning_target !== 'reference' || round.targets !== undefined);
+export const RoundSchema = z.union([
+  z.strictObject({
+    ...roundFields,
+    comparison_mode: z.literal('unconstrained').default('unconstrained'),
+  }),
+  z.strictObject({ ...roundFields, comparison_mode: z.literal('matched_capture'), tolerance }),
+  z.strictObject({
+    ...roundFields,
+    comparison_mode: z.literal('reference_target'),
+    tolerance,
+    targets,
+  }),
+]);
 const sidecarSchema = z.object({
   yawRadians: number,
   capture_params: params,
@@ -94,6 +117,34 @@ const escape = (value) =>
 const distance = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 const keys = ['median', 'p10', 'p90'];
 const delta = (a, b) => Object.fromEntries(keys.map((key) => [key, a[key] - b[key]]));
+
+function isBlankCapture(frame) {
+  const pixels = frame.width * frame.height;
+  // The whole-frame p99 uses nearest rank. Stop scanning once enough visible pixels qualify.
+  const minimum = pixels - Math.ceil(pixels * 0.99) + 1;
+  let visible = 0;
+  for (let i = 0; i < frame.data.length; i += 3) {
+    const [L] = srgbToOklab(frame.data[i], frame.data[i + 1], frame.data[i + 2]);
+    if (L >= BLANK_L_THRESHOLD && ++visible === minimum) return false;
+  }
+  return true;
+}
+
+function exceedsTolerance(reading, target, tolerance) {
+  // Compare the supplied decimal values, including scientific notation, without rounding
+  // an inclusive decimal boundary or widening very small positive tolerances.
+  const decimals = [reading, target, tolerance].map((value) => {
+    const [coefficient, exponent] = value.toExponential().split('e');
+    const fraction = coefficient.split('.')[1]?.length ?? 0;
+    return { digits: BigInt(coefficient.replace('.', '')), scale: Number(exponent) - fraction };
+  });
+  const scale = Math.min(...decimals.map((decimal) => decimal.scale));
+  const [actual, expected, limit] = decimals.map(
+    ({ digits, scale: places }) => digits * 10n ** BigInt(places - scale),
+  );
+  const difference = actual - expected;
+  return difference < -limit || difference > limit;
+}
 
 /**
  * Deterministic Fisher-Yates; seed fixed on disk before publishing any pictures. Each draw is
@@ -240,7 +291,7 @@ export function renderSheet(record, revealed = false) {
         .join('')
     : '';
   const fold = revealed
-    ? `<details><summary>Pick recorded: ${escape(record.pick)} — descriptions and descriptive readings</summary><p>${escape(record.owner_words)}</p><p>These readings help check capture quality and brightness balance. Your preference needs no numerical justification.</p>${summaries}<details><summary>Technical details (descriptive diagnostics)</summary><pre>${escape(JSON.stringify({ tuning_target: record.round.tuning_target, targets: record.round.targets, shuffle: record.shuffle, variants: record.variants.map((v) => ({ letter: String.fromCharCode(65 + record.shuffle.order.indexOf(v.id)), description: v.description, variables: v.variables, params: v.params, readings: v.analysis, differences: record.round.targets ? delta(v.analysis.lightness, record.round.targets.lightness) : undefined })) }, null, 2))}</pre></details></details>`
+    ? `<details><summary>Pick recorded: ${escape(record.pick)} — descriptions and descriptive readings</summary><p>${escape(record.owner_words)}</p><p>These readings help check capture quality and brightness balance. Your preference needs no numerical justification.</p>${summaries}<details><summary>Technical details (descriptive diagnostics)</summary><pre>${escape(JSON.stringify({ comparison_mode: record.round.comparison_mode, tuning_target: record.round.tuning_target, tolerance: record.round.tolerance, targets: record.round.targets, shuffle: record.shuffle, variants: record.variants.map((v) => ({ letter: String.fromCharCode(65 + record.shuffle.order.indexOf(v.id)), description: v.description, variables: v.variables, params: v.params, readings: v.analysis, differences: record.round.targets ? delta(v.analysis.lightness, record.round.targets.lightness) : undefined })) }, null, 2))}</pre></details></details>`
     : '<p>Descriptions and readings will be available after your pick is recorded.</p>';
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'"><title>Judge sheet</title><style>
 body{background:#181818;color:#eee;font:16px system-ui;margin:16px}button,a{color:inherit}button{background:#333;padding:8px}nav{display:flex;gap:10px;flex-wrap:wrap}main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:${record.round.screen.width - 32}px}article{min-width:0}.viewport{overflow:auto;height:${Math.max(180, Math.floor((record.round.screen.height - 240) / 2))}px;background:#111}img{display:block;max-width:none}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{margin-right:12px}h2{margin:8px 0}.crop{display:none}body.crops .full{display:none}body.crops .crop{display:block}@media(max-width:600px){main{grid-template-columns:1fr}}
@@ -263,7 +314,11 @@ export function defaultDeps() {
     seed: () => randomInt(0x100000000),
     loadFrame: async (data, name) => {
       const { width, height } = await probe(deps, name, data);
-      return { width, height, data: await decode(deps, name, data, width, height) };
+      return {
+        width,
+        height,
+        data: await decode(deps, name, data, width, height, { requireOpaque: true }),
+      };
     },
   };
 }
@@ -273,8 +328,14 @@ async function build(input, deps) {
   const round = result.data;
   if (new Set(round.variants.map((v) => v.id)).size !== round.variants.length)
     throw new UsageError('duplicate variant id');
-  if (round.tuning_target === 'reference' && !round.targets)
-    throw new UsageError('reference tuning requires targets');
+  if (
+    round.variants.some(
+      (variant, index) =>
+        variant.tuning_pass !== undefined &&
+        (index === 0 || round.comparison_mode === 'unconstrained'),
+    )
+  )
+    throw new UsageError('invalid round: a tuning pass applies only to a constrained challenger');
   if (
     round.round_kind === 'single_variable' &&
     (round.variants.some((v) => v.variables.length !== 1) ||
@@ -289,11 +350,13 @@ async function build(input, deps) {
     const report = await json(v.readings, deps);
     const readings = lightness.safeParse(report.analysis?.lightness);
     if (!readings.success) throw new UsageError(`invalid readings for ${v.id}`);
-    if (
-      ['blank', 'flat', 'uniform'].some((flag) => report.analysis.flags?.[flag] !== false) &&
-      !v.explanation
-    )
-      throw new UsageError(`${v.id}: blank/flat/uniform capture requires recapture or explanation`);
+    const flags = report.analysis.flags;
+    if (flags?.blank !== false)
+      throw new UsageError(`${v.id}: blank capture or missing blank reading`);
+    if (typeof flags.flat !== 'boolean' || typeof flags.uniform !== 'boolean')
+      throw new UsageError(`${v.id}: invalid flat/uniform readings`);
+    if ((flags.flat || flags.uniform) && !v.explanation?.trim())
+      throw new UsageError(`${v.id}: flat/uniform capture requires recapture or explanation`);
     const capture = await bytes(v.capture, deps);
     // Bind the descriptive readings to the exact capture, never a stale report.
     if (report.source?.sha256 !== createHash('sha256').update(capture).digest('hex'))
@@ -306,19 +369,25 @@ async function build(input, deps) {
       analysis: report.analysis,
     });
   }
-  const target =
-    round.tuning_target === 'reference' ? round.targets.lightness : variants[0].analysis.lightness;
-  const retune = variants
-    .slice(1)
-    .filter(
-      (v) =>
-        (!v.tuning_pass ||
-          keys.some((k) => Math.abs(v.analysis.lightness[k] - target[k]) > round.tolerance)) &&
-        !v.explanation,
-    )
-    .map((v) => v.id);
-  if (retune.length)
-    throw new UsageError(`retune challengers before showing: ${retune.join(', ')}`);
+  if (round.comparison_mode !== 'unconstrained') {
+    const target =
+      round.comparison_mode === 'reference_target'
+        ? round.targets.lightness
+        : variants[0].analysis.lightness;
+    const retune = variants
+      .slice(1)
+      .filter(
+        (v) =>
+          !v.tuning_pass?.trim() ||
+          keys.some((key) =>
+            exceedsTolerance(v.analysis.lightness[key], target[key], round.tolerance),
+          ),
+      );
+    if (retune.length)
+      throw new UsageError(
+        `retune challengers before showing: ${retune.map((v) => v.id).join(', ')}`,
+      );
+  }
   const directory = join(deps.cwd, '.playtest', 'rounds', round.id);
   await makeDirectoryInside(
     deps.fs,
@@ -359,6 +428,8 @@ async function build(input, deps) {
           round.capture_params.viewport.height * round.capture_params.device_scale_factor
       )
         throw new UsageError(`${v.id}: capture dimensions differ from sidecar`);
+      if (frame.data.length !== frame.width * frame.height * 3 || isBlankCapture(frame))
+        throw new UsageError(`${v.id}: blank or broken capture`);
       const views = {
         colour: frame,
         greyscale: greyscale(frame),
@@ -393,7 +464,11 @@ async function reveal(argv, deps) {
   const directory = resolve(deps.cwd, argv[1]);
   await makeDirectoryInside(deps.fs, deps.cwd, directory, 'round must remain under .playtest');
   const record = await json(join(directory, 'round.json'), deps, MAX_SAVED_ROUND_BYTES);
-  record.round = RoundSchema.parse(record.round);
+  const schema =
+    record.round && Object.hasOwn(record.round, 'comparison_mode')
+      ? RoundSchema
+      : legacyRoundSchema;
+  record.round = schema.parse(record.round);
   if (
     !z
       .object({
