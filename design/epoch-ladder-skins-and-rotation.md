@@ -43,7 +43,7 @@ Claiming to be related to (or the direct lineal or institutional heir of) your p
 
 ## Extraction stills
 
-The `ExtractionStillFrameBuilder` (zero repo bloat) renders a 4-beat chiaroscuro still sequence using the existing Three.js stepped-toon kitbash renderer (palette: Visual and UI direction in DESIGN_NOTES; silhouette-first dioramas parameterized by your operative's actual deeds, Office, wardrobe, and scars): (1) _Final Years of Groundside Work_, (2) _Nocturnal Orbital Pick-Up_, (3) _GCU Voyage Home_, and (4) _Culture Reunion & Successor Handoff_.
+The planned `ExtractionStillFrameBuilder` reuses the game’s scene rendering and assets to keep the repository asset footprint small. It renders four beats using the operative’s deeds, Office, wardrobe and scars. (1) _Final Years of Groundside Work_, (2) _Nocturnal Orbital Pick-Up_, (3) _GCU Voyage Home_, and (4) _Culture Reunion & Successor Handoff_.
 
 ## Lever skins across the ladder
 
