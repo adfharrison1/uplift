@@ -120,7 +120,6 @@ async function fixture() {
       sidecar: `${id}-sidecar.json`,
       readings: `${id}-readings.json`,
       patch: `${id}.patch`,
-      tuning_pass: 'measured',
     };
   });
   const round = {
@@ -181,6 +180,7 @@ describe('PlaytestJudgeSheet', () => {
   });
   it('lists unfair or untuned challengers for retuning, and refuses unexplained bad frames', async () => {
     const f = await fixture();
+    f.json('input.json', { ...f.round, comparison_mode: 'matched_capture', tolerance: 0.05 });
     const report = {
       source: { sha256: createHash('sha256').update('challenger').digest('hex') },
       analysis: {
@@ -196,6 +196,133 @@ describe('PlaytestJudgeSheet', () => {
     f.json('challenger-readings.json', report);
     expect(await f.run()).toBe(2);
     expect(f.errors.join()).toContain('recapture or explanation');
+  });
+  it.each([0.2, 0.75])(
+    'publishes nonblank lightness %s without tuning by default',
+    async (median) => {
+      const f = await fixture();
+      f.json('challenger-readings.json', {
+        source: { sha256: createHash('sha256').update('challenger').digest('hex') },
+        analysis: {
+          lightness: { median, p10: 0.1, p90: 0.9 },
+          flags: { blank: false, flat: false, uniform: false },
+        },
+      });
+      expect(await f.run()).toBe(0);
+      const saved = JSON.parse(readFileSync(join(f.directory, 'round.json'), 'utf8'));
+      expect(saved.round.comparison_mode).toBe('unconstrained');
+      expect(saved.round.tolerance).toBeUndefined();
+    },
+  );
+  it('accepts an explanation for a flat scene but refuses a blank capture', async () => {
+    const f = await fixture();
+    f.json('input.json', {
+      ...f.round,
+      variants: f.round.variants.map((variant) => ({ ...variant, explanation: 'Evenly lit wall' })),
+    });
+    const report = {
+      source: { sha256: createHash('sha256').update('challenger').digest('hex') },
+      analysis: {
+        lightness: { median: 0.5, p10: 0.5, p90: 0.5 },
+        flags: { blank: true, flat: true, uniform: true },
+      },
+    };
+    f.json('challenger-readings.json', report);
+    expect(await f.run()).toBe(2);
+    expect(f.errors.join()).toContain('blank capture');
+    report.analysis.flags.blank = false;
+    f.json('challenger-readings.json', report);
+    expect(await f.run()).toBe(0);
+  });
+  it('refuses tuning metadata in an unconstrained round', async () => {
+    const f = await fixture();
+    f.json('input.json', {
+      ...f.round,
+      variants: f.round.variants.map((variant) => ({ ...variant, tuning_pass: 'inapplicable' })),
+    });
+    expect(await f.run()).toBe(2);
+    expect(f.errors.join()).toContain('constrained challenger');
+  });
+  it('refuses a whole-frame blank even with a hash-bound healthy report', async () => {
+    const f = await fixture();
+    const original = f.deps.loadFrame;
+    f.deps.loadFrame = async (...args) => {
+      const frame = await original(...args);
+      if (args[1] === 'challenger.png') frame.data.fill(0);
+      return frame;
+    };
+    expect(await f.run()).toBe(2);
+    expect(f.errors.join()).toContain('blank or broken capture');
+    expect(existsSync(f.directory)).toBe(false);
+  });
+  it.each([
+    [0.05, 0.55, 0],
+    [0.05, 0.550001, 2],
+    [1e-20, 0.5000000000000001, 2],
+  ])('applies decimal tolerance %s to %s with result %s', async (tolerance, median, status) => {
+    const f = await fixture();
+    f.json('input.json', {
+      ...f.round,
+      comparison_mode: 'matched_capture',
+      tolerance,
+      variants: f.round.variants.map((variant, index) =>
+        index === 0 ? variant : { ...variant, tuning_pass: 'measured' },
+      ),
+    });
+    f.json('challenger-readings.json', {
+      source: { sha256: createHash('sha256').update('challenger').digest('hex') },
+      analysis: {
+        lightness: { median, p10: 0.2, p90: 0.8 },
+        flags: { blank: false, flat: false, uniform: false },
+      },
+    });
+    expect(await f.run()).toBe(status);
+  });
+  it('rejects a saved round with neither a current mode nor legacy settings', async () => {
+    const f = await fixture();
+    expect(await f.run()).toBe(0);
+    const path = join(f.directory, 'round.json');
+    const saved = JSON.parse(readFileSync(path, 'utf8'));
+    delete saved.round.comparison_mode;
+    const original = JSON.stringify(saved);
+    writeFileSync(path, original);
+    writeFileSync(join(f.cwd, 'words'), 'Choice');
+    expect(
+      await f.module.runJudge(['reveal', f.directory, 'A', '--words-file', 'words'], f.deps),
+    ).toBe(2);
+    expect(readFileSync(path, 'utf8')).toBe(original);
+  });
+  it.each([
+    { tolerance: 0.05 },
+    { comparison_mode: 'matched_capture' },
+    { comparison_mode: 'matched_capture', tolerance: -1 },
+    { comparison_mode: 'reference_target', tolerance: 0 },
+    { tuning_target: 'incumbent' },
+  ])('refuses ambiguous or inapplicable comparison settings %j', async (settings) => {
+    const f = await fixture();
+    f.json('input.json', { ...f.round, ...settings });
+    expect(await f.run()).toBe(2);
+    expect(f.errors.join()).toContain('invalid round');
+  });
+  it('preserves saved legacy reference settings when revealing a pick', async () => {
+    const f = await fixture();
+    expect(await f.run()).toBe(0);
+    const path = join(f.directory, 'round.json');
+    const saved = JSON.parse(readFileSync(path, 'utf8'));
+    delete saved.round.comparison_mode;
+    const targets = { reference: 'old-ref', lightness: { median: 0.6, p10: 0.2, p90: 0.8 } };
+    Object.assign(saved.round, { tuning_target: 'reference', targets, tolerance: 0.12 });
+    writeFileSync(path, JSON.stringify(saved));
+    writeFileSync(join(f.cwd, 'words'), 'Historical choice');
+    expect(
+      await f.module.runJudge(['reveal', f.directory, 'A', '--words-file', 'words'], f.deps),
+    ).toBe(0);
+    expect(JSON.parse(readFileSync(path, 'utf8')).round).toMatchObject({
+      tuning_target: 'reference',
+      targets,
+      tolerance: 0.12,
+    });
+    expect(readFileSync(join(f.directory, 'sheet.html'), 'utf8')).toContain('old-ref');
   });
   it('shuffles every order with near-uniform frequency, including the earlier rounds seeds', async () => {
     const { shuffled } = await load();
@@ -315,7 +442,17 @@ describe('PlaytestJudgeSheet', () => {
     const f = await fixture();
     f.json('input.json', {
       ...f.round,
-      tuning_target: 'reference',
+      comparison_mode: 'reference_target',
+      tolerance: 0,
+      variants: f.round.variants.map((variant, index) =>
+        index === 0
+          ? variant
+          : {
+              ...variant,
+              tuning_pass: 'measured',
+              explanation: 'The challenger uses a different light level',
+            },
+      ),
       targets: { reference: 'owner-ref', lightness: { median: 0.8, p10: 0.2, p90: 0.8 } },
     });
     expect(await f.run()).toBe(2);
