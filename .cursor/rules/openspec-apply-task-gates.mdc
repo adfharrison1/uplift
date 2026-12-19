@@ -28,7 +28,7 @@ When in doubt: **pause** and ask whether to commit the current task only, or to 
 
 1. Implement **only** the active task scope.
 2. `npm run verify` and `npm run defects -- reconcile --check` (when the task lists them).
-3. **Two** independent task reviews ([subagent-reviewer-models.md](.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md)).
+3. **Two** independent task reviews ([subagent-reviewer-models.md](../../.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md)).
 4. Adjudicate findings; run `npm run apply:checkpoint -- <change-id> [task-id]` and include its output in the package.
 5. Send **`## Task approval package`** (template below) and **stop**.
 6. **After approval only:** `git commit` with subject matching tasks.md **Commit:** line; mark `[x]` in `tasks.md` in that commit; refresh apply progress.

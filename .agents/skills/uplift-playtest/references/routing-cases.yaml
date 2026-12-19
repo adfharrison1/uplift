@@ -20,8 +20,8 @@ cases:
     prompt: Try the lighting principle from this reference and compare it with our
       baseline.
     workflow: prototype
-    reason: Explicit try request; compose study, baseline play, an approved reversible
-      experiment through apply and matched judging.
+    reason: Explicit try request; compose study, baseline play, a scoped reversible
+      experiment and matched comparison.
   - id: judge-round
     prompt: Prepare variants for me to choose between.
     workflow: judge
@@ -42,3 +42,33 @@ cases:
     prompt: Explain how the renderer code schedules its passes.
     workflow: none
     reason: Source explanation, not a reference or observed play pass.
+  - id: clear-fix
+    prompt: Fix the incorrect material factory type and show me what changed.
+    workflow: none
+    action: edit-and-show
+    reason: Make and verify the scoped fix. Show the result without adding a proposal or commit.
+  - id: study-only
+    prompt: What makes this supplied doorway screenshot readable?
+    workflow: study
+    action: inspect-and-explain
+    reason: Inspect the supplied reference and explain observed cues. Source edits need separate scope.
+  - id: bounded-prototype
+    prompt: Try widening the stage HUD control in this checkout and show me a visual comparison.
+    workflow: prototype
+    action: compare-reversible-variant
+    reason: A scoped try permits a reversible change. Keep the target UI visible in matched captures.
+  - id: retain-and-continue
+    prompt: Keep this version and try a larger label next.
+    workflow: prototype
+    action: retain-and-iterate
+    reason: Retain the selected working version and use it as the baseline for the next scoped variant.
+  - id: optional-proposal
+    prompt: Draft a formal proposal for the change.
+    workflow: none
+    action: draft-and-wait-for-approval
+    reason: Draft through the applicable proposal workflow and stop for owner acceptance.
+  - id: authorized-commit
+    prompt: Commit these verified HUD changes.
+    workflow: none
+    action: verify-and-commit-scope
+    reason: Explicit commit authority applies to the named scope and the live checkpoints.

@@ -1,8 +1,8 @@
-# Reviews (local only, gitignored)
+# Project reviews
 
-Occasional deep root-and-branch reviews of Uplift, run about quarterly with no fixed schedule. Each one covers delivered code, the undelivered roadmap (`openspec/config.yaml`) and `DESIGN_NOTES.md`.
+Occasional deep root-and-branch reviews of Uplift, run about quarterly with no fixed schedule. Each one covers delivered code, the undelivered roadmap (`openspec/roadmap.yaml`) and `DESIGN_NOTES.md`.
 
-A review produces findings here. Once the owner approves them, they become amended or new OpenSpec proposals and amendments to `DESIGN_NOTES.md`. This folder is a working register, not a source of truth for the project.
+Record review findings here. The owner decides which findings enter ordered work, amend `DESIGN_NOTES.md` or warrant a proposal. Use the live OpenSpec procedure for approved OpenSpec work. This folder is a working register, not a source of truth for the project.
 
 | Review | Status |
 | --- | --- |
@@ -12,7 +12,6 @@ A review produces findings here. Once the owner approves them, they become amend
 
 ```text
 reviews/
-  tools/quotecheck.py           checks that every evidence quote exists at its cited lines
   <date>-<name>/
     README.md                   status, slice index, how to resume
     framework.md                the process and the owner's decisions about it
@@ -22,4 +21,4 @@ reviews/
     raw/                        scout and challenger JSON (evidence trail)
 ```
 
-Run the quote check with `python3 -I reviews/tools/quotecheck.py <raw/file.json>`.
+Use the [periodic review skill](../.agents/skills/root-and-branch-review/SKILL.md) to check quotations and adjudicate current findings. Dated review folders preserve their original evidence and instructions.

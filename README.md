@@ -68,13 +68,31 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/tooling -p 'test
 
 [package.json](package.json) is the source for exact dependency pins, supported Node engines, scripts and overrides; [.nvmrc](.nvmrc) selects the development runtime. Use `nvm use` before installing or verifying. The native TypeScript compiler and its JavaScript AST compatibility package are pinned there separately. Security attestations are not duplicated in this guide. OpenSpec ships as the pinned devDependency `@fission-ai/openspec` (see [`proofEngine`](scripts/archive-spec-proof.mjs)); archive and spec-sync proof prefer that install before a globally installed CLI.
 
+## Working and delivering
+
+Start a clear, scoped fix when asked and show the verified result. A study or observation request authorizes inspection. A bounded visual experiment can use reversible edits, real controls and a comparison. “Keep this” retains the chosen work and prepares it for delivery while allowing further iteration. An explicit commit request supplies authority for the stated scope. Follow the current task checkpoint for live OpenSpec work. After cutover, a scoped commit request can proceed through the replacement checks without a duplicate approval request.
+
+Use Superpowers planning when it helps or the owner requests it. A clear implementation request can proceed directly through verification and a result. A plan, proposal, roadmap or defect entry, separate pre-result review, early commit, worktree switch or execution handoff needs a reason in the task. Ask for a formal proposal only when the work calls for one. Draft requested proposals through the applicable policy and stop for owner acceptance.
+
+Today, `npm run verify`, lint-staged, the OpenSpec task-message hook and the existing record commands remain active. The replacement commands are available for isolated rehearsals now. Use them for live delivery after the coordinated hook and record cutover.
+
+```text
+node scripts/delivery.mjs prepare --draft input.json
+node scripts/delivery.mjs prepare input.json
+node scripts/delivery.mjs check
+node scripts/delivery.mjs commit
+node scripts/delivery.mjs recover [id]
+```
+
+Draft describes the candidate. Full preparation verifies the candidate and registers an intent. Check inspects the next step. Commit requires recognized active guard hooks. Recover reconciles an interrupted delivery. See the [agent guide](AGENTS.md#worktree-and-documentation-policy) and [verification command](agent/commands/verify.md).
+
 ## Agent playtesting tools
 
 Agents playtest the browser build with tools installed on the developer's machine, not with project dependencies. These are developer tools: the game itself stays offline and needs no API keys, and `npm run verify` never needs them, because its tests use fakes. The tools are plain command-line programs and agent skills in the open skill format, so any agent harness that can run shell commands can use them.
 
 The [uplift-playtest skill](.agents/skills/uplift-playtest/SKILL.md) routes reference studies, observation of the shipped build, reversible prototypes and owner judging. All four workflows, their diagnostic guides, doctor, smoke and the collision probe are available.
 
-**Readiness and canary.** `npm run playtest:doctor` prints per-component readiness and exits 0 for compatible, 2 for degraded optional capabilities, or 1 for a core failure. It checks installed CLI commands, browser files, repository skill/link, contract version, media tools, optional drawtext overlays and shared skill/harness links. Source pins are compared when a skill has Git metadata or a `.uplift-source-commit` text stamp; an unstamped copy is explicitly unattested. It never installs tools. Use `npm run playtest:doctor -- --probe` to launch/close an isolated headed browser and check that context display scale is honoured.
+**Readiness and canary.** `npm run playtest:doctor` prints per-component readiness and exits 0 for compatible, 2 for degraded optional capabilities, or 1 for a core failure. It checks installed CLI commands, browser files, repository skill and active harness, contract version, media tools, optional drawtext overlays and shared skill/harness links. Source pins are compared when a skill has Git metadata or a `.uplift-source-commit` text stamp; an unstamped copy is explicitly unattested. It never installs tools. Use `npm run playtest:doctor -- --probe` to launch/close an isolated headed browser and check that context display scale is honoured.
 
 `npm run playtest:smoke` refuses an occupied `127.0.0.1:5173`, starts strict-port Vite and an isolated headed CLI session, blocks requests outside that origin before navigation, moves through real input, checks the contract and bounded entity pages, and analyses a canvas-only capture. Console errors, blocked requests and a blank capture fail. Outputs stay under ignored `.playtest/` in a fresh smoke folder; open and inspect the printed capture before claiming visual evidence. The run has a 120-second limit, 30-second server readiness and 10-second contract polling. Cleanup on success, failure and signals closes its session and stops only owned process groups, escalating after 500 ms. It never invokes global browser cleanup. The proving pack is currently both launch and canary; this is not a headed performance benchmark.
 
@@ -94,53 +112,26 @@ For each prop part on the page:
 
 A doorway walk that times out without crossing or meeting the door is unassessed, never read as blocking; a door is `click_covered` when every point lay under another layer and `click_no_effect` when clicks reached it without changing its state. It reloads the page at the end, writes `table.md` and `rows.json` (with each unreachable start's correction path) in a fresh probes folder under ignored `.playtest/`, and prints any continuation cursor with the props not yet reached. Findings are descriptive; file verified ones with the checked defect commands. A run that fails part-way still writes the rows it measured, marked incomplete. It never edits content.
 
-**Setup.** Run once per machine, from any directory:
+**Setup.** On macOS, install the Playwright CLI and FFmpeg with Homebrew. FFmpeg includes ffprobe.
 
 ```bash
-# Browser for the Playwright CLI
-playwright cli install-browser chromium
-
-# Playwright's own agent skill, in the shared home skill folder ~/.agents/skills
-playwright cli install --skills agents --global
-
-# Frame extraction and probing for owner-supplied clips (includes ffprobe)
-brew install ffmpeg
+brew install playwright-cli ffmpeg
 ```
 
-The Playwright CLI comes with a global npm install of Playwright. Three.js reference skills come from the MIT-licensed [CloudAI-X threejs-skills](https://github.com/CloudAI-X/threejs-skills) repository, which targets the same Three.js release as [package.json](package.json). Copy six of them, at a pinned commit, into the shared home skill folder rather than running a third-party installer. The [maintenance configuration](.agents/skills/uplift-playtest/references/maintenance-matrix.yaml) records the canonical source/commit pin and shared/harness locations. The playtest architecture checks resolve every file, command, test target and glob it names. The script stops if the pin is unset:
+Run the npm commands from the Uplift checkout with a working Node on your shell path. On this Mac, use the Node version in [`.nvmrc`](.nvmrc) through nvm. The tooling invokes the Homebrew Playwright CLI with that Node executable, bypassing the Homebrew Node shebang. On Apple silicon the tools are normally in `/opt/homebrew/bin`; on Intel Macs doctor also checks `/usr/local/bin`.
+
+For a checkout-local Playwright setup, place or link the machine's Playwright skill under `.playtest/tools/playwright-cli` with `SKILL.md` and `references/local-browser.json`. With no local setup, Uplift resolves the installed Codex Playwright skill under the Codex skill directory. Keep the machine config local. Its executable must be the verified Chrome for Testing 145.0.7632.6 on this Mac. The tools check its version before launch, carry its browser settings into a per-session config, verify the launched version, and preserve the session viewport and display scale. If that binary is missing or replaced, follow the installed skill's replacement procedure. On other operating systems the Playwright CLI uses its platform browser and the command comes from your shell path.
+
+The MIT-licensed reference skills from [CloudAI-X threejs-skills](https://github.com/CloudAI-X/threejs-skills) cover materials, lighting, textures, shaders, postprocessing and performance. Codex doctor looks for real folders under the configured Codex skills directory. Claude setup keeps real folders in ~/.agents/skills and links to them from ~/.claude/skills. Check that setup explicitly with `npm run playtest:doctor -- --harness=claude`. The [maintenance matrix](.agents/skills/uplift-playtest/references/maintenance-matrix.yaml) records declared source revisions. Doctor reports a matching Git revision or local provenance stamp, an unknown or unattested installation, or a mismatch. The Playwright CLI binary's reported version is separate from the installed skill's source revision.
+
+For optional Three.js setup, check out the declared revision of the source repository in a temporary directory. Copy its six named skill directories into the harness location as real folders. A Claude installation adds links to those folders in its own skill directory. When updating the source, replace only the named installed skill folders and rerun doctor. The shader-art-coding skill from shader-skills is reserved for future shader work.
+
+Run readiness after setup. Doctor defaults to Codex.
 
 ```bash
-PIN="${THREEJS_SKILLS_PIN:?set THREEJS_SKILLS_PIN to the pinned commit}"
-CLONE="$(mktemp -d)"
-git clone --quiet https://github.com/CloudAI-X/threejs-skills.git "$CLONE"
-git -C "$CLONE" checkout --quiet "$PIN"
-mkdir -p ~/.agents/skills
-for s in materials lighting textures shaders postprocessing performance; do
-  rm -rf ~/.agents/skills/threejs-$s
-  cp -R "$CLONE/skills/threejs-$s" ~/.agents/skills/
-done
-rm -rf "$CLONE"
+npm run playtest:doctor
+npm run playtest:doctor -- --probe
 ```
-
-**Harnesses.** The shared folder ~/.agents/skills holds the only copy, as real folders rather than links. Codex and Cursor read it directly and need nothing more. Claude Code reads only ~/.claude/skills, so it gets symbolic links to the shared copy. Another harness that reads only its own folder gets the same links; add its folder to the loop. The loop skips a real folder of the same name instead of nesting a link inside it:
-
-```bash
-for dir in ~/.claude/skills; do
-  mkdir -p "$dir"
-  for skill in playwright-cli threejs-materials threejs-lighting threejs-textures \
-      threejs-shaders threejs-postprocessing threejs-performance; do
-    if [ -e "$dir/$skill" ] && [ ! -L "$dir/$skill" ]; then
-      echo "skipping real folder $dir/$skill; remove it and rerun" >&2
-      continue
-    fi
-    ln -sfn ~/.agents/skills/"$skill" "$dir/$skill"
-  done
-done
-```
-
-Do not link into a folder the harness already reads through another path; Cursor, for example, also reads ~/.claude/skills, so extra Cursor links would only duplicate skills. These are per-user folders outside the repository. Project skills stay in the repository's .agents/skills folder, as the [agent guide](AGENTS.md#project-skills) requires. The shader-art-coding skill from shader-skills is reserved for a future shader change and is not installed.
-
-**Upgrade and reinstall.** To move to a newer pin, rerun the copy script with the new commit; it replaces the six Three.js folders, and the links keep pointing at them. Reinstall the browser by adding --force to its install command. To reinstall the Playwright skill, delete ~/.agents/skills/playwright-cli and rerun its install command. Upgrade FFmpeg through Homebrew. Record observed versions in task evidence, not in this guide.
 
 **Platform notes.** The target MacBook Pro has an integrated and a discrete GPU. macOS chooses between them, so record which GPU served a timing. Run timed and visual sessions headed, in a visible window, because headless browsers may fall back to a software renderer.
 
@@ -166,7 +157,7 @@ Each run writes a manifest.json into a fresh folder under .playtest/media, or a 
 
 **Blind judge sheets.** `npm run playtest:judge -- .playtest/round.json` validates a round, records its shuffle before publishing, and writes a fresh .playtest/rounds/<id>/sheet.html. Open that local file to compare two to four lettered captures. The page makes no network requests. Its scrollable tiles preserve captured display scale; full-size and centre-crop viewers with zoom controls and an explicit Back to comparison link, crops at one image pixel per display pixel, and Oklab greyscale/deutan/protan views support closer inspection. Descriptions, short brightness summaries and reference differences enter the page only after a pick is recorded; raw readings and the shuffle mapping stay in a separate closed Technical details fold.
 
-The JSON schema is exported as `RoundSchema` in `scripts/playtest/judge-sheet.mjs`. Supply `id`, `scenario`, `scope`, `build_commit`, `round_kind` (`single_variable` or `bundle`), `screen` (CSS width/height), `capture_params` (`viewport`, `device_scale_factor`, `renderer_pixel_ratio`, `antialias`), pose (`position`, `yawRadians`, `cameraPosition`, `cameraTarget`, `fovDegrees`), and two to four `variants`. Paths resolve from the working directory. Each variant names its `id`, `description`, `variables`, `params`, `capture`, `sidecar`, `readings` (an analysis report bound to the capture SHA-256), and `patch` against the build commit. For canvas-only captures, temporarily hide the shell’s developer and diegetic overlays and restore them afterwards: an element screenshot otherwise includes overlapping controls. Sidecars hold `summary` from the playtest contract, matching `capture_params`, and separately recorded focus `yawRadians` (not exposed by the current contract). The builder checks drawing, pause, lab mode, scenario identity, capture dimensions/settings, position/camera drift (0.01 m), yaw (0.5 degrees), target and field of view. It refuses unexplained blank/flat/uniform flags. The first variant is the incumbent; challengers require a recorded `tuning_pass` and median/p10/p90 lightness within `tolerance` (default 0.05), or an explicit `explanation`. Reference tuning uses tuning_target: "reference" and targets: { reference, lightness: { median, p10, p90 } }.
+The JSON schema is exported as `RoundSchema` in `scripts/playtest/judge-sheet.mjs`. Supply `id`, `scenario`, `scope`, `build_commit`, `round_kind` (`single_variable` or `bundle`), `screen` (CSS width/height), `capture_params` (`viewport`, `device_scale_factor`, `renderer_pixel_ratio`, `antialias`), pose (`position`, `yawRadians`, `cameraPosition`, `cameraTarget`, `fovDegrees`), and two to four `variants`. Paths resolve from the working directory. Each variant names its `id`, `description`, `variables`, `params`, `capture`, `sidecar`, `readings` (an analysis report bound to the capture SHA-256), and `patch` against the build commit. For canvas-only captures, temporarily hide the shell’s developer and diegetic overlays and restore them afterwards: an element screenshot otherwise includes overlapping controls. Sidecars hold `summary` from the playtest contract, matching `capture_params`, and separately recorded focus `yawRadians` (not exposed by the current contract). The builder checks drawing, pause, lab mode, scenario identity, capture dimensions/settings, position/camera drift (0.01 m), yaw (0.5 degrees), target and field of view. Every mode uses those matched capture conditions. The builder refuses blank and broken captures and checks that decoded 8-bit pixels are opaque. A valid flat or uniform scene needs a diagnostic `explanation`. New rounds default to `unconstrained` comparison mode, so different light levels can reach the owner without a tuning pass. For an explicitly controlled comparison, use `matched_capture` to tune challengers against the first variant or `reference_target` with a reference identifier and median, p10 and p90 lightness targets. Both require a recorded challenger `tuning_pass` and a numeric `tolerance` from 0 to 1, inclusive. Explanations do not change that limit. Reveal uses the settings stored with earlier rounds.
 
 ```sh
 npm run playtest:judge -- .playtest/round.json

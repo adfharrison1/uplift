@@ -5,15 +5,15 @@ description: Study owner-supplied visual references or play and inspect Uplift t
 
 # Uplift playtest
 
-Select the narrowest workflow from the owner's intent. Announce the selected mode and why. Study and show requests authorize observation, not source edits or an art-direction choice. Only an explicit try/change request composes study, baseline play, the project's apply workflow and matched comparison. The owner judges taste.
+Select the narrowest workflow from the owner's intent. Announce the selected mode and why. Study and show requests authorize observation, not source edits or an art-direction choice. An explicit try/change request starts a reversible experiment within its scope. Use a reference study when the experiment depends on one. Match capture conditions for comparisons. The owner judges taste.
 
-| Request                                                     | Workflow  | Availability / next read                                                                                               |
-| ----------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Explain a supplied still/clip, or measure its visual themes | study     | Available: [study](references/study.md). End after the study.                                                          |
-| Show, observe or measure a situation in the shipped build   | play      | Available: [play](references/play.md). Real inputs, inspected captures, unchanged source.                              |
-| Try or change a principle, then compare it                  | prototype | Available: [prototype](references/prototype.md). Approved experiment scope, reversible patches and matched comparison. |
-| Prepare a round for an owner's choice                       | judge     | Available: [judge](references/judge.md). Fair sheets, owner picks and exact words.                                     |
-| Code-only work with no study, observation or comparison     | none      | Use the requested engineering workflow; do not select this skill merely because a file renders graphics.               |
+| Request                                                     | Workflow  | Availability / next read                                                                                 |
+| ----------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------- |
+| Explain a supplied still/clip, or measure its visual themes | study     | Available: [study](references/study.md). End after the study.                                            |
+| Show, observe or measure a situation in the shipped build   | play      | Available: [play](references/play.md). Real inputs, inspected captures, unchanged source.                |
+| Try or change a principle, then compare it                  | prototype | Available: [prototype](references/prototype.md). Scoped reversible patches and matched captures.         |
+| Prepare a round for an owner's choice                       | judge     | Available: [judge](references/judge.md). Fair sheets, owner picks and exact words.                       |
+| Code-only work with no study, observation or comparison     | none      | Use the requested engineering workflow; do not select this skill merely because a file renders graphics. |
 
 [Routing cases](references/routing-cases.yaml) record expected selections, including near misses. They are evaluation cases, not a keyword router or proof of model behavior.
 
@@ -25,6 +25,8 @@ Select the narrowest workflow from the owner's intent. Announce the selected mod
 - When a study yields reusable findings, preserve a concise owner-attributed textual synthesis in an indexed, noncanonical snapshot under `notes/explorations/`; keep private media and pixels out of Git. Check the [exploration index](../../../notes/explorations/README.md) before a related study, design assessment, proposal or implementation.
 - Current owner-sourced art direction lives in `design/look-library.md`. Only an owner's pick and exact words can enter the library. Readings describe captures; they do not endorse a look.
 - `playtest:analyse`, `playtest:media` and `playtest:judge` are available. `playtest:doctor` and `playtest:smoke` are available for readiness and the headed canary; see the [tools guide](../../../README.md#agent-playtesting-tools). `playtest:probe` is available for the collision and bounds probe; run it only on request (see [play](references/play.md)).
+
+“Keep this” retains the selected experiment for iteration. A recorded pick can guide later work within its stated scope. Ask before widening the experiment or promoting a preference to a requirement. Follow the [live delivery controls](../../../README.md#working-and-delivering) for a requested commit.
 
 The playtest architecture checks resolve every matrix file, command, test target and glob, and enforce each active proposal's agent-workflow impact class. Passing them does not demonstrate model routing.
 

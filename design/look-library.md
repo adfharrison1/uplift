@@ -31,6 +31,8 @@ The YAML root is `entries`, a list. Architecture verification in `tests/architec
 | `variants`                      | Two to four variants, each with a unique stable `id`, letter, description, named variables, parameter object, patch path, capture path, crop paths and descriptive readings.    |
 | `owner_pick`, `owner_words`     | One of the present variant letters, and the owner's exact nonblank words. `none` is invalid here.                                                                               |
 
+Keep pose, camera and capture settings matched even when brightness varies. Most comparisons can show real lightness differences. Apply a numerical limit during round preparation only for an explicitly requested controlled comparison.
+
 Readings retain `descriptive: true` and perceptual lightness `median`, `p10` and `p90`, along with the other supplied analysis fields. These are not pass/fail judgements. A single-variable round names the same one variable for every variant. A bundle names all variables it changes. The stable variant ids preserve the existing judge command's shuffle mapping.
 
 The judge command's `entry-draft.json` is working material, not an entry ready to publish. Complete the date and scenario identity, retain the GPU field, place the actual analysis content under `readings`, and copy game captures/crops and patches into the locations below. Keep the recorded shuffle and per-variant parameters. Do not add layout dry runs, references from other games, or a draft without an owner pick. Run architecture verification before committing an entry.

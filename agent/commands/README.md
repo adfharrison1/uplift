@@ -1,6 +1,6 @@
 # Agent Slash Commands — Uplift
 
-Canonical prompt templates for Uplift developer workflows:
+Use these templates when a task calls for the corresponding workflow. Clear scoped work can start directly. [Working and delivering](../../README.md#working-and-delivering) covers the current controls and the replacement workflow.
 
 | Command   | File                   | Purpose                                                                    |
 | --------- | ---------------------- | -------------------------------------------------------------------------- |

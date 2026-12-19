@@ -1,6 +1,6 @@
 # Play the shipped build
 
-Play/show requests exercise current behavior and report inspected evidence. They do not authorize source changes, a prototype or a taste decision. Read the installed `playwright-cli` skill for syntax and use a named, headed session. Inspect the working tree first and leave source unchanged. Do not replace an occupied server/session or close unrelated browser work; record whether you own or merely use an existing local server.
+Play/show requests exercise current behavior and report inspected evidence. They do not authorize source changes, a prototype or a taste decision. Read the installed Playwright skill and [repository setup](../../../../README.md#agent-playtesting-tools). Use the verified browser configuration and a named, headed session. Inspect the working tree first and leave source unchanged. Do not replace an occupied server/session or close unrelated browser work; record whether you own or merely use an existing local server.
 
 ## Observe through the contract, act through controls
 
@@ -26,7 +26,7 @@ Open and inspect every capture you report, including full frames before crops. R
 
 Use foreground headed Chrome/Chromium. During a timing window do not take screenshots, record video or trace. Discard the first rolling window after load, settle for five seconds and read timing only when `frameTiming()` has at least 250 samples. Record GPU, representativeness, median/p95/max intervals, draw calls and triangles. A software or unavailable GPU reading is not representative. These intervals expose missed frames, not GPU headroom or a 60 FPS guarantee.
 
-Use the relevant [diagnostic guide](../SKILL.md#diagnostic-guides) to distinguish competing causes. Use a separate diagnostic pass for lab/debug views, with its state and purpose recorded. Never use stage-lab save routes as a shortcut for a player-view pass. Run the collision/bounds probe (`npm run playtest:probe`, with `--space` for a room other than the launch room) only on request. It compares per-part blockers with actual drawn vertices and real first-contact walking, separates obstructed and unreachable approaches and known overhead blocking, and walks each door through every state; see the [tools guide](../../../README.md#agent-playtesting-tools). Open and inspect its table, continue a capped run with its printed cursor, and file verified mismatches through the checked defect commands.
+Use the relevant [diagnostic guide](../SKILL.md#diagnostic-guides) to distinguish competing causes. Use a separate diagnostic pass for lab/debug views, with its state and purpose recorded. Never use stage-lab save routes as a shortcut for a player-view pass. Run the collision/bounds probe (`npm run playtest:probe`, with `--space` for a room other than the launch room) only on request. It compares per-part blockers with actual drawn vertices and real first-contact walking, separates obstructed and unreachable approaches and known overhead blocking, and walks each door through every state; see the [tools guide](../../../../README.md#agent-playtesting-tools). Open and inspect its table, continue a capped run with its printed cursor, and file verified mismatches through the checked defect commands.
 
 ## Report and restore
 

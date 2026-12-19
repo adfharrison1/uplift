@@ -39,7 +39,7 @@ For one lens (one brief):
 2. On success, record the model choice and reasoning setting (including inheritance when used) and stop the chain for that slot.
 3. On failure—quota or usage limit (e.g. harness “Other Models usage limit”), unavailable model, launch error, empty output, or failed run—launch a **new** subagent with the **same** brief and the **next fallback step**. **Do not** retry the same step for that slot.
 4. **Do not** use `resume` (or any follow-up on the failed subagent id) to change models.
-5. Only after **every fallback step**, including Codex's parent-session fallback, fails for that slot, the primary agent records the full failure chain; it may then adjudicate without a subagent for that slot.
+5. Only after **every fallback step**, including Codex's parent-session fallback, fails for that slot, the primary agent records the full failure chain and can adjudicate available evidence. If policy requires independent judgment, leave the slot unverified until an independent reviewer supplies it.
 
 Within one slot, fallback is **sequential** (one model at a time). **Parallelism is across slots**, not across fallback steps.
 
@@ -47,14 +47,16 @@ Within one slot, fallback is **sequential** (one model at a time). **Parallelism
 
 ## Required counts and concurrency
 
-| Checkpoint                                              | Independent reviews required                                                                                    | In flight at once                                                                  |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Proposal ([delivery procedure](delivery.md) § proposal) | **3** auditors (distinct lenses)                                                                                | **3**, or smaller **waves** whose sizes sum to 3 when the harness caps parallelism |
-| Each implementation task                                | **2** reviewers (correctness/edges/performance; architecture/spec/types/coverage)                               | **2** (exactly one subagent per lens)                                              |
-| Delivery before archive                                 | **6** reviewers (adversarial; architecture/adherence; performance; testing; logic/simulation; design coherence) | **Up to 6**, or **waves** whose sizes sum to 6                                     |
-| Document integrity (paired fidelity/coherence)          | **2**                                                                                                           | **2**                                                                              |
-| Root-and-branch slice scouts                            | **2 or 3** per slice ([root-and-branch-review](../../root-and-branch-review/SKILL.md))                          | Match the slice brief count per wave                                               |
-| uplift-design-notes research                            | **3** perspectives, then **2** integrity reviewers                                                              | Match each phase’s count                                                           |
+| Checkpoint                                                            | Independent reviews required                                                                                    | In flight at once                                                                  |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Live OpenSpec proposal ([delivery procedure](delivery.md) § proposal) | **3** auditors (distinct lenses)                                                                                | **3**, or smaller **waves** whose sizes sum to 3 when the harness caps parallelism |
+| Each live OpenSpec implementation task                                | **2** reviewers (correctness/edges/performance; architecture/spec/types/coverage)                               | **2** (exactly one subagent per lens)                                              |
+| Live OpenSpec delivery before archive                                 | **6** reviewers (adversarial; architecture/adherence; performance; testing; logic/simulation; design coherence) | **Up to 6**, or **waves** whose sizes sum to 6                                     |
+| Document integrity (paired fidelity/coherence)                        | **2**                                                                                                           | **2**                                                                              |
+| Root-and-branch slice scouts                                          | **2 or 3** per slice ([root-and-branch-review](../../root-and-branch-review/SKILL.md))                          | Match the slice brief count per wave                                               |
+| uplift-design-notes research                                          | **3** perspectives, then **2** integrity reviewers                                                              | Match each phase’s count                                                           |
+
+After cutover, use the replacement counts in [root AGENTS](../../../../AGENTS.md#worktree-and-documentation-policy). Keep the six substantive dimensions, G1–G6, and independent first reports. Preserve distinct specialist procedures in this table.
 
 Rules:
 
@@ -75,4 +77,4 @@ Record which model slug and reasoning setting completed each review in task or d
 
 ## Scope
 
-Applies to uplift-review-gates, OpenSpec apply/propose/archive, root-and-branch-review, and uplift-design-notes whenever subagents carry review briefs. Primary-agent adjudication of findings is normal; primary-agent **replacement** of a failed subagent slot is not, until the fallback chain fails for that slot.
+Applies to uplift-review-gates, OpenSpec apply/propose/archive, root-and-branch-review, and uplift-design-notes whenever subagents carry review briefs. The primary agent adjudicates findings. After exhausting a fallback chain, record any required independent slot as unverified until an independent reviewer completes it.

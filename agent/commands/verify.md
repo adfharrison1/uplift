@@ -4,20 +4,12 @@ description: 'Run the post-task verification loop (Prettier format check, ESLint
 category: 'Development'
 ---
 
-Run the standard post-task verification sequence for Uplift. Execute each step in order and report pass/fail for each. Do not skip failing steps silently.
-
-**Steps**
-
-Run from the project root (`/Users/alanharrison/Desktop/Code/uplift`):
+Run from the repository root with the Node version in [`.nvmrc`](../../.nvmrc).
 
 ```bash
 npm run verify
 ```
 
-(Which runs `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run test:arch`, and `npm run test:unit`.)
+The runner starts format, lint, typecheck and one architecture/unit Vitest process concurrently and reports all four results. Report failures and explain checks that could not run. HTTP tests need loopback sockets and process tests need process inspection. The suite uses fakes for browser and media tools.
 
-**Notes**
-
-- Unit and architecture tests run in Node/Vitest in `<3s` without requiring WebGL or loading the 23MB ONNX model.
-- Never weaken `tests/architecture/layer_boundaries.test.ts` or `eslint.config.mjs` to make a failing check pass.
-- In `/opsx-apply`, run `/verify` before creating each task's atomic git commit.
+For a live OpenSpec task, verify before the owner-approved task commit. Preserve architecture and lint assertions when fixing a failure.

@@ -1,6 +1,6 @@
 # Checkpoint procedure
 
-## Proposal: three auditors
+## Live OpenSpec proposal: three auditors
 
 Read `DESIGN_NOTES.md`, its status index and `openspec/roadmap.yaml` before drafting. Check new inbox notes and accepted decisions. Draft all schema-required artifacts with consumer-ending scenarios and actual call sites. Use the size rule in the skill, not the older fixed task-count recommendation. Read [subagent reviewer model fallback](subagent-reviewer-models.md) before dispatching. Obtain three independent audits, each with the required brief lenses (§ proposal in the canonical file):
 
@@ -12,7 +12,7 @@ Every proposal carries an `## Agent workflow impact` section whose first line na
 
 Verify every finding; record disposition and evidence (G5), revise artifacts, then run `npx openspec validate "<name>" --strict` with the selected store scope where applicable. Present the concrete artifacts and findings for owner approval. The propose workflow stops here; a later apply request starts implementation.
 
-## Each task: two reviewers
+## Live OpenSpec task review
 
 1. Inspect the working tree, task requirements and relevant section guides. Implement only the approved task and its related docs. Run its `Verify:` command and `npm run verify`.
 2. Read [subagent reviewer model fallback](subagent-reviewer-models.md) before dispatching. Dispatch two independent reviewers per the task row in that file:
@@ -22,7 +22,7 @@ Verify every finding; record disposition and evidence (G5), revise artifacts, th
 4. Review the task's diff and, when scoped staging is authorized, `git diff --staged`. Preserve unrelated staged and unstaged work. Present the concrete result and pause for owner review. Do not commit merely because checks passed.
 5. After approval, create the atomic Conventional Commit, then mark the exact schema-returned task checkbox complete and refresh OpenSpec progress. Do not push unless asked. An implementation summary or reviewer pass is not owner approval.
 
-## Delivery: six reviewers before archive
+## Live OpenSpec review before archive
 
 Read [subagent reviewer model fallback](subagent-reviewer-models.md) before dispatching. Dispatch the six delivery dimensions listed there, using waves when the harness caps parallelism. Keep reviewers' initial reports independent. Counts are mandatory even for documentation or process work; adapt evidence to that scope.
 
@@ -34,6 +34,12 @@ Read [subagent reviewer model fallback](subagent-reviewer-models.md) before disp
 6. **Design coherence:** accepted owner wording, pillars/rules spine, design notes and roadmap, thematic consistency and future integration.
 
 Independently verify the reports; record disagreements and all dispositions. Record unplanned fixes in the closing review task, deliver any approved fixes atomically, and rerun `npm run verify`. Finish G5 reconciliation and G6 coverage before approval. A missing consumer or unrun manual check is not verified. Follow the archive workflow's owner checkpoint; this skill grants no archive permission.
+
+## Replacement delivery after cutover
+
+Use the base policy in [root AGENTS](../../../../AGENTS.md#worktree-and-documentation-policy) to determine obligations. Carry the detailed questions from all [six dimensions](#live-openspec-review-before-archive) into the assigned reviews and record G1–G6 separately. Give reviewers the intended scope, base and exact candidate, relevant evidence, a distinct lens and exclusions. Keep initial reports independent. Adjudicate every finding, recheck affected changes and keep verdicts tied to the reviewed revision. An explicit owner commit request supplies scoped authority. Prepare the ordered intent, run its independent checks and use the replacement guard only after activation. [Working and delivering](../../../../README.md#working-and-delivering) describes the command boundary.
+
+For a requested optional proposal after cutover, state the proposed scope, alternatives, acceptance evidence and decisions needed. Apply the root proposal review count, record dispositions and wait for owner approval before implementation. Document-integrity, periodic reviews and design-note assessments follow their own specialist checkpoint.
 
 ## Compact evidence package
 

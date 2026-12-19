@@ -8,51 +8,57 @@
         'source': 'https://github.com/microsoft/playwright',
         'commit': 'bbd948344ea9a60bf1e6f125c02ca99b2b51593b',
         'required': true,
-        'harness_locations': ['~/.agents/skills', '~/.claude/skills'],
+        'harness_locations': ['.playtest/tools/playwright-cli', '~/.codex/skills/playwright'],
       },
       {
         'name': 'threejs-materials',
         'source': 'https://github.com/CloudAI-X/threejs-skills',
         'commit': '0e181866f095b5f06d005133876e926515390d95',
         'required': false,
-        'harness_locations': ['~/.agents/skills', '~/.claude/skills'],
+        'harness_locations': ['~/.codex/skills', '~/.agents/skills', '~/.claude/skills'],
       },
       {
         'name': 'threejs-lighting',
         'source': 'https://github.com/CloudAI-X/threejs-skills',
         'commit': '0e181866f095b5f06d005133876e926515390d95',
         'required': false,
-        'harness_locations': ['~/.agents/skills', '~/.claude/skills'],
+        'harness_locations': ['~/.codex/skills', '~/.agents/skills', '~/.claude/skills'],
       },
       {
         'name': 'threejs-textures',
         'source': 'https://github.com/CloudAI-X/threejs-skills',
         'commit': '0e181866f095b5f06d005133876e926515390d95',
         'required': false,
-        'harness_locations': ['~/.agents/skills', '~/.claude/skills'],
+        'harness_locations': ['~/.codex/skills', '~/.agents/skills', '~/.claude/skills'],
       },
       {
         'name': 'threejs-shaders',
         'source': 'https://github.com/CloudAI-X/threejs-skills',
         'commit': '0e181866f095b5f06d005133876e926515390d95',
         'required': false,
-        'harness_locations': ['~/.agents/skills', '~/.claude/skills'],
+        'harness_locations': ['~/.codex/skills', '~/.agents/skills', '~/.claude/skills'],
       },
       {
         'name': 'threejs-postprocessing',
         'source': 'https://github.com/CloudAI-X/threejs-skills',
         'commit': '0e181866f095b5f06d005133876e926515390d95',
         'required': false,
-        'harness_locations': ['~/.agents/skills', '~/.claude/skills'],
+        'harness_locations': ['~/.codex/skills', '~/.agents/skills', '~/.claude/skills'],
       },
       {
         'name': 'threejs-performance',
         'source': 'https://github.com/CloudAI-X/threejs-skills',
         'commit': '0e181866f095b5f06d005133876e926515390d95',
         'required': false,
-        'harness_locations': ['~/.agents/skills', '~/.claude/skills'],
+        'harness_locations': ['~/.codex/skills', '~/.agents/skills', '~/.claude/skills'],
       },
     ],
+  # Mac launch selects the checkout-local skill at .playtest/tools/playwright-cli,
+  # then the Codex Playwright skill. Both provide references/local-browser.json.
+  # The Homebrew CLI version and configured Chrome are probed separately from
+  # the declared skill source revision. Missing Git/stamp provenance is unattested.
+  # For Three.js, Codex discovers real folders under its skills home;
+  # Claude link checks run only when --harness=claude is selected.
   'surfaces':
     [
       {

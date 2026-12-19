@@ -5,11 +5,13 @@ description: Use when proposing, implementing, reviewing or preparing to archive
 
 # Uplift delivery review gates
 
-Apply this contract alongside the selected OpenSpec workflow. Preserve its planning boundary, CLI-controlled states, and owner approval before each task commit. Use the default checkout; inspect `git status --short` and preserve unrelated edits. Do not isolate work without the owner's request.
+For live OpenSpec work, apply this contract alongside the selected OpenSpec workflow. Preserve its planning boundary, CLI-controlled states, and owner approval before each task commit. Use the default checkout; inspect `git status --short` and preserve unrelated edits. Do not isolate work without the owner's request.
 
 Read [delivery procedure](references/delivery.md) for the current checkpoint and its compact evidence package. **Before any review subagent launch,** read [subagent reviewer model fallback](references/subagent-reviewer-models.md). Review counts do not require separate files per reviewer or test run. When editing docs, also execute [document integrity](references/document-integrity.md). Periodic whole-project reviews use [root-and-branch-review](../root-and-branch-review/SKILL.md).
 
-## Delivery contract
+Before replacement activation, use the live OpenSpec checkpoints where applicable. Use [root policy](../../../AGENTS.md#worktree-and-documentation-policy) for the replacement counts after cutover. The same substantive review dimensions and evidence gates follow the resulting delivery.
+
+## Live OpenSpec delivery contract
 
 One task produces one green, reviewable commit touching at most **three source or tooling files plus tests**, with related documentation in the same task. More than **eight tasks or three runtime layers** requires an explicit scope justification or a split. Include one closing review task to record unplanned fixes. A verified review finding that needs an unplanned fix becomes a recorded task; do not silently expand scope or discard it.
 

@@ -4,13 +4,13 @@ Uplift is a local offline-capable covert civilization simulation inspired by Ban
 
 ## Worktree and documentation policy
 
-Use the default checkout for OpenSpec apply; create or switch worktrees only at the owner’s request. Inspect the working tree before edits; preserve unrelated changes.
+Use the default checkout for OpenSpec apply; create or switch worktrees only at the owner’s request. Inspect the tree before edits and preserve unrelated work. Start clear scoped work. “Keep this” prepares retained work for delivery and iteration. A scoped commit request supplies owner authority. [Working and delivering](README.md#working-and-delivering) explains optional planning and live controls.
 
 Keep new live OpenSpec citations in openspec/, DESIGN_NOTES.md and design/. Elsewhere describe capabilities without change IDs or numbers. Workflow commands such as `/opsx-propose` are permitted. Preserve tracked historical reviews under reviews/ as immutable evidence.
 
-Read relevant section AGENTS before editing. Update its README and AGENTS for capability changes. Keep shipped guidance, planned design, ordered work and review dispositions in canonical homes. Read design notes and inbox before proposals. Preserve owner wording and unresolved inbox entries; use the review-gates document-integrity procedure for moves and cuts.
+Read section AGENTS before editing. Update section guides when capabilities change. Keep shipped guidance, planned design, ordered work and review dispositions in canonical homes. Read design notes and inbox before proposals. Preserve owner wording and unresolved inbox entries; use the review-gates document-integrity procedure for moves and cuts.
 
-Replacement commits need one reviewer ordinarily and two for elevated changes. Optional proposals need one reviewer and owner approval. Current rules govern until cutover.
+After cutover, replacement delivery needs one ordinary or two elevated reviewers. Optional proposals need one reviewer and owner approval. Live controls govern until cutover.
 
 <!-- uplift-delivery-policy
 {"version":1,"reviewers":{"ordinary":1,"elevated":2,"proposal":1},"checks":["verify"],"layers":["src/interfaces","src/application","src/domain","src/infrastructure","src/content","src/content/scene"],"rules":{"architecture":["tests/architecture/**","tsconfig*.json","eslint.config.*","src/**/index.ts"],"persistence":["src/**/persistence/**","src/**/*[Dd]isk*","src/**/*[Ss]ave*","src/**/*[Cc]odec*","src/**/*[Ss]chema*","src/**/*[Ss]torage*","src/**/*[Rr]epository*","src/**/*[Tt]elemetry*","src/**/*[Ll]og[Cc]ompact*","scripts/project-record*.mjs","scripts/project-status.mjs","scripts/retained-evidence.mjs"],"governance":["**/AGENTS.md",".agents/**",".husky/**",".github/**",".claude/**",".cursor/**","agent/**","scripts/delivery.mjs","scripts/delivery/**","scripts/verify.mjs",".prettier*",".npmrc","vitest.config.*","vite.config.*","scripts/openspec-*.mjs","scripts/archive-change.mjs","package*.json","openspec/config.yaml"]},"coverage":[".nvmrc","**/.npmrc","**/.prettier*","**/prettier.config.*","**/.editorconfig","**/.eslint*","**/eslint.config.*","**/tsconfig*.json","**/vitest.config.*","**/vite.config.*","**/package*.json","**/npm-shrinkwrap.json","**/.gitattributes","**/.lintstagedrc*","**/lint-staged.config.*","scripts/verify*.mjs","tests/support/**"],"private":["**/superpowers/**","**/.superpowers/**"]}
@@ -20,7 +20,7 @@ uplift-delivery-policy-end -->
 
 Run `npm run verify` after every task. Format, lint, types and one architecture/unit Vitest process run concurrently. The runner awaits all four PASS/FAIL results and groups diagnostics. Overflow (1 MiB per check) or interruption terminates process trees with forced escalation after 500 ms. Measure wall-clock timing outside assertions. HTTP tests need loopback access.
 
-Architecture checks validate documentation references, budgets, roadmap and defect reconciliation against their canonical sources. Pending moved archives require retained main-spec outcome proof before repair; completed receipts permit later spec edits. The read-only builder's compatibility pin lives in `scripts/archive-spec-proof.mjs`.
+Architecture checks cover documentation, budgets, roadmap and defects. Archive repairs require retained main-spec proof until completion. See [archive recovery](README.md#archive-and-recovery).
 
 `npm run verify:serial` keeps sequential checks; `npm run test:arch` and `npm run test:unit` remain callable separately. Run `npm run verify` before commit; lint-staged does not stage unrelated files. The owner approves each task before commit—one OpenSpec checkbox per cycle via [openspec-apply-change](.agents/skills/openspec-apply-change/SKILL.md). `npm run apply:checkpoint -- <change-id>` prints the required subject; commit-msg checks it when staged change `tasks.md` newly marks `[x]`. Never push without an explicit request.
 
@@ -68,7 +68,7 @@ The NDJSON logger, rolling compactor and file save repository exist. The browser
 
 ## Project skills
 
-Project skills live in .agents/skills/, never .cursor/skills/. Read relevant skills before use. Keep three proposal, two task and six delivery reviewers; before launching reviewers, read [subagent-reviewer-models.md](.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md) (canonical harness policy via [uplift-review-gates](.agents/skills/uplift-review-gates/SKILL.md)).
+Use canonical skills from .agents/skills/. Live OpenSpec uses three proposal, two task and six pre-archive reviewers. Before dispatch, read [subagent-reviewer-models.md](.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md) (canonical harness policy via [uplift-review-gates](.agents/skills/uplift-review-gates/SKILL.md)).
 
 - [uplift-review-gates](.agents/skills/uplift-review-gates/SKILL.md): delivery reviews, G1–G6, task sizing and document integrity.
 - [root-and-branch-review](.agents/skills/root-and-branch-review/SKILL.md): periodic whole-project review.
