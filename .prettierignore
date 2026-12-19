@@ -9,3 +9,8 @@ DESIGN_NOTES.md
 logs/
 saves/
 reviews/
+project/roadmap.yaml
+project/defect-ledger.yaml
+project/defect-receipts/
+project/record-index.json
+project/record-source.json
