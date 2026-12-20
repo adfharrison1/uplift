@@ -14,7 +14,7 @@ import {
   retainedLocatorSchema,
 } from './retained-evidence.mjs';
 
-const INVENTORY = 'docs/migration/retained-knowledge.md';
+const INVENTORY = 'project/retained-knowledge.md';
 const CAPS = 'openspec/specs';
 const ARCHIVES = 'openspec/changes/archive';
 const LEDGER = 'openspec/defect-ledger.yaml';
@@ -45,6 +45,11 @@ const SCHEMA = z
   .strict();
 
 export function readKnowledgeInventory(root) {
+  const trackedDocs = gitBytes(root, ['ls-files', '-z', '--', 'docs/'])
+    .toString('utf8')
+    .split('\0')
+    .filter(Boolean);
+  if (trackedDocs.length) fail('KNOWLEDGE', `tracked paths under docs/: ${trackedDocs.join(', ')}`);
   const markdown = readFileSync(safePath(root, INVENTORY), 'utf8');
   const blocks = [...markdown.matchAll(/^```yaml\n([\s\S]*?)^```[ \t]*$/gm)];
   if (blocks.length !== 1) fail('INVALID', `expected one YAML inventory in ${INVENTORY}`);
