@@ -126,6 +126,22 @@ describe('base delivery policy', () => {
     );
   });
 
+  it.each([
+    'src/application/simulation/SimulationCoordinator.ts',
+    'src/interfaces/composition/browserMain.ts',
+    'src/interfaces/composition/bridgeTransport.ts',
+    'src/application/headless/runScenario.ts',
+    'src/domain/core/StateSliceRegistry.ts',
+  ])('elevates production-only changes to the persistence owner %s', (path) => {
+    const { root, base } = fixture();
+    const policy = readBasePolicy(root, base);
+    expect(
+      classifyDelivery(policy, [
+        { kind: 'M', oldPath: path, newPath: path, oldMode: '100644', newMode: '100644' },
+      ]),
+    ).toEqual({ reviewers: 2, categories: ['persistence'] });
+  });
+
   it('refuses missing, duplicate or invalid active policy blocks', () => {
     const { root, git } = fixture();
     for (const contents of [

@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { afterEach, expect, it } from 'vitest';
 interface Candidate {
@@ -50,17 +50,21 @@ const initial = [
 ].join('\n');
 afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 
-function fixture() {
+function fixture(productionPath = 'code.txt') {
   const root = mkdtempSync(join(tmpdir(), 'uplift-delivery-intent-'));
   roots.push(root);
   const git = (...args: string[]) =>
     execFileSync('git', ['-C', root, '-c', 'commit.gpgsign=false', ...args], { env }).toString();
-  const put = (path: string, value: string) => writeFileSync(join(root, path), value);
+  const put = (path: string, value: string) => {
+    const target = join(root, path);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, value);
+  };
   git('init', '-q');
   git('config', 'user.name', 'Fixture');
   git('config', 'user.email', 'fixture@example.invalid');
   put('AGENTS.md', guide);
-  put('code.txt', initial);
+  put(productionPath, initial);
   put('unrelated.txt', 'original\n');
   put('code.test.txt', 'initial test\n');
   git('add', '.');
@@ -74,7 +78,7 @@ function fixture() {
   const draft = (patch: string) => ({
     id: 'fixture',
     base,
-    scope: ['code.txt'],
+    scope: [productionPath],
     steps: [{ kind: 'production', message: 'Change code', testsFollow: false, patch }],
   });
   const inputs = (patch: string) => {
@@ -110,6 +114,49 @@ function fixture() {
   };
   return { root, git, put, base, inputs, draft };
 }
+
+it.each([
+  'src/application/simulation/SimulationCoordinator.ts',
+  'src/interfaces/composition/browserMain.ts',
+  'src/interfaces/composition/bridgeTransport.ts',
+  'src/application/headless/runScenario.ts',
+  'src/domain/core/StateSliceRegistry.ts',
+])(
+  'requires two distinct reviews for a production-only intent touching %s',
+  (path) => {
+    const { root, git, put, base, inputs } = fixture(path);
+    put(path, 'updated\n');
+    const { description, input, runChecks, proof } = inputs(git('diff', '--', path));
+    expect(() => prepareIntent(root, input, { runChecks })).toThrow(
+      /insufficient distinct reviewers/,
+    );
+    expect(description).toMatchObject({ reviewers: 2, categories: ['persistence'] });
+    const [first] = input.reviews;
+    if (!first) throw new Error('fixture review missing');
+    const { evidence: _firstReport, ...review } = first;
+    const second = { ...review, reviewer: 'B', brief: 'Second independent fixture review' };
+    const intent = prepareIntent(
+      root,
+      {
+        ...input,
+        reviews: [
+          first,
+          { ...second, evidence: proof('review-b.json', { kind: 'review', ...second }) },
+        ],
+      },
+      { runChecks },
+    );
+    expect(
+      verifyIntent(root, intent, {
+        parent: base,
+        completed: [],
+        phase: 'post',
+        tree: description.candidate.finalTree,
+      }),
+    ).toMatchObject({ message: 'Change code' });
+  },
+  30_000,
+);
 
 it('binds a selected hunk using a temporary index and rejects unrelated staged content and mode drift', () => {
   const { root, git, put, base, inputs } = fixture();
