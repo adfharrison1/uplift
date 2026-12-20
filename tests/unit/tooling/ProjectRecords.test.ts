@@ -473,10 +473,11 @@ it('verifies test and review Git path evidence with both working locations absen
   });
 });
 
-it('drives the real CLI through the portable lifecycle and rejects a competing process', async () => {
+it('runs the portable CLI with an empty legacy directory and rejects competing or ambiguous state', async () => {
   const api = await records();
   const status = await projectStatus();
   const { root, commit } = fixture();
+  const old = await oldStatus(root);
   api.switchRecordSource(root, activation(api, root, commit));
   renameSync(join(root, 'openspec'), join(root, 'offline-legacy'));
   const executable = resolve('scripts/project-status.mjs');
@@ -501,8 +502,29 @@ it('drives the real CLI through the portable lifecycle and rejects a competing p
     '--reason',
     'Review severity',
   ];
+
+  const legacyRoot = join(root, 'openspec');
+  mkdirSync(legacyRoot);
+  const ledger = join(root, 'project/defect-ledger.yaml');
+  const before = readFileSync(ledger, 'utf8');
+  const partialLegacy = join(legacyRoot, 'roadmap.yaml');
+  writeFileSync(partialLegacy, 'Unverified legacy state\n');
+  expect(() => cli(root, change)).toThrow(/portable authority is missing the legacy writer fence/);
+  expect(readFileSync(ledger, 'utf8')).toBe(before);
+  expect(readFileSync(partialLegacy, 'utf8')).toBe('Unverified legacy state\n');
+  rmSync(partialLegacy);
+
+  const innerLock = join(legacyRoot, '.project-status.lock');
+  writeFileSync(innerLock, '{"pid":12345,"operation":"project-status"}\n');
+  expect(() => cli(root, change)).toThrow(/project lock held at openspec\/.project-status.lock/);
+  expect(readFileSync(innerLock, 'utf8')).toContain('12345');
+  expect(readFileSync(ledger, 'utf8')).toBe(before);
+  rmSync(innerLock);
+
   expect(() => status.withProjectLock(root, () => cli(root, change))).toThrow(/project lock held/);
+  expect(() => status.withProjectLock(root, () => old.execute(root, change))).toThrow(/lock held/i);
   expect(cli(root, change)).toMatchObject({ revision: 4, entry: { severity: 'minor' } });
+  expect(readdirSync(legacyRoot)).toEqual([]);
   const resolution = [...resolveArgs];
   resolution[resolution.indexOf('--expect-revision') + 1] = '4';
   resolution[resolution.indexOf('--expect-ledger-revision') + 1] = '4';
