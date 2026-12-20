@@ -45,7 +45,7 @@ Read `src/infrastructure/telemetry/RollingLogCompactor.ts` for current constants
 
 The disk logger rotates old files into numbered `logs/prev/session-<sequence>` groups and normally retains three completed groups. It uses `.pending` groups during rotation. Failed startup throws `SessionStorageError`; after a failed explicit start, record/batch/compact remain unavailable until an explicit start succeeds. Prune failure can leave extra groups while current logging continues. Diagnostics default to stderr; absence of current events is not a storage-health check.
 
-Follow [infrastructure recovery guidance](../../../src/infrastructure/README.md#storage-boundaries-and-recovery): stop the writer, preserve current and pending bytes, inspect diagnostics and locations, and recover explicitly. Pending groups are not automatically resumed or pruned. Do not delete evidence or promise atomic recovery across both compaction files; each replacement is atomic separately.
+Stop the writer before inspecting a pending group. Preserve current and pending bytes, compare the original and pending locations with the diagnostics, then recover explicitly. Pending groups are not automatically resumed or pruned. Do not delete evidence or promise atomic recovery across both compaction files; each replacement is atomic separately.
 
 ## Save snapshots and deterministic reproduction
 

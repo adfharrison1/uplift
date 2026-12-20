@@ -2,7 +2,7 @@
 
 This directory holds informal, time-bounded investigations that may later inform design notes, roadmap amendments or optional proposals. A snapshot is context, not authority: it does not make work active, change roadmap order, establish a shipped capability, or replace the canonical homes named in the root agent guide.
 
-Before using a snapshot, revalidate its repository observations, external sources, dependency versions, owner decisions, and proposed placement against the current checkout. When work is accepted, move each conclusion into its proper canonical home through the applicable Uplift workflow. Preserve the snapshot as historical context rather than silently rewriting it into current truth.
+These records preserve the observations and decisions available at the time. For current revalidation and placement, follow the [agent instructions](../../AGENTS.md#local-project-status) and [design-notes procedure](../../.agents/skills/uplift-design-notes/SKILL.md).
 
 Snapshots may include alternatives and recommendations that were never approved. Each snapshot must distinguish confirmed owner decisions, proposed defaults, observations, and unresolved questions.
 

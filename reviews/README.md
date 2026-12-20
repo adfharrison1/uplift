@@ -1,8 +1,8 @@
 # Project reviews
 
-Occasional deep root-and-branch reviews of Uplift, run about quarterly with no fixed schedule. Each one covers delivered code, the undelivered roadmap (`openspec/roadmap.yaml`) and `DESIGN_NOTES.md`.
+Occasional deep root-and-branch reviews of Uplift, run about quarterly with no fixed schedule. Each one covers delivered code, the [ordered roadmap](../project/roadmap.yaml) and [design notes](../DESIGN_NOTES.md).
 
-Record review findings here. The owner decides which findings enter ordered work, amend `DESIGN_NOTES.md` or warrant a proposal. Use the live OpenSpec procedure for approved OpenSpec work. This folder is a working register, not a source of truth for the project.
+The owner decides which findings enter ordered work, amend the design notes or merit a proposal. Follow the [periodic review procedure](../.agents/skills/root-and-branch-review/SKILL.md) for current adjudication. The dated folders retain their original evidence.
 
 | Review | Status |
 | --- | --- |

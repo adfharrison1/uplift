@@ -13,6 +13,8 @@
 
 ## Campaign page
 
+For a requested observation of the shipped page, follow [Play the shipped build](../../.agents/skills/uplift-playtest/references/play.md). Keep edits under the request that authorizes them.
+
 Waypoint and floor-pointer movement are development controls. Stage-lab saves write JSON through the guarded bridge; the current launch still uses TypeScript content and does not read those files back.
 
 - Keep one root `index.html`, one canvas, one `WebGLRenderer`, and one `requestAnimationFrame` loop in `composition/browserMain.ts`. A later lab calls `registerDevHudPanel` and appends a `PlayBinding` in `composition/playInput.ts`. It does not add a document, a canvas, or a frame loop.

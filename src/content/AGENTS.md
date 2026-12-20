@@ -8,7 +8,7 @@
 2. **Deterministic & Immutable Content Only**: `Math.random()`, `Date.now()`, `performance.now()`, and `new Date()` are forbidden across all files in `src/content/` (enforced by ESLint and `layer_boundaries.test.ts`). Deeply freeze exported blueprint constants so runtime callers cannot mutate shared content definitions in place.
 3. **Typed Plugin State & Configurable Epochs**: When a behavior, crisis thread, office, or mechanic needs custom state on `WorldState`, declare a `StateSliceKey<T>` via `defineStateSlice<T>(id, defaultValue)`. Never hardcode a fixed number of Epochs—keep content epoch-agnostic (`Epoch` === `Era`). The campaign ladder is design intent, not a shipped `EpochProfileBlueprint` contract; see [design notes](../../DESIGN_NOTES.md).
 
-## Recipes for Adding / Swapping Modules
+## Author or replace pack content
 
 - **Pack identity and cameos**: Give every `EpochModulePackInput` an authored nonempty `packId`, positive integer `packVersion` and explicit `imports` array. Register the primary pack into an empty registry. Its import list names each allowed cameo by exact ID and version; a cameo targets that registry's epoch. Register all later content through `registerPack`, since direct registration is closed once the primary pack binds.
 - **Add a Character**: Create a `CharacterBlueprint` with tier, `lineageId`, `inertiaPillars` and `emergencyVice`, and add a matching `CharacterVisualBlueprint` in `src/content/scene/` keyed by `characterId` and `lineageId`. `RivalCivBlueprint` is a separate registry contract with its own schema; it is not a character blueprint and has no current proving-pack consumer.

@@ -32,12 +32,6 @@ Use **two or three independent scouts per slice**, including baseline. Keep peri
 
 For **every finding and every recommendation/route**, obtain at least **two blind independent reviews of each**, plus a **third for critical or roadmap-changing items**. Track finding and recommendation coverage separately. Falsifiers receive claims/evidence/paths without recommendation or severity; recommendation judges receive proposals/routes and pillars without other verdicts. “Holds” is a valid result.
 
-Run the bundled checker, then independently verify load-bearing claims and challenger premises:
-
-```bash
-python3 -I .agents/skills/root-and-branch-review/scripts/quotecheck.py findings.json --root .
-```
-
-It checks complete exact source ranges. Command evidence is never executed; exit 2 requires recorded human verification. See [evidence format](references/evidence.md). A quote match proves a citation, not the claim's meaning.
+Run the [quotation checker](references/evidence.md#check-quotations-and-command-evidence), then verify the load-bearing claims and challenger premises.
 
 Checkpoint after baseline, hard stop after slice 1, and after each slice 2–6. Record the owner's answers before continuing. Apply only approved content batches, then a separate no-loss restructure, following [document integrity](../uplift-review-gates/references/document-integrity.md). Code and process fixes follow the scoped delivery controls. Where the owner requests a proposal, cover the **next** roadmap item and keep later work in the roadmap.

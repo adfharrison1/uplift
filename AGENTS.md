@@ -4,13 +4,15 @@ Uplift is a local offline-capable covert civilization simulation inspired by Ban
 
 ## Worktree and documentation policy
 
-Use the current checkout. Create or switch worktrees at the owner’s request. Inspect the tree before edits and preserve unrelated work. Start clear scoped work. “Keep this” prepares retained work for delivery and iteration. A scoped commit request supplies owner authority. [Working and delivering](README.md#working-and-delivering) explains optional planning and commit controls.
+Inspect `git status --short` in the current checkout and preserve unrelated changes. Read applicable section AGENTS before editing. Start clear scoped requests directly. Use Superpowers planning when useful or requested. A study or show request permits observation. An explicit experiment permits reversible scoped changes. “Keep this” retains the result for delivery and iteration. Change worktrees at the owner's request. A scoped commit request supplies authority for that scope. Push only on explicit request. Update scoped guidance when shipped capabilities change.
 
-Describe capabilities in shipped guidance. Preserve tracked historical reviews under reviews/ as immutable evidence.
+Read the design notes and inbox before a proposal. Obtain one independent proposal review and owner approval before implementing it. Follow [Optional proposals](.agents/skills/uplift-review-gates/references/delivery.md#optional-proposals). Keep shipped capabilities, design intent, ordered work and review dispositions in their canonical homes. Preserve owner wording, unresolved inbox entries and historical review evidence. For documentation moves and cuts, map every surviving passage and obtain independent fidelity and coherence reviews. Follow [document integrity](.agents/skills/uplift-review-gates/references/document-integrity.md).
 
-Read section AGENTS before editing. Update section guides when capabilities change. Keep shipped guidance, planned design, ordered work and review dispositions in canonical homes. Read design notes and inbox before proposals. Preserve owner wording and unresolved inbox entries; use the review-gates document-integrity procedure for moves and cuts.
+Delivery needs one ordinary or two elevated reviewers under the base policy, including its explicit persistence paths. Verify the exact candidate. Use [review attestations](.agents/skills/uplift-review-gates/references/delivery.md#review-attestations) for scoped authorized commits. Stage and check each reviewed step with the guards active. Confirm the receipt and archive. For an interrupted intent, use the same checkout and effective index. Preserve staging and stop on divergence. Follow [Recover delivery](.agents/skills/uplift-review-gates/references/delivery.md#recover-delivery).
 
-Delivery needs one ordinary or two elevated reviewers. Optional proposals need one reviewer and owner approval. Use the base policy to determine the exact candidate’s checks and review obligations. The persistence rule covers all edits to the listed mixed-purpose modules.
+```sh
+node scripts/delivery.mjs recover <id>
+```
 
 <!-- uplift-delivery-policy
 {"version":1,"reviewers":{"ordinary":1,"elevated":2,"proposal":1},"checks":["verify"],"layers":["src/interfaces","src/application","src/domain","src/infrastructure","src/content","src/content/scene"],"rules":{"architecture":["tests/architecture/**","tsconfig*.json","eslint.config.*","src/**/index.ts"],"persistence":["src/**/persistence/**","src/**/*[Dd]isk*","src/**/*[Ss]ave*","src/**/*[Cc]odec*","src/**/*[Ss]chema*","src/**/*[Ss]torage*","src/**/*[Rr]epository*","src/**/*[Tt]elemetry*","src/**/*[Ll]og[Cc]ompact*","scripts/project-record*.mjs","scripts/project-status.mjs","scripts/retained-evidence.mjs","src/application/simulation/SimulationCoordinator.ts","src/interfaces/composition/browserMain.ts","src/interfaces/composition/bridgeTransport.ts","src/application/headless/runScenario.ts","src/domain/core/StateSliceRegistry.ts"],"governance":["**/AGENTS.md",".agents/**",".husky/**",".github/**",".claude/**",".cursor/**","agent/**","scripts/delivery.mjs","scripts/delivery/**","scripts/verify.mjs",".prettier*",".npmrc","vitest.config.*","vite.config.*","package*.json"]},"coverage":[".nvmrc","**/.npmrc","**/.prettier*","**/prettier.config.*","**/.editorconfig","**/.eslint*","**/eslint.config.*","**/tsconfig*.json","**/vitest.config.*","**/vite.config.*","**/package*.json","**/npm-shrinkwrap.json","**/.gitattributes","**/.lintstagedrc*","**/lint-staged.config.*","scripts/verify*.mjs","tests/support/**"],"private":["**/superpowers/**","**/.superpowers/**"]}
@@ -18,19 +20,11 @@ uplift-delivery-policy-end -->
 
 ## Quick Verify
 
-Run `npm run verify` after every task. Format, lint, types and one architecture/unit Vitest process run concurrently. The runner awaits all four PASS/FAIL results and groups diagnostics. Overflow (1 MiB per check) or interruption terminates process trees with forced escalation after 500 ms. Measure wall-clock timing outside assertions. HTTP tests need loopback access.
-
-Architecture checks cover documentation, budgets, roadmap, defects and workflow entry points.
-
-`npm run verify:serial` runs sequential checks. `npm run test:arch` and `npm run test:unit` run independently. Enabled commit hooks enforce the reviewed candidate, parent and post-format index. Inspect and resume delivery with the [delivery commands](README.md#working-and-delivering). Push only on explicit request.
-
-Read dependency versions and scripts from [package.json](package.json), the Node pin from [.nvmrc](.nvmrc), compiler settings from [tsconfig.json](tsconfig.json), and verification behavior from [scripts/verify.mjs](scripts/verify.mjs). Do not duplicate version or CVE tables.
+Use `nvm use` and run `npm run verify` after every task. Require format, lint, types and the combined architecture/unit tests to pass. Diagnose with `npm run verify:serial`, `npm run test:arch` or `npm run test:unit`. HTTP tests need loopback. Report blocked checks and preserve assertions. Measure wall-clock timing outside assertions. Read pins and scripts from [package.json](package.json) and [.nvmrc](.nvmrc), compiler rules from [tsconfig.json](tsconfig.json) and runner behavior from [scripts/verify.mjs](scripts/verify.mjs). Avoid duplicate version or CVE tables.
 
 ## Local project status
 
-Use `npm run roadmap:next -- --json` and `npm run defects -- reconcile --check` at checkpoints. Use checked add, transition, update, reopen and resolve commands with expected revisions and retained evidence. See the [command guide](README.md#roadmap-and-defect-status) and [compact evidence policy](.agents/skills/uplift-review-gates/references/delivery.md#compact-evidence-package). Keep referenced evidence and historical receipts immutable.
-
-Before related work, search [exploration snapshots](notes/explorations/README.md) and revalidate relevant findings.
+At checkpoints run `npm run roadmap:next -- --json` and `npm run defects -- reconcile --check`. Check revisions and retain immutable evidence and receipts when recording findings or resolving defects. Follow [Project records](.agents/skills/uplift-review-gates/references/delivery.md#project-records) for checked commands and recovery. Before related work search `notes/explorations/` and revalidate relevant observations, external sources, versions, owner decisions and proposed placement. Use the [snapshot index](notes/explorations/README.md) for navigation.
 
 ## Architecture and deterministic code
 
@@ -49,11 +43,7 @@ Keep strict TypeScript and existing null, index, optional-property and override 
 
 ## Shipped contracts and consumers
 
-`EpochModuleRegistry` accepts spatial, character, behavior, office, quiet-claim, rival, thread, channel, emergency and orbital blueprints. Character contracts include tiers, lineage, drives, emergency vice, inertia pillars and separation weight. The proving pack supplies three spaces, three portals, collision props and waypoint bodies. The operative uses direct keyboard locomotion. The additional registry kinds are contracts, not a playable economy, correspondence or rival campaign.
-
-`applyWorldEffects` already implements pressure/discovery, emergency and orbital state transitions. `SimulationCoordinator` dispatches effects, steps waypoint kinematics, schedules cognition and exposes save/load and legacy helpers. Do not describe existing reducers as missing, or infer complete gameplay from their presence. `PlaySession` and the browser composition own one canvas, resident-stage switching, waypoint development controls and the stage lab.
-
-The NDJSON logger, rolling compactor and file save repository exist. The browser uses in-memory telemetry and saves; it does not feed the disk logger. Stage-lab saves reach guarded local routes, but saved JSON is not loaded into the launch. Storage recovery and compaction limits are documented in the infrastructure guide.
+Verify claims at the actual consumer. Registry contracts and existing pressure/discovery, emergency and orbital reducers help support planned systems. The proving pack has three rooms and portals, waypoint bodies and one directly controlled operative. PlaySession and browser composition own resident-stage switching, one canvas and the stage lab. Browser campaign saves and telemetry use memory. Stage-lab JSON reaches guarded disk routes and the launch uses authored TypeScript content. Use the scoped guides for the registry, logger, compactor and file save contracts.
 
 ## Section guides
 
@@ -68,7 +58,11 @@ The NDJSON logger, rolling compactor and file save repository exist. The browser
 
 ## Project skills
 
-Use canonical skills from .agents/skills/. Before dispatch, read [subagent-reviewer-models.md](.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md). The [review gates](.agents/skills/uplift-review-gates/SKILL.md) preserve six review dimensions and G1–G6.
+Use matching skills automatically. Follow the literal paths below or in section AGENTS if discovery is unavailable. If no skill matches, proceed directly without requiring a new skill, a plan or an owner choice. Keep mandatory checks, reviews and authority. If a required dependency is unavailable, report the blocked step and continue independent work.
+
+When a repository or global skill omits a needed step, causes confusion or duplicates work, name the skill and instruction, explain the effect and suggest a concrete correction. Report blockers immediately. Include other feedback once in the handoff. Omit routine all-clears. Pass delegated feedback to the owner through the parent agent. Continue safe independent work.
+
+Before dispatching reviewers, read [reviewer model fallback](.agents/skills/uplift-review-gates/references/subagent-reviewer-models.md).
 
 - [uplift-review-gates](.agents/skills/uplift-review-gates/SKILL.md): delivery reviews, G1–G6 and document integrity.
 - [root-and-branch-review](.agents/skills/root-and-branch-review/SKILL.md): periodic whole-project review.

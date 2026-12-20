@@ -24,7 +24,7 @@ nvm use
 # 2. Install pinned dependencies (also configures Husky pre-commit hooks)
 npm install
 
-# 3. Run the full verification suite (format:check, lint, typecheck, test:arch, test:unit)
+# 3. Verify formatting, lint, types, and the combined architecture/unit suite
 npm run verify
 ```
 
@@ -50,19 +50,12 @@ Verification buffers each check’s output and prints failure diagnostics togeth
 ### Editor Format-on-Save & Pre-Commit Hooks
 
 - **Format on Save**: `.vscode/settings.json` enables `editor.formatOnSave` with Prettier (`esbenp.prettier-vscode`) and ESLint fix-on-save (`dbaeumer.vscode-eslint`).
-- **Pre-Commit Hook**: `.husky/pre-commit` runs `npx lint-staged` on staged files only (format + lint). Run `npm run verify` separately before you commit; the hook does not run the full gate. Unrelated files are not staged.
 
 ---
 
-## Review workflows
+## Review history
 
-[Delivery review gates](.agents/skills/uplift-review-gates/SKILL.md) define independent review for scoped delivery and optional proposals, consumer evidence and document integrity. [Periodic root-and-branch review](.agents/skills/root-and-branch-review/SKILL.md) covers the whole project through baseline inspection, blind challenges, owner decisions and approved amendment batches. The [project skill index](AGENTS.md#project-skills) links all workflows. Claude can use `/root-and-branch-review` through the tracked skill symlink.
-
-The portable quotechecker checks full source quotations and marks command evidence for human verification without executing commands. Its Python regression suite is separate from ordinary Node verification:
-
-```bash
-PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/tooling -p 'test_quotecheck.py'
-```
+Browse the [project reviews](reviews/) for findings, decisions and dated evidence.
 
 ## Toolchain sources
 
@@ -70,21 +63,21 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/tooling -p 'test
 
 ## Working and delivering
 
-Start a clear, scoped fix when asked and show the verified result. A study or observation request authorizes inspection. A bounded visual experiment can use reversible edits, real controls and a comparison. “Keep this” retains the chosen work and prepares it for delivery while allowing further iteration. An explicit commit request supplies authority for the stated scope. Proceed through the delivery checks on that authority.
+Run `npm run verify` before delivery. The commit guard checks the staged tree before and after lint-staged, checks the prepared commit message and records progress after Git commits. A scoped commit request lets the implementing agent prepare the review records and ordered delivery.
 
-Use Superpowers planning when it helps or the owner requests it. A clear implementation request can proceed directly through verification and a result. A plan, proposal, roadmap or defect entry, separate pre-result review, early commit, worktree switch or execution handoff needs a reason in the task. Ask for a formal proposal only when the work calls for one. Draft requested proposals through the applicable policy and stop for owner acceptance.
+A draft JSON file contains the delivery `id`, full commit ID as `base`, repository-relative paths as `scope`, and ordered `steps`. Each step supplies `kind` (`production`, `test` or `documentation`), `message`, the boolean `testsFollow`, and a Git `patch` against the preceding step. The draft reports the required reviews and binds the evidence to the candidate. Use the reviewed, authorized input for full preparation.
 
-Run `npm run verify` independently throughout development. For a requested commit, verify and review the exact combined candidate, record the ordered steps against the pre-change policy and use the enabled hooks. Lint-staged runs between two guard checks. The commit-message hook verifies the prepared subject and the post-commit hook completes delivery readback and archival.
-
-```text
+```sh
 node scripts/delivery.mjs prepare --draft input.json
 node scripts/delivery.mjs prepare input.json
 node scripts/delivery.mjs check
 node scripts/delivery.mjs commit
-node scripts/delivery.mjs recover [id]
+node scripts/delivery.mjs recover <id>
 ```
 
-For a draft, provide an input JSON file with `id`, `base`, `scope` and ordered `steps`. Each step names its kind, commit message, whether tests follow, and a Git patch for that step. Draft reports the resulting trees, evidence binding and required review count. Full preparation adds scoped authorization, reviewers and findings with evidence bound to that draft, then verifies the combined candidate and registers the intent. Check inspects the next staged step. Commit requires recognized active guard hooks. Recover an interrupted delivery with its intent ID and the exact recorded history prefix. If only archival failed, retry recovery on the completed intent. See the [agent guide](AGENTS.md#worktree-and-documentation-policy) and [verification command](agent/commands/verify.md).
+If a step is blocked, inspect `git status --short` and run the check command. For a changed tree, preserve unrelated changes and send the mismatch to the delivery operator. If the standard Husky hooks are inactive, restore them with `npm run prepare` from the checkout and recheck. Report an incomplete offline dependency cache as a preparation failure.
+
+If a registered delivery was interrupted, wait for the original Git attempt to stop and use the recovery command in the same checkout with the same effective index. Use it even if zero steps committed. It checks recorded progress and prints the next step or finishes archival when all steps have committed. Stop on unexpected staging or divergent history. Give the implementing agent or maintainer the exact error, intent ID and observed Git progress.
 
 ## Agent playtesting tools
 
@@ -104,13 +97,7 @@ npm run playtest:probe -- --limit 4
 npm run playtest:probe -- --space <spaceId> --cursor <printed cursor>
 ```
 
-For each prop part on the page:
-
-- **Numeric:** the part's actual-vertex `drawnFootprintBounds` plus the `0.03` m slop is compared with its placed footprint, retried up to ten frames until drawn at the summary's tick and simulation time. Over `0.01` m beyond a rectangle side or a circle's radius is a finding; spare is reported; a part starting above the operative's drawn height is known overhead blocking.
-- **Walk:** for each rectangle face (or a circle's four world directions) it walks to a start `0.8` m out through the face centre in continuous legs, then walks into the face. Each leg holds the matrix movement key, or diagonal key pair, nearest the remaining heading at summary `controlYawDegrees`, samples every frame and releases on arrival, contact or a room change; a new leg is a fresh press, so input latches the current control yaw. First contact is where approach speed drops below a tenth of its fastest; the signed clearance there should be the body radius plus at most one movement sub-step. Another part, body or the floor edge limiting first makes the approach obstructed, and a start not reached within the straight-line walking time plus `5` s is unreachable. A start that no body can stand on (off the floor, or inside another footprint) is `start_blocked` and is not walked. Each face is one page-side call. Every walk stops on a room change: crossing an open door by accident is recorded as `crossed` (unassessed), and the probe walks back through a door leading home. Portal props are left to the door pass.
-- **Door:** from a start on the room's interior side of the doorway (the side holding the walkable floor's centre, since a floor can extend past a doorway and a portal crosses only when walked outward) it clicks the door's screen rectangle (the centre, then a 3 × 3 grid until the state changes, since an open leaf can leave the centre on the empty doorway; the dev HUD passes each click through and is restored after, a point under any other layer is skipped, and the report lists every point tried) through each state the control reaches and walks through after each click: `open` and `ajar` must cross, `closed` and `barred` must block. After a crossing it pages the new room afresh and walks back.
-
-A doorway walk that times out without crossing or meeting the door is unassessed, never read as blocking; a door is `click_covered` when every point lay under another layer and `click_no_effect` when clicks reached it without changing its state. It reloads the page at the end, writes `table.md` and `rows.json` (with each unreachable start's correction path) in a fresh probes folder under ignored `.playtest/`, and prints any continuation cursor with the props not yet reached. Findings are descriptive; file verified ones with the checked defect commands. A run that fails part-way still writes the rows it measured, marked incomplete. It never edits content.
+The probe prints a table and JSON rows in a fresh directory under `.playtest/`. Inspect the table for measured findings and unassessed approaches. Continue a capped run with its printed cursor. Partial failures retain measured rows and mark the run incomplete.
 
 **Setup.** On macOS, install the Playwright CLI and FFmpeg with Homebrew. FFmpeg includes ffprobe.
 
@@ -157,12 +144,10 @@ Each run writes a manifest.json into a fresh folder under .playtest/media, or a 
 
 **Blind judge sheets.** `npm run playtest:judge -- .playtest/round.json` validates a round, records its shuffle before publishing, and writes a fresh .playtest/rounds/<id>/sheet.html. Open that local file to compare two to four lettered captures. The page makes no network requests. Its scrollable tiles preserve captured display scale; full-size and centre-crop viewers with zoom controls and an explicit Back to comparison link, crops at one image pixel per display pixel, and Oklab greyscale/deutan/protan views support closer inspection. Descriptions, short brightness summaries and reference differences enter the page only after a pick is recorded; raw readings and the shuffle mapping stay in a separate closed Technical details fold.
 
-The JSON schema is exported as `RoundSchema` in `scripts/playtest/judge-sheet.mjs`. Supply `id`, `scenario`, `scope`, `build_commit`, `round_kind` (`single_variable` or `bundle`), `screen` (CSS width/height), `capture_params` (`viewport`, `device_scale_factor`, `renderer_pixel_ratio`, `antialias`), pose (`position`, `yawRadians`, `cameraPosition`, `cameraTarget`, `fovDegrees`), and two to four `variants`. Paths resolve from the working directory. Each variant names its `id`, `description`, `variables`, `params`, `capture`, `sidecar`, `readings` (an analysis report bound to the capture SHA-256), and `patch` against the build commit. For canvas-only captures, temporarily hide the shell’s developer and diegetic overlays and restore them afterwards: an element screenshot otherwise includes overlapping controls. Sidecars hold `summary` from the playtest contract, matching `capture_params`, and separately recorded focus `yawRadians` (not exposed by the current contract). The builder checks drawing, pause, lab mode, scenario identity, capture dimensions/settings, position/camera drift (0.01 m), yaw (0.5 degrees), target and field of view. Every mode uses those matched capture conditions. The builder refuses blank and broken captures and checks that decoded 8-bit pixels are opaque. A valid flat or uniform scene needs a diagnostic `explanation`. New rounds default to `unconstrained` comparison mode, so different light levels can reach the owner without a tuning pass. For an explicitly controlled comparison, use `matched_capture` to tune challengers against the first variant or `reference_target` with a reference identifier and median, p10 and p90 lightness targets. Both require a recorded challenger `tuning_pass` and a numeric `tolerance` from 0 to 1, inclusive. Explanations do not change that limit. Reveal uses the settings stored with earlier rounds.
+Prepare a round against one build with matched capture settings. Use two to four variants, each with a capture, its readings and the replayable patch. The JSON schema is `RoundSchema` in `scripts/playtest/judge-sheet.mjs`. Open the generated sheet and use its lettered views to compare variants before recording the owner's choice.
 
 ```sh
-npm run playtest:judge -- .playtest/round.json
 npm run playtest:judge -- reveal .playtest/rounds/example A --words-file .playtest/owner-words.txt
-# A refusal records feedback and reveals the fold without drafting a library entry:
 npm run playtest:judge -- reveal .playtest/rounds/example none --words-file .playtest/owner-words.txt
 ```
 
@@ -188,41 +173,16 @@ The codebase follows strict Clean Architecture inward dependency rules (`interfa
 
 ## Roadmap and defect status
 
-`npm run roadmap:next -- --json` validates the ordered roadmap against the portable record index and reports eligible work in declared order. The index retains historical active and archived identities. An optional proposal does not change the roadmap status. Record completed work with its evidence-backed review disposition. Historical completions retain their original receipt or evidenced review disposition. Validation links do not become dependencies. `npm run defects -- list --json` lists active records; add `--include-resolved` for terminal receipt records or `--status open` to filter. These commands are read-only.
-
-The tracked ledger is `project/defect-ledger.yaml`. The ordered roadmap is `project/roadmap.yaml`. IDs, severity, fixing owner and workflow status are separate. Open records enter through a JSON input containing `id`, `summary`, `source` (an array of path/anchor/description objects), `severity`, `status` and `fixing_change`. Parked inputs also require `parked_reason` and `revisit_when`; their owner may be null. Split findings use `parent_id`.
+The ordered roadmap is `project/roadmap.yaml`. The active defect ledger is `project/defect-ledger.yaml`. Read them through the checked commands:
 
 ```sh
-npm run defects -- add --file finding.json --expect-ledger-revision 0
-npm run defects -- transition EXAMPLE --to in_progress --expect-revision 1 --reason 'Fix underway'
-npm run defects -- transition EXAMPLE --to blocked --expect-revision 2 --reason 'Dependency unavailable' --blocker 'Required contract missing'
-npm run defects -- update EXAMPLE --file patch.json --expect-revision 3 --reason 'Ownership adjudicated'
+npm run roadmap:next -- --json
+npm run defects -- list --json
+npm run defects -- list --include-resolved --json
+npm run defects -- list --status open --json
 npm run defects -- reconcile --check
 ```
 
-Mutation inputs must be repository-relative JSON files. Commands reject unknown fields/options, stale revisions, no-op changes and unsafe paths. Updates can add sources or change summary, severity, owner, blocker/revisit details and evidence. The transition graph is:
+The roadmap reports eligible work in declared order. Use the listing options to include terminal receipts or filter open defects. An optional proposal leaves roadmap status unchanged.
 
-| From        | Permitted destinations          |
-| ----------- | ------------------------------- |
-| open        | in_progress, blocked, parked    |
-| in_progress | open, blocked, verified, parked |
-| blocked     | open, in_progress, parked       |
-| verified    | open, in_progress, blocked      |
-| parked      | open                            |
-
-Every transition needs a reason. Use `--blocker`, `--revisit-when` and `--owner` for destination prerequisites. `--owner null` unschedules parked work. Leaving blocked or parked clears the obsolete current fields and keeps history. Verification uses `--evidence evidence.json` with a `fix_ref`, successful `tests` (command, outcome and locator) and independent `reviews` (reviewer, brief, disposition and locator). Git fixes use `{ "kind": "git", "commit": "<commit object ID>" }`. For tracked current evidence use `{ "kind": "repo", "path": "proof.md", "sha256": "<digest>" }`. For relocated evidence use a reachable commit, path and original digest. Existing change locators still resolve through the retained record index. The commands check evidence identity and leave semantic judgment to verification and review.
-
-Verified ownership, summary and core evidence changes require a transition out of verified first. Supplementary evidence may be added while verification remains intact. Keep evidence files immutable: an externally changed historical digest fails closed, including a requested reopening. Restore the retained original bytes and put new evidence in a separate file before recording the new decision; never rewrite historical events to conceal the mismatch. Resolved records remain immutable in receipts; `defects reopen OLD --new-id NEW --owner example --reason 'Recurrence' --expect-ledger-revision N` creates a linked successor.
-
-Reconciliation checks the historical receipts and detects incomplete defect resolutions. Writers within the checkout share an exclusive lock, hash rechecks and atomic replacement. For a stale lock, inspect its reported PID and confirm the writer has stopped before recovery.
-
-Resolve a verified defect with the command below. The operation keeps its owner and evidence, creates one terminal receipt and advances the ledger once. Use the same operation ID and arguments to retry. A different request with that ID is rejected.
-
-```sh
-npm run defects -- resolve EXAMPLE --expect-revision 3 --expect-ledger-revision 12 --operation-id example-resolution --reason 'Independent verification passed'
-npm run defects -- reconcile --repair --operation-id example-resolution
-```
-
-A prepared resolution blocks defect reads and further writes until repair verifies the preimages and finishes the operation. The repair command above selects a resolution by operation ID. Test and review evidence can name a reachable Git commit, repository path and SHA-256 digest when the working file has moved.
-
-The portable selector and index bind the accepted baseline and retained evidence. Preserve the original receipt bytes. A missing or corrupt selector blocks use of the store. Diagnose conflicts from the accepted revision and receipts before restoring a preimage.
+Defect writes require current revisions and retained evidence. If a resolution is interrupted, give the authorized writer its operation ID. The writer resumes the existing operation with `npm run defects -- reconcile --repair --operation-id <id>` and checks reconciliation again. Keep original receipt bytes. A stale revision, invalid evidence digest or corrupt record selector requires inspection before retry.

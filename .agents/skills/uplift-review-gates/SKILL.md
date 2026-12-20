@@ -1,13 +1,20 @@
 ---
 name: uplift-review-gates
-description: Use when proposing, implementing, reviewing or preparing to archive Uplift work, or when delivery findings and document edits need adjudication before owner approval.
+description: Use for scoped delivery preparation or recovery, independent review, an optional proposal, a project record change or guidance that needs document integrity review.
 ---
 
 # Uplift delivery review gates
 
-Read the [delivery procedure](references/delivery.md) for scoped commits, optional proposals and compact evidence. Read [subagent reviewer model fallback](references/subagent-reviewer-models.md) before launching reviewers. Apply [document integrity](references/document-integrity.md) when editing guidance. Use [root-and-branch-review](../root-and-branch-review/SKILL.md) for periodic whole-project review.
+Select the procedure for the requested action.
+
+- Prepare authorized delivery using [Review attestations](references/delivery.md#review-attestations) and the [compact evidence package](references/delivery.md#compact-evidence-package). For an existing interrupted intent use [Recover delivery](references/delivery.md#recover-delivery).
+- Use [Optional proposals](references/delivery.md#optional-proposals) or [Project records](references/delivery.md#project-records) when that work is requested.
+- Apply [document integrity](references/document-integrity.md) to guidance edits. Use [root-and-branch-review](../root-and-branch-review/SKILL.md) for periodic whole-project review.
+- Read [subagent reviewer model fallback](references/subagent-reviewer-models.md) before launching reviewers.
 
 Inspect the tree before editing and preserve unrelated work. Apply the [base delivery policy](../../../AGENTS.md#worktree-and-documentation-policy) to the exact candidate. Give each independent reviewer an owned scope, evidence paths and a distinct lens. Keep initial reports independent and use waves when slots are limited.
+
+The implementing agent owns review administration. Determine the required reviews, commission them, collect evidence, prepare [review attestations](references/delivery.md#review-attestations), resolve findings and verify archival. Ask the owner only for substantive decisions, unresolved disagreements, scope changes or outstanding commit authority.
 
 ## G1–G6 evidence record
 

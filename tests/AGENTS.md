@@ -22,6 +22,8 @@
 
 ## Direct locomotion tests
 
+Keep proving-pack exemplar IDs in content and its consumer tests, outside domain and application source. Synthetic custom packs supply an explicit primary identity and imports. Use the checked registry and stage builders where applicable.
+
 Keep the derived-geometry suite in `unit/application/DirectGeometry.test.ts`. Use synthetic stages/shapes, compare transformation order against actual Three.js transforms, and check every radial/icosahedron mesh vertex at shared tessellation constants without WebGL. Assert multipart blocking and gap progress through real kinematics, plus floor bounds, hinge states, crossing directions and missing-shape warnings. The render-frame suite pins shared hinge angles.
 
 Assert optional aggregated tick crossing/refusal events as well as teleport ids. A moving destination blocker must be able to cause early refusals followed by a success in the same integration/tick, with no stale refusal in the final result.

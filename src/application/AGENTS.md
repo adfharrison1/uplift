@@ -55,6 +55,8 @@
 
 ## Play session
 
+Trace reported camera or steering behavior through the control frame, session and actual consumer. For headed observation, use [Play the shipped build](../../.agents/skills/uplift-playtest/references/play.md). For a reproducible state or tick symptom, start with [Uplift debugging](../../.agents/skills/uplift-debug/SKILL.md).
+
 - Keep `PlaySession` in `src/application/shell/PlaySession.ts` and re-export it from `src/application/index.ts`. Do not import `src/content/`, `three`, or DOM. `STARTER_HOLD_CHARACTER_VISUALS`, `STARTER_HOLD_STAGE_DIRECTORY` and `STARTER_HOLD_SHAPES` are a launch payload supplied by the caller.
 - `PlaySessionLaunch.stages` is keyed by `spaceId`. Throw when `stage.spaceId` does not equal that key.
 - `PlaySession` exposes read-only non-portal blockers and the world origin for its resident stage so the lab can draw collision footprints. Portal leaves are excluded because their live hinge state can differ from their static blocker shape. For diagnostics that need every blocker, `getPlacedCollisionFootprints` places each one through domain `placeCollisionFootprint` with the current world props, adding `propId` and a per-prop `partIndex`; `getWalkableFloor` returns the inset floor. Both return copies, never live geometry, and never place a blocker by their own arithmetic.

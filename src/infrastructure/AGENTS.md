@@ -18,3 +18,5 @@
 - Initialization failure preserves old bytes at original or pending paths. Constructor failure throws; explicit-start failure disables record/batch/compact until successful explicit retry and retains last committed metadata. Do not automatically resume, overwrite or prune pending groups.
 - Prune only oldest managed completed groups after successful initialization. Leave symlinks and unrelated entries untouched; report failures through relative-path diagnostics without disabling the current session. Diagnostic callback exceptions must be contained.
 - Use typed `LocalFileOps` and deterministic temporary-name dependencies for real-directory fault injection. No global filesystem mocks. Portable checks do not promise isolation from a hostile same-user process; inspect pending groups manually with the writer stopped.
+
+For a storage incident, follow [Uplift debugging](../../.agents/skills/uplift-debug/SKILL.md#understand-retention-and-storage-health). For a pending project record operation, follow [Project records](../../.agents/skills/uplift-review-gates/references/delivery.md#project-records).
