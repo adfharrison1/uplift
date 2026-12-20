@@ -4,6 +4,8 @@ This directory holds informal, time-bounded investigations that may later inform
 
 These records preserve the observations and decisions available at the time. For current revalidation and placement, follow the [agent instructions](../../AGENTS.md#local-project-status) and [design-notes procedure](../../.agents/skills/uplift-design-notes/SKILL.md).
 
+The workflow directions in the reference-driven playtesting, reference library and proving-stage physicality snapshots are superseded by the [current work and proposal policy](../../AGENTS.md#worktree-and-documentation-policy). Keep using the snapshots for their observations and attributed decisions.
+
 Snapshots may include alternatives and recommendations that were never approved. Each snapshot must distinguish confirmed owner decisions, proposed defaults, observations, and unresolved questions.
 
 ## Snapshots

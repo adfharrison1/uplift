@@ -63,6 +63,8 @@ Browse the [project reviews](reviews/) for findings, decisions and dated evidenc
 
 ## Working and delivering
 
+Dated exploration snapshots preserve their original workflow directions. Use the current [work and proposal policy](AGENTS.md#worktree-and-documentation-policy) when starting work or deciding whether to prepare a formal proposal.
+
 Run `npm run verify` before delivery. The commit guard checks the staged tree before and after lint-staged, checks the prepared commit message and records progress after Git commits. A scoped commit request lets the implementing agent prepare the review records and ordered delivery.
 
 A draft JSON file contains the delivery `id`, full commit ID as `base`, repository-relative paths as `scope`, and ordered `steps`. Each step supplies `kind` (`production`, `test` or `documentation`), `message`, the boolean `testsFollow`, and a Git `patch` against the preceding step. The draft reports the required reviews and binds the evidence to the candidate. Use the reviewed, authorized input for full preparation.
