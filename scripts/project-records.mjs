@@ -884,19 +884,8 @@ export function repairRecordResolution(root, operationId, hooks) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  try {
-    const args = process.argv.slice(2);
-    if (args.join(' ') !== 'compare --legacy --candidate')
-      fail('CLI', 'usage: node scripts/project-records.mjs compare --legacy --candidate');
-    const root = process.cwd();
-    const differences = compareRecordSnapshots(
-      readRecordSnapshot(root, 'legacy'),
-      readRecordSnapshot(root, 'candidate'),
-    );
-    if (differences.length) fail('PARITY', differences.join('\n'));
-    process.stdout.write('Legacy and portable project records match.\n');
-  } catch (error) {
-    process.stderr.write(`${error.message}\n`);
-    process.exitCode = 1;
-  }
+  process.stderr.write(
+    'The legacy record comparison command is retired. Run npm run defects -- reconcile --check and npm run roadmap:next -- --json to validate the portable records.\n',
+  );
+  process.exitCode = 1;
 }
