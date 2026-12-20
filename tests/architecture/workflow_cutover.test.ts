@@ -1,9 +1,22 @@
 import { execFileSync } from 'node:child_process';
-import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import process from 'node:process';
 import { describe, expect, it } from 'vitest';
 
 const root = resolve(import.meta.dirname, '../..');
+const { readKnowledgeInventory } = (await import(
+  join(root, 'scripts/check-retained-knowledge.mjs')
+)) as { readKnowledgeInventory(root: string): unknown };
 
 function trackedInstructions(): string[] {
   return execFileSync(
@@ -27,6 +40,45 @@ function trackedInstructions(): string[] {
 }
 
 describe('workflow cutover', () => {
+  it('checks the real candidate index for tracked docs paths', () => {
+    expect(() => readKnowledgeInventory(root)).not.toThrow();
+  });
+
+  it.each(['docs/root.md', 'docs/migration/nested.md', null])(
+    'checks the retained inventory against the docs index with tracked path %s',
+    (trackedPath) => {
+      const fixture = mkdtempSync(join(tmpdir(), 'uplift-cutover-docs-'));
+      try {
+        const env = Object.fromEntries(
+          Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
+        );
+        const git = (...args: string[]) => execFileSync('git', args, { cwd: fixture, env });
+        git('init', '-q');
+        git('config', '--local', 'core.excludesFile', '/dev/null');
+        mkdirSync(join(fixture, 'docs/migration'), { recursive: true });
+        mkdirSync(join(fixture, 'docs/superpowers'), { recursive: true });
+        mkdirSync(join(fixture, 'project'));
+        writeFileSync(join(fixture, '.git/info/exclude'), 'docs/superpowers/\n');
+        writeFileSync(join(fixture, 'docs/superpowers/plan.md'), 'Ignored plan\n');
+        writeFileSync(join(fixture, 'docs/workflow-draft.md'), 'Untracked draft\n');
+        const sample = '```yaml\nsources: []\n```\n';
+        writeFileSync(join(fixture, 'project/retained-knowledge.md'), sample);
+        git('add', '--', 'project/retained-knowledge.md');
+        if (trackedPath === null) {
+          expect(readKnowledgeInventory(fixture)).toEqual({ sources: [] });
+        } else {
+          writeFileSync(join(fixture, trackedPath), 'Tracked fixture\n');
+          git('add', '-f', '--', trackedPath);
+          expect(() => readKnowledgeInventory(fixture)).toThrow(
+            'tracked paths under docs/: ' + trackedPath,
+          );
+        }
+      } finally {
+        rmSync(fixture, { recursive: true, force: true });
+      }
+    },
+  );
+
   it('removes the old commands, dependency, scripts and live state', () => {
     const manifest = readFileSync(join(root, 'package.json'), 'utf8');
     const lock = readFileSync(join(root, 'package-lock.json'), 'utf8');
