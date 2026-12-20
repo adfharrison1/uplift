@@ -109,7 +109,8 @@ describe('workflow cutover', () => {
       legacyPaths.filter((path) => lstatSync(join(root, path), { throwIfNoEntry: false })),
     ).toEqual([]);
     const oldPath = /openspec|(?:^|[/-])sdd(?:[./-]|$)|opsx/i;
-    const oldInstruction = /\bopenspec\b|\bopsx[-:]|\bsdd\b|change:archive|apply:checkpoint/i;
+    const oldInstruction =
+      /\bopenspec\b|\bopsx[-:]|\bsdd\b|change:archive|apply:checkpoint|\bspec(?:ification)?[ _-]+deltas?\b|\barchived[ _-]+shall\b/i;
     const issues = instructions.filter(
       (path) => oldPath.test(path) && lstatSync(join(root, path), { throwIfNoEntry: false }),
     );
@@ -117,6 +118,7 @@ describe('workflow cutover', () => {
       'AGENTS.md',
       'README.md',
       'DESIGN_NOTES.md',
+      'notes/explorations/README.md',
       'tests/AGENTS.md',
       'tests/README.md',
       ...instructions.filter((path) =>
@@ -129,6 +131,30 @@ describe('workflow cutover', () => {
       if (item?.isFile() && oldInstruction.test(readFileSync(file, 'utf8'))) issues.push(path);
     }
     expect(issues).toEqual([]);
+  });
+
+  it('routes readers of the three dated explorations to current workflow policy', () => {
+    const index = readFileSync(join(root, 'notes/explorations/README.md'), 'utf8');
+    const supersession = index.split('\n').find((line) => /\bsuperseded\b/i.test(line));
+    const guide = readFileSync(join(root, 'README.md'), 'utf8');
+    const working = guide.split('## Working and delivering\n')[1]?.split('\n## ')[0];
+    expect(working).toContain('(AGENTS.md#worktree-and-documentation-policy)');
+    expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toMatch(
+      /^## Worktree and documentation policy$/m,
+    );
+    expect(supersession).toMatch(/workflow directions/i);
+    expect(supersession).toContain('../../AGENTS.md#worktree-and-documentation-policy');
+    for (const [title, path] of [
+      ['reference-driven playtesting', '2026-11-30-reference-driven-agent-playtesting'],
+      ['reference library', '2026-12-07-reference-library-findings'],
+      ['proving-stage physicality', '2026-12-07-proving-stage-physicality-and-art-pipeline'],
+    ] as const) {
+      expect(supersession).toContain(title);
+      expect(index).toContain(`(${path}/README.md)`);
+      expect(readFileSync(join(root, 'notes/explorations', path, 'README.md'), 'utf8')).toContain(
+        '../../../README.md#working-and-delivering',
+      );
+    }
   });
 
   it('keeps the independent quality commands and loads the selected portable records', async () => {
