@@ -17,6 +17,8 @@ The intended game follows covert operatives across a configurable civilizational
 
 ## Quick Start (Local Clone)
 
+Use a full Git clone. Roadmap, defect and retained knowledge checks verify evidence stored in earlier commits. If a check reports a missing commit and `git rev-parse --is-shallow-repository` prints `true`, run `git fetch --unshallow origin` from a complete upstream and retry the check. If the required object is still missing, preserve your working changes and use a separate full clone from the project upstream.
+
 ```bash
 # 1. Activate the Node version selected by .nvmrc
 nvm use
