@@ -575,6 +575,23 @@ it('runs the portable CLI with an empty legacy directory and rejects competing o
   });
 }, 15_000);
 
+it('reports that the legacy comparison command has retired in a portable-only checkout', async () => {
+  const api = await records();
+  const { root, commit } = fixture();
+  api.switchRecordSource(root, activation(api, root, commit));
+  rmSync(join(root, 'openspec'), { recursive: true });
+
+  const result = spawnSync(process.execPath, [script, 'compare', '--legacy', '--candidate'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  expect(result.status).toBe(1);
+  expect(result.stdout).toBe('');
+  expect(result.stderr).toContain('The legacy record comparison command is retired.');
+  expect(result.stderr).toContain('npm run defects -- reconcile --check');
+  expect(result.stderr).toContain('npm run roadmap:next -- --json');
+});
+
 it('leaves a pre-move pending archive with legacy and identifies resume and cancel', async () => {
   const api = await records();
   const status = await projectStatus();
