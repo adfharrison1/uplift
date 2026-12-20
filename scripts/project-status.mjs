@@ -12,7 +12,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import process from 'node:process';
 import { parseDocument, stringify as yamlStringify } from 'yaml';
@@ -654,7 +654,8 @@ export function fenceLegacyWriters(root) {
 export function withProjectLock(root, action) {
   return withLockFile(root, ROOT_LOCK, () => {
     const source = activeRecordSource(root);
-    if (!existsSync(safePath(root, 'openspec'))) return action();
+    const legacyRoot = safePath(root, 'openspec');
+    if (!lstatSync(legacyRoot, { throwIfNoEntry: false })) return action();
     if (hasLegacyWriterFence(root)) {
       try {
         return action();
@@ -662,8 +663,18 @@ export function withProjectLock(root, action) {
         if (releaseLegacyLock(root)) unlinkSync(safePath(root, LOCK));
       }
     }
-    if (source === 'candidate')
-      fail('LOCK', 'portable authority is missing the legacy writer fence');
+    if (source === 'candidate') {
+      const hasLegacyContents = () =>
+        readdirSync(legacyRoot).some((entry) => entry !== basename(LOCK));
+      if (hasLegacyContents())
+        fail('LOCK', 'portable authority is missing the legacy writer fence');
+      // Keep preloaded legacy writers out while confirming the directory remains empty.
+      return withLockFile(root, LOCK, () => {
+        if (hasLegacyContents())
+          fail('LOCK', 'portable authority is missing the legacy writer fence');
+        return action();
+      });
+    }
     return withLockFile(root, LOCK, action, () => releaseLegacyLock(root));
   });
 }
